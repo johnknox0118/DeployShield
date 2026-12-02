@@ -1,0 +1,61 @@
+# DeployShield Frontend (demo build)
+
+React + TypeScript + Vite + Tailwind + React Router + TanStack Query + RHF/Zod + Recharts + Cytoscape.js.
+
+> **All security data is MOCK data.** No scanner or backend is connected; no real scan ever occurs.
+
+## Run
+```bash
+npm install
+npm run dev        # http://localhost:5173  → "Enter Demo Workspace"
+npm run typecheck && npm test
+npx playwright install && npm run e2e
+```
+
+## Architecture
+- `src/services/adapters/api.ts` — `DeployShieldApi` contract. `MockDeployShieldApi` (`src/mocks`) drives demo mode; `SpringDeployShieldApi` calls `/api/v1/*` and a real SSE client.
+- `src/services/adapters/index.ts` is the only place an implementation is chosen (`VITE_USE_BACKEND=true` for Spring). Pages never import mocks.
+- Mock scan events (`SCAN_STARTED … SCAN_COMPLETED`) are simulated in the mock adapter and labelled "Mock stream".
+- Permissions (`src/app/permissions.ts`) are UX only; the backend must enforce authorization.
+
+## Routes
+Public: `/ /features /docs /about /login /register /forgot-password`. App: `/app/*` (dashboard, projects, scans, findings, graph, risk, sbom, dependencies, remediation, policies, policy-gates, cicd, reports, notifications, history, audit, settings). Admin: `/admin/*` (Administrator only; demo login is Security Analyst — switch role in `DemoButton` to see admin).
+
+## Next steps
+Depth work on stretch features (custom dashboard, graph query builder, compliance frameworks), card layouts for mobile tables, and wiring `SpringDeployShieldApi` once the Java backend exists.
+
+
+## Premium UI upgrade (Cyber Glass)
+- Design tokens: `src/design/tokens.css`, motion tokens `src/design/motion.ts`. Glass surfaces have a solid fallback when `backdrop-filter` is unsupported; dense content (tables, evidence, drawers) uses the stronger-opacity `glass-strong`.
+- `src/components/{glass,motion,effects}`; `MotionConfig reducedMotion="user"` wraps the app, plus the CSS `prefers-reduced-motion` block.
+- `src/components/three/*`: one lazy R3F canvas on the landing page only (dpr 1–1.5, renders continuously only while visible and motion is allowed, static SVG fallback for no WebGL / reduced motion / load failure). The app routes do not load Three.js.
+- `src/components/ui` is split into focused files behind a barrel (`index.ts`); existing imports are unchanged.
+- `ResponsiveData`: table on md+, card list on mobile (Findings, Projects, Scans, Audit, Reports, SBOM).
+- Graph: Topology / Risk Path / Dependency / Exposure modes, search, type and risk filters, focus, reset, "why is this risky?" and a relationships fallback table.
+- Not implemented: graph mini-map.
+
+## Spring Boot contract (frontend expectations)
+All paths are under `VITE_API_BASE_URL` (default `/api/v1`). Select the adapter with `VITE_USE_BACKEND=true`.
+
+**Authentication** — preferred model: an `HttpOnly; Secure; SameSite` cookie (server session or cookie-held token). The frontend sends `credentials: "include"` and **never stores access tokens in localStorage/sessionStorage**.
+- `POST /auth/login` `{email,password}` → `AuthUser` · `POST /auth/register` · `GET /auth/me` → `AuthUser` or **401** (treated as "signed out", not an error) · `POST /auth/logout` (clears the cookie/session).
+- **CSRF**: cookie-authenticated state-changing requests (POST/PUT/PATCH/DELETE) need CSRF protection. The client echoes a readable `XSRF-TOKEN` cookie as `X-XSRF-TOKEN` (Spring `CookieCsrfTokenRepository.withHttpOnlyFalse()`). Configure CORS (`allowCredentials`) and CSRF on the backend.
+
+**Project sources** (ZIP and Git only in v1)
+- `POST /projects/{id}/uploads` — `multipart/form-data`, part `file`. The client never sets `Content-Type` for FormData.
+- `POST /projects/{id}/repository` — JSON `{ "repositoryUrl": "https://…" }`.
+- Both return `{ "source": { id, projectId, type: "ZIP"|"GIT", label, sizeBytes?, status: "RECEIVED"|"READY"|"REJECTED", createdAt }, "message"? }`.
+- `POST /scans` — `{ projectId, sourceId, scanners[], environment, policyProfile }`. Local folder and container image are shown as "Coming after backend support" and cannot start a scan.
+
+**Health** — `GET /health` → `{ "status": "UP"|"DOWN"|"DEGRADED", "version"?, "checkedAt"? }`. UI states: Demo mode, Backend checking, Backend connected (only after `UP`), Backend unavailable.
+
+**Errors** — `{ "code": "ERROR_CODE", "message": "…", "fieldErrors": { "field": "msg" } }`. Non-JSON bodies fall back to `status statusText`. Stack traces are never rendered; backend text is rendered as escaped text only.
+
+**Authorization** — UI guards (`can()`) are UX only. The backend must enforce RBAC on every endpoint, in particular `GET /admin/**` (`/admin/audit`, `/admin/users`, `/admin/scanner-health`). `/app/audit` redirects to `/app/history`; the system audit log lives at `/admin/audit` (requires `admin:view`).
+
+## Validation (v2.2)
+```bash
+npm ci && npm run typecheck && npm test && npm run build
+npx playwright install chromium && npm run e2e     # 20 tests: flow (A–F), interactions, audit (routes/overflow/theme)
+```
+If the Playwright CDN is blocked, point `PW_CHROMIUM_PATH` at any Chromium binary. See `docs/FRONTEND_VALIDATION.md`, `docs/BACKEND_API_CONTRACT.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/FRONTEND_FREEZE_REPORT.md`.

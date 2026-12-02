@@ -1,0 +1,26 @@
+# Local HTTP development profile (http://localhost:5173 -> http://localhost:8080)
+deployshield:
+  cors:
+    allowed-origins: ${DS_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  security:
+    cookie:
+      secure: false
+      same-site: Lax
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+        same-site: lax
+
+springdoc:
+  swagger-ui:
+    enabled: true
+  api-docs:
+    enabled: true
+
+logging:
+  level:
+    org.flywaydb: INFO
+    org.springframework.security: INFO

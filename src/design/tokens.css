@@ -1,0 +1,35 @@
+/* DeployShield / Cyber Glass tokens */
+:root {
+  --ds-bg-0: #050d17; --ds-bg-1: #071421; --ds-bg-2: #0b1b2b;
+  --ds-glass: rgba(13, 28, 44, 0.62); --ds-glass-strong: rgba(9, 21, 34, 0.86);
+  --ds-border: rgba(255, 255, 255, 0.08); --ds-border-highlight: rgba(34, 211, 197, 0.28);
+  --ds-violet: #8b5cf6;
+  --ds-shadow: 0 18px 60px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --ds-blur: blur(18px) saturate(135%);
+}
+[data-theme="light"] {
+  --ds-glass: rgba(255, 255, 255, 0.72); --ds-glass-strong: rgba(255, 255, 255, 0.92);
+  --ds-border: rgba(16, 33, 47, 0.1); --ds-border-highlight: rgba(15, 159, 149, 0.35);
+  --ds-shadow: 0 14px 40px rgba(16, 33, 47, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+/* Glass surfaces: solid fallback first, blur only where supported. */
+.glass, .card { border-radius: 12px; background: rgb(var(--bg-surface)); border: 1px solid var(--ds-border); box-shadow: var(--ds-shadow); }
+.glass-strong { background: rgb(var(--bg-surface)); border: 1px solid var(--ds-border); box-shadow: var(--ds-shadow); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .card { border-radius: 12px; background: var(--ds-glass); -webkit-backdrop-filter: var(--ds-blur); backdrop-filter: var(--ds-blur); }
+  .glass-strong { background: var(--ds-glass-strong); -webkit-backdrop-filter: var(--ds-blur); backdrop-filter: var(--ds-blur); }
+}
+.glass-hover { transition: transform 160ms ease, border-color 160ms ease; }
+.glass-hover:hover { transform: translateY(-3px); border-color: var(--ds-border-highlight); }
+.nav-glow { box-shadow: inset 2px 0 0 rgb(var(--brand)), 0 0 24px rgb(var(--brand) / 0.12); }
+@keyframes ds-pulse { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
+.pulse-critical { animation: ds-pulse 1.8s ease-in-out infinite; }
+@keyframes ds-sweep { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
+.scan-sweep::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(var(--brand) / .18), transparent); animation: ds-sweep 2.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .glass-hover:hover { transform: none } .pulse-critical, .scan-sweep::after { animation: none } }
+
+/* Text-safe variants (WCAG AA 4.5:1). Fill/border/chart colours keep the spec tokens above. */
+[data-theme="light"] .text-brand { color: rgb(11 118 110); }
+[data-theme="light"] .text-info { color: rgb(3 105 161); }
+[data-theme="dark"] .text-danger, [data-theme="dark"] .text-sev-critical { color: rgb(252 129 129); }
+[data-theme="dark"] .text-sev-critical { color: rgb(253 136 156); }

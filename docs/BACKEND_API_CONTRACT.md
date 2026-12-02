@@ -1,0 +1,71 @@
+# Backend API contract expected by the frontend
+
+Base URL: `VITE_API_BASE_URL` (default `/api/v1`). Select the adapter with `VITE_USE_BACKEND=true`. All requests use `credentials: "include"`; JSON requests send `Accept: application/json` and `Content-Type: application/json`; **multipart requests never set Content-Type manually**.
+
+> Frontend role checks (`can()`, route guards, hidden buttons) are **UX only**. The backend must authorize every endpoint on its own.
+
+## Authentication
+Preferred: `HttpOnly; Secure; SameSite=Lax|Strict` session/cookie. No token is ever stored in `localStorage`/`sessionStorage` (the mock adapter stores only the fictional demo user in `sessionStorage`).
+- **CSRF**: for POST/PUT/PATCH/DELETE the client echoes a readable `XSRF-TOKEN` cookie as `X-XSRF-TOKEN` (Spring: `CookieCsrfTokenRepository.withHttpOnlyFalse()`). Configure CORS with `allowCredentials=true` and explicit origins.
+
+| Method | Path | Body | Success | Notes |
+|---|---|---|---|---|
+| POST | `/auth/login` | `{email,password}` | `AuthUser` | 401 with error DTO on bad credentials |
+| POST | `/auth/register` | `{name,email,password}` | `AuthUser` | |
+| GET | `/auth/me` | – | `AuthUser` | **401 = signed out** (handled, not shown as an error) |
+| POST | `/auth/logout` | – | 204 | Must clear the cookie/session |
+
+`AuthUser = { id, name, email, role: "Developer"|"Security Analyst"|"Reviewer"|"Administrator", demo: boolean }` (`demo` must be `false`).
+
+## Health
+`GET /health` → `{ "status": "UP"|"DOWN"|"DEGRADED", "version"?: string, "checkedAt"?: ISO-8601 }`. UI shows *Backend checking* → *Backend connected* only after `UP`; any failure or non-`UP` → *Backend unavailable*. Polled every 30 s.
+
+## Projects and sources
+| Method | Path | Body | Response |
+|---|---|---|---|
+| GET | `/projects` | – | `Project[]` |
+| POST | `/projects` | `{name, environment, repoType:"ZIP"\|"Git"\|"Local"\|"Container", technology}` | `Project` |
+| GET | `/projects/{id}` | – | `Project` |
+| POST | `/projects/{id}/uploads` | `multipart/form-data`, part **`file`** (.zip) | `ProjectSourceResponse` |
+| POST | `/projects/{id}/repository` | `{ "repositoryUrl": "https://…" }` | `ProjectSourceResponse` |
+
+`ProjectSourceResponse = { source: { id, projectId, type:"ZIP"|"GIT", label, sizeBytes?, status:"RECEIVED"|"READY"|"REJECTED", createdAt }, message? }`. The backend must validate size/type/content (zip-slip, zip bombs), enforce the HTTPS allow-list for repositories, and never execute uploaded content. Local folder and container image are **not offered** by the UI yet.
+
+## Scans
+- `POST /scans` `{ projectId, sourceId, scanners: string[], environment, policyProfile }` → `{ scanId }` (UI only sends sources it received from the endpoints above).
+- `GET /scans` → `ScanSummary[]`; `GET /scans/{id}` → `ScanSummary`; `POST /scans/{id}/cancel` → 204.
+- `GET /scans/{id}/events` – **Server-Sent Events** with cookie auth. Each default `message` event carries JSON: `{ scanId, timestamp, type, stage?, progress?, message?, findingId? }` with `type ∈ SCAN_STARTED | STAGE_STARTED | STAGE_PROGRESS | FINDING_DISCOVERED | STAGE_COMPLETED | SCAN_COMPLETED | SCAN_FAILED | SCAN_CANCELLED`. The client closes the stream on the last three; unknown types and malformed JSON are ignored. `message` is rendered as escaped text.
+
+## Findings, analysis
+| Method | Path | Response / body |
+|---|---|---|
+| GET | `/findings` | `Finding[]` (fields as in `src/types`) |
+| GET | `/findings/{id}` | `Finding` |
+| PATCH | `/findings/{id}` | `{ status: "OPEN"\|"ACCEPTED"\|"RESOLVED"\|"FALSE_POSITIVE" }` → `Finding` |
+| GET | `/dashboard` | `DashboardData` |
+| GET | `/projects/{id}/sbom` | `Sbom` (`CycloneDX` components) |
+| GET | `/projects/{id}/risk` | `RiskFactors[]` |
+| GET | `/projects/{id}/graph` | `SecurityGraph` (`nodes[]`, `edges[]`; types enumerated in `src/types`) |
+| GET | `/projects/{id}/history` | `VersionEntry[]` |
+| GET | `/projects/{id}/remediations` | `RemediationAction[]` |
+
+The what-if simulation is **computed client-side** from `RemediationAction.scoreDelta`; `POST /projects/{id}/remediation-simulations` from the original spec is not wired. Scores are authoritative only when produced by the backend.
+
+## Policies, gate, reports, notifications, admin
+- `GET /policies` → `Policy[]`; `PATCH /policies/{id}` (full `Policy`) → `Policy`. *(Create/delete are not wired in the UI.)*
+- `POST /policy-gates/evaluate` `{ projectId, environment }` → `GateEvaluation { result: "PASS"|"WARN"|"FAIL", environment, projectId, latestScan, rules: [{policyId,name,passed,blocking,evidence}], explanation }`.
+- `GET /reports` → `ReportItem[]`; `POST /reports` `{ name, format:"PDF"|"JSON"|"CSV", projectId }` → `ReportItem`. Export/download is disabled in the UI until implemented.
+- `GET /notifications` → `NotificationItem[]`; `PATCH /notifications/{id}/read` → 204.
+- Admin (**require ADMIN server-side**): `GET /admin/users` → `AdminUser[]`; `GET /admin/audit` → `AuditEvent[]`; `GET /admin/scanner-health` → `[{ name, status:"Connected"|"Not connected", version?, updatedAt? }]` (version/updatedAt shown only if present).
+
+## Error format
+Any non-2xx: `{ "code": "ERROR_CODE", "message": "Human-readable", "fieldErrors": { "field": "message" } }`. The client keeps only string `message` (≤ 300 chars), `code` and string-valued `fieldErrors`; everything else (including stack traces) is dropped. Non-JSON error bodies fall back to `"<status> <statusText>"`. Backend text is always rendered as escaped text (no `dangerouslySetInnerHTML` anywhere).
+
+## Authorization assumptions
+| Role | Expected server-side permissions |
+|---|---|
+| Developer | read/create projects, attach sources, start scans, create remediation tasks |
+| Security Analyst | Developer + manage findings, policies, reports |
+| Reviewer | read + approve remediation/gate decisions |
+| Administrator | all + `/admin/**` |
+Project-level ownership/tenancy checks are the backend's responsibility.

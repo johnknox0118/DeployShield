@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+.env.local
+.env.*
+!.env.example
+storage
+test-results
+playwright-report

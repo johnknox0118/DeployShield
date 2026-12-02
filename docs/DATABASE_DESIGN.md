@@ -1,0 +1,77 @@
+# DeployShield Database Design (Phase 1)
+
+## 1. Database Engine & Migration Strategy
+
+- **Engine**: PostgreSQL 16 (`UTC` JDBC timezone)
+- **Migration tool**: Flyway (`classpath:db/migration`), `baseline-on-migrate: false`
+- **Hibernate validation**: `spring.jpa.hibernate.ddl-auto: validate` ensures JPA entity mappings match the Flyway schema on startup (`open-in-view: false`).
+- **Primary keys**: Application-generated UUIDs (`GenerationType.UUID`), avoiding sequential ID enumeration across tenants.
+
+## 2. Tenancy & Ownership Model
+
+Every customer-owned resource sits inside an **`Organization`** boundary:
+- `users.organization_id -> organizations(id)` (`ON DELETE RESTRICT`)
+- `projects.organization_id -> organizations(id)` (`ON DELETE CASCADE`)
+- `policies.organization_id -> organizations(id)` (`ON DELETE CASCADE`)
+- Project child tables (`project_sources`, `scans`, `findings`, `sbom_components`, `risk_assessments`, `graph_nodes`, `graph_edges`, `remediation_actions`, `gate_evaluations`, `reports`, `notifications`) carry `project_id -> projects(id) ON DELETE CASCADE`.
+
+Server-side authorization (`ProjectAccessGuard`) checks `projects.existsByIdAndOrganizationId(projectId, principal.organizationId)` so users cannot access or mutate resources outside their organization even if they guess a UUID.
+
+## 3. Entity-Relationship Overview
+
+```mermaid
+erDiagram
+    ORGANIZATIONS ||--o{ USERS : contains
+    ORGANIZATIONS ||--o{ PROJECTS : owns
+    ORGANIZATIONS ||--o{ POLICIES : defines
+    ORGANIZATIONS ||--o{ AUDIT_EVENTS : logs
+    USERS ||--o{ PROJECTS : creates
+    USERS ||--o{ SCANS : triggers
+    USERS ||--o{ REPORTS : creates
+    USERS ||--o{ NOTIFICATIONS : receives
+    PROJECTS ||--o{ PROJECT_SOURCES : has
+    PROJECTS ||--o{ SCANS : runs
+    PROJECTS ||--o{ FINDINGS : tracks
+    PROJECTS ||--o{ SBOM_COMPONENTS : inventories
+    PROJECTS ||--o{ RISK_ASSESSMENTS : scores
+    PROJECTS ||--o{ GRAPH_NODES : models
+    PROJECTS ||--o{ GRAPH_EDGES : links
+    PROJECTS ||--o{ REMEDIATION_ACTIONS : plans
+    PROJECTS ||--o{ GATE_EVALUATIONS : gates
+    PROJECTS ||--o{ REPORTS : exports
+    PROJECTS ||--o{ NOTIFICATIONS : alerts
+    PROJECT_SOURCES ||--o{ SCANS : supplies
+    SCANS ||--o{ FINDINGS : discovers
+    SCANS ||--o{ SBOM_COMPONENTS : generates
+    SCANS ||--o{ GATE_EVALUATIONS : informs
+    FINDINGS ||--o| RISK_ASSESSMENTS : evaluated_by
+    FINDINGS ||--o{ REMEDIATION_ACTIONS : addressed_by
+    GRAPH_NODES ||--o{ GRAPH_EDGES : connects
+```
+
+## 4. Tables, Constraints, and Indexes (`V1__initial_schema.sql`)
+
+| Table | Purpose | Key Constraints | Primary Indexes |
+|---|---|---|---|
+| `organizations` | Multi-tenant boundary | `uq_organizations_slug` | PK `id` |
+| `users` | Accounts & RBAC roles | `uq_users_email`, `chk_users_role` | `idx_users_org_id` |
+| `projects` | Monitored services/apps | `uq_projects_org_name`, `chk_projects_env`, `chk_projects_repo_type`, `chk_projects_gate`, `chk_projects_status`, `chk_projects_risk_score` (`0..100`) | `idx_projects_org_updated` |
+| `project_sources` | ZIP/Git source metadata | `chk_project_sources_type`, `chk_project_sources_status` | `idx_project_sources_project` |
+| `scans` | Scan executions | `chk_scans_status`, `chk_scans_env` | `idx_scans_project_started` |
+| `findings` | Normalized security issues | `chk_findings_type`, `chk_findings_severity`, `chk_findings_status`, `chk_findings_context_score` | `idx_findings_project_status_sev`, `idx_findings_scan_id` |
+| `sbom_components` | CycloneDX components | `chk_sbom_dep_type` | `idx_sbom_project_scan` |
+| `risk_assessments` | Contextual risk breakdown | `uq_risk_finding` (`1:1` with `findings`) | `idx_risk_project` |
+| `graph_nodes` | Security topology nodes | `uq_graph_nodes_project_key`, `chk_graph_node_type`, `chk_graph_node_risk` | PK `id` |
+| `graph_edges` | Topology relationships | `chk_graph_edge_type` | `idx_graph_edges_project` |
+| `remediation_actions` | Fix plans & score deltas | `chk_remediation_effort`, `chk_remediation_state` | `idx_remediation_project_state` |
+| `policies` | Organization gate rules | `uq_policies_org_code`, `chk_policies_threshold` (`>= 0`) | PK `id` |
+| `gate_evaluations` | Pass/Warn/Fail gate decisions | `chk_gate_eval_result` | `idx_gate_eval_project_env` |
+| `reports` | Report configurations | `chk_reports_format` | PK `id` |
+| `notifications` | User security alerts | FK to `projects` & `users` | `idx_notifications_recipient_unread` |
+| `audit_events` | Immutable security audit trail | `chk_audit_result` | `idx_audit_org_occurred` |
+
+## 5. Credential & Environment Handling
+
+- Credentials are supplied exclusively via environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`).
+- `backend/src/main/resources/application.yml` intentionally omits any default value for `DB_PASSWORD` so the application cannot accidentally boot with a hardcoded secret.
+- Local PostgreSQL runs via root `docker-compose.yml` using `.env` (gitignored).
