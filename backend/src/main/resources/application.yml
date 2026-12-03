@@ -110,3 +110,18 @@ deployshield:
       url: ${DEPLOYSHIELD_RUNNER_URL:http://127.0.0.1:8091}
       token: ${DEPLOYSHIELD_RUNNER_TOKEN:}
       connect-timeout-seconds: ${DEPLOYSHIELD_RUNNER_CONNECT_TIMEOUT_SECONDS:5}
+  intelligence:
+    sync-enabled: ${DEPLOYSHIELD_INTEL_SYNC_ENABLED:false}
+    scheduled-interval-minutes: ${DEPLOYSHIELD_INTEL_SYNC_INTERVAL_MINUTES:360}
+    request-timeout-seconds: ${DEPLOYSHIELD_INTEL_TIMEOUT_SECONDS:15}
+    max-response-bytes: ${DEPLOYSHIELD_INTEL_MAX_RESPONSE_BYTES:26214400}
+    max-retries: ${DEPLOYSHIELD_INTEL_MAX_RETRIES:3}
+    initial-backoff-ms: ${DEPLOYSHIELD_INTEL_BACKOFF_MS:1000}
+    stale-threshold-hours: ${DEPLOYSHIELD_INTEL_STALE_HOURS:24}
+    allow-insecure-test-urls: false
+    nvd-url: ${DEPLOYSHIELD_NVD_URL:https://services.nvd.nist.gov/rest/json/cves/2.0}
+    nvd-api-key: ${DEPLOYSHIELD_NVD_API_KEY:}
+    nvd-rate-delay-ms: ${DEPLOYSHIELD_NVD_RATE_DELAY_MS:0}
+    kev-url: ${DEPLOYSHIELD_CISA_KEV_URL:https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json}
+    epss-url: ${DEPLOYSHIELD_FIRST_EPSS_URL:https://api.first.org/data/v1/epss}
+    osv-url: ${DEPLOYSHIELD_OSV_URL:https://api.osv.dev/v1/vulns}

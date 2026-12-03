@@ -41,6 +41,21 @@ public class SbomArtifact extends BaseEntity {
     @Column(name = "generated_at", nullable = false)
     private Instant generatedAt;
 
+    @Column(name = "serial_number", length = 120)
+    private String serialNumber;
+
+    @Column(name = "tool_metadata_json", columnDefinition = "TEXT")
+    private String toolMetadataJson;
+
+    @Column(name = "dependency_edges_count", nullable = false)
+    private int dependencyEdgesCount;
+
+    @Column(name = "incomplete_graph", nullable = false)
+    private boolean incompleteGraph;
+
+    @Column(name = "metadata_backfilled_at")
+    private Instant metadataBackfilledAt;
+
     protected SbomArtifact() {
     }
 
@@ -106,5 +121,45 @@ public class SbomArtifact extends BaseEntity {
 
     public Instant getGeneratedAt() {
         return generatedAt;
+    }
+
+    public String getSerialNumber() {
+        return serialNumber;
+    }
+
+    public void setSerialNumber(String serialNumber) {
+        this.serialNumber = serialNumber;
+    }
+
+    public String getToolMetadataJson() {
+        return toolMetadataJson;
+    }
+
+    public void setToolMetadataJson(String toolMetadataJson) {
+        this.toolMetadataJson = toolMetadataJson;
+    }
+
+    public int getDependencyEdgesCount() {
+        return dependencyEdgesCount;
+    }
+
+    public void setDependencyEdgesCount(int dependencyEdgesCount) {
+        this.dependencyEdgesCount = dependencyEdgesCount;
+    }
+
+    public boolean isIncompleteGraph() {
+        return incompleteGraph;
+    }
+
+    public void setIncompleteGraph(boolean incompleteGraph) {
+        this.incompleteGraph = incompleteGraph;
+    }
+
+    public Instant getMetadataBackfilledAt() {
+        return metadataBackfilledAt;
+    }
+
+    public void setMetadataBackfilledAt(Instant metadataBackfilledAt) {
+        this.metadataBackfilledAt = metadataBackfilledAt;
     }
 }

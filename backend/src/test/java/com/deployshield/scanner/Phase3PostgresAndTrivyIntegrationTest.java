@@ -194,7 +194,7 @@ class Phase3PostgresAndTrivyIntegrationTest {
                         .session(analystSession)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"ACCEPTED\"}"))
+                        .content("{\"status\":\"ACCEPTED\",\"justification\":\"Verified compensating network controls in Phase 3 test\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACCEPTED"));
 

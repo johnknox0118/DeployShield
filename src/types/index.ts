@@ -1,6 +1,6 @@
 export type Severity = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "INFO" | "UNKNOWN";
 export type FindingType = "VULNERABILITY" | "MISCONFIGURATION" | "SECRET" | "LICENSE" | "POLICY";
-export type FindingStatus = "OPEN" | "ACCEPTED" | "RESOLVED" | "FALSE_POSITIVE";
+export type FindingStatus = "OPEN" | "UNDER_REVIEW" | "REVIEWED" | "ACCEPTED" | "RESOLVED" | "FALSE_POSITIVE";
 export type Environment = "Development" | "Testing" | "Production";
 export type Role = "Developer" | "Security Analyst" | "Reviewer" | "Administrator";
 export type GateResult = "PASS" | "WARN" | "FAIL";
@@ -15,6 +15,10 @@ export interface Finding {
   fixAvailable?: boolean; firstSeen: string; lastSeen: string;
   environment?: Environment; evidence?: string; remediation?: string;
   referenceUrls?: string[]; confidenceNote?: string;
+  comparisonKey?: string; purl?: string; cvssVersion?: string; cvssBaseScore?: number;
+  cvssVector?: string; cvssAuthority?: string; cweIds?: string[]; vulnAliases?: string[];
+  fixState?: string; advisoryStatus?: string; epssProbability?: number; epssPercentile?: number;
+  kevListed?: boolean;
   factors?: string[]; relatedNodes?: string[];
 }
 export interface Project {
@@ -55,8 +59,22 @@ export interface ScanEvent {
   type: "SCAN_STARTED" | "STAGE_STARTED" | "STAGE_PROGRESS" | "FINDING_DISCOVERED" | "STAGE_COMPLETED" | "SCAN_COMPLETED" | "SCAN_FAILED" | "SCAN_CANCELLED";
   stage?: string; progress?: number; message?: string; findingId?: string;
 }
-export interface SbomComponent { name: string; version: string; ecosystem: string; dependencyType: "direct" | "transitive"; license: string; vulnerabilities: number; fixStatus: "Fix available" | "No fix" | "Not affected"; parent?: string }
-export interface Sbom { components: SbomComponent[]; format: "CycloneDX"; specVersion?: string; generatedAt?: string; componentCount?: number; sha256Digest?: string; scanId?: string; scannerVersion?: string }
+export interface SbomComponent {
+  id?: string; name: string; version: string; ecosystem: string;
+  dependencyType: "direct" | "transitive" | "unknown";
+  license: string; vulnerabilities: number;
+  fixStatus: string; parent?: string;
+  purl?: string; bomRef?: string; cpe?: string; componentType?: string;
+  groupName?: string; supplier?: string; licenseSource?: string;
+  relationshipConfidence?: string; dependencyDepth?: number; sourceLocation?: string;
+}
+export interface Sbom {
+  components: SbomComponent[]; format: "CycloneDX"; specVersion?: string;
+  generatedAt?: string; componentCount?: number; sha256Digest?: string;
+  scanId?: string; scannerVersion?: string; artifactId?: string;
+  serialNumber?: string; toolSummary?: string; dependencyEdgesCount?: number;
+  incompleteGraph?: boolean; unmatchedVulnerabilityCount?: number;
+}
 export interface ScannerHealthItem {
   name: string; status: "Not connected" | "Connected"; version?: string; updatedAt?: string;
   available?: boolean; dbAvailable?: boolean; dbVersion?: string; dbUpdatedAt?: string;
@@ -78,3 +96,337 @@ export interface AdminUser { id: string; name: string; email: string; role: Role
 export interface VersionEntry { version: string; scanDate: string; riskScore: number; critical: number; gate: GateResult; newFindings: string[]; resolved: string[]; regressions: string[] }
 export interface DashboardData { posture: number; counts: Record<"critical" | "high" | "medium" | "low", number>; trend: { date: string; score: number }[]; byType: { type: string; count: number }[]; remediationProgress: number; regression?: string }
 export interface AuthUser { id: string; name: string; email: string; role: Role; demo: boolean }
+
+export interface FindingReviewRequest {
+  status: FindingStatus;
+  justification?: string;
+  scope?: string;
+  expiresAt?: string;
+}
+
+export interface FindingReviewHistoryItem {
+  id: string;
+  findingId: string;
+  reviewerEmail: string;
+  fromStatus: string;
+  toStatus: string;
+  justification?: string;
+  scope?: string;
+  expiresAt?: string;
+  reviewedAt: string;
+}
+
+export interface FindingIntelligence {
+  findingId: string;
+  cveId?: string;
+  scannerSeverity?: string;
+  externalSeverity?: string;
+  advisoryStatus?: string;
+  description?: string;
+  publishedAt?: string;
+  lastModifiedAt?: string;
+  cvssVersion?: string;
+  cvssBaseScore?: number;
+  cvssVector?: string;
+  cvssAuthority?: string;
+  cweIds?: string[];
+  aliases?: string[];
+  referenceUrls?: string[];
+  affectedPackage?: string;
+  installedVersion?: string;
+  fixedVersions?: string[];
+  fixState?: string;
+  epssProbability?: number;
+  epssPercentile?: number;
+  epssDate?: string;
+  epssExplanation?: string;
+  kevStatus: string;
+  kevDetail?: {
+    vendor?: string;
+    product?: string;
+    vulnerabilityName?: string;
+    dateAdded?: string;
+    requiredAction?: string;
+    catalogDueDate?: string;
+    catalogDueDateNote?: string;
+    knownRansomwareUse?: string;
+    notes?: string;
+    sourceReference?: string;
+  };
+  intelligenceSource?: string;
+  freshnessStatus: string;
+  retrievedAt?: string;
+  providerRecords?: {
+    provider: string;
+    externalId?: string;
+    status: string;
+    severity?: string;
+    cvssVersion?: string;
+    cvssBaseScore?: number;
+    cvssAuthority?: string;
+    retrievedAt?: string;
+    freshnessStatus?: string;
+    sourceReference?: string;
+  }[];
+}
+
+export interface IntelligenceHealthItem {
+  providerKey: string;
+  displayName: string;
+  available: boolean;
+  freshnessStatus: string;
+  providerVersion?: string;
+  lastSyncStartedAt?: string;
+  lastSyncSucceededAt?: string;
+  lastError?: string;
+  recordCount: number;
+  attributionNotice?: string;
+}
+
+export interface IntelligenceSyncHistoryItem {
+  id: string;
+  providerKey: string;
+  triggerType: string;
+  status: string;
+  recordsUpdated: number;
+  durationMs?: number;
+  errorMessage?: string;
+  triggeredByUserId?: string;
+  startedAt: string;
+  completedAt?: string;
+}
+
+export interface SbomArtifactSummary {
+  id: string;
+  projectId: string;
+  scanId: string;
+  format: string;
+  specVersion?: string;
+  serialNumber?: string;
+  toolSummary?: string;
+  componentCount: number;
+  dependencyEdgesCount: number;
+  incompleteGraph: boolean;
+  sha256Digest: string;
+  scannerVersion?: string;
+  generatedAt: string;
+}
+
+export interface SbomComponentDetail {
+  id: string;
+  name: string;
+  version: string;
+  ecosystem: string;
+  groupName?: string;
+  purl?: string;
+  bomRef?: string;
+  cpe?: string;
+  componentType?: string;
+  supplier?: string;
+  dependencyType: "direct" | "transitive" | "unknown";
+  relationshipConfidence?: string;
+  dependencyDepth?: number;
+  parent?: string;
+  license: string;
+  licenseSource?: string;
+  fixStatus?: string;
+  hashes?: string[];
+  externalReferences?: string[];
+  shortestPathFromRoot?: string[];
+  vulnerabilities: {
+    findingId: string;
+    cveId?: string;
+    title: string;
+    severity: string;
+    installedVersion?: string;
+    fixedVersion?: string;
+    fixState?: string;
+    advisoryStatus?: string;
+    matchMethod?: string;
+    matchConfidence?: string;
+    sourceLocation?: string;
+  }[];
+}
+
+export interface DependencyGraphData {
+  scanId: string;
+  totalComponents: number;
+  displayedNodes: number;
+  totalEdges: number;
+  incompleteGraph: boolean;
+  hasCycles: boolean;
+  truncated: boolean;
+  limitationsNote?: string;
+  nodes: {
+    id: string;
+    bomRef?: string;
+    name: string;
+    version: string;
+    ecosystem: string;
+    dependencyType: "direct" | "transitive" | "unknown";
+    license: string;
+    vulnerabilities: number;
+    fixStatus?: string;
+    depth?: number;
+    sharedDependency: boolean;
+    root: boolean;
+    shortestPathFromRoot?: string[];
+  }[];
+  edges: {
+    id: string;
+    source: string;
+    target: string;
+    relationshipType: string;
+  }[];
+}
+
+export interface LicenseInventoryData {
+  scanId?: string;
+  totalComponents: number;
+  unknownLicenseCount: number;
+  policyDisclaimer: string;
+  distribution: {
+    license: string;
+    licenseSource?: string;
+    componentCount: number;
+    unknownLicense: boolean;
+  }[];
+  components: SbomComponent[];
+}
+
+export interface ScanComparisonData {
+  projectId: string;
+  baselineScan: {
+    scanId: string;
+    status: string;
+    lifecycleState?: string;
+    startedAt: string;
+    completedAt?: string;
+    scanners?: string;
+    scannerVersion?: string;
+    dbVersion?: string;
+    sourceId?: string;
+    sourceSha256?: string;
+    findingsCount: number;
+  };
+  targetScan: {
+    scanId: string;
+    status: string;
+    lifecycleState?: string;
+    startedAt: string;
+    completedAt?: string;
+    scanners?: string;
+    scannerVersion?: string;
+    dbVersion?: string;
+    sourceId?: string;
+    sourceSha256?: string;
+    findingsCount: number;
+  };
+  comparisonIncomplete: boolean;
+  limitations: string[];
+  newFindingsCount: number;
+  noLongerDetectedCount: number;
+  persistentFindingsCount: number;
+  changedFindingsCount: number;
+  addedComponentsCount: number;
+  removedComponentsCount: number;
+  updatedComponentsCount: number;
+  newlyDetected: {
+    findingId?: string;
+    comparisonKey: string;
+    title: string;
+    type: string;
+    severity: string;
+    cve?: string;
+    ruleId?: string;
+    packageName?: string;
+    installedVersion?: string;
+    filePath?: string;
+    note?: string;
+  }[];
+  noLongerDetected: {
+    findingId?: string;
+    comparisonKey: string;
+    title: string;
+    type: string;
+    severity: string;
+    cve?: string;
+    ruleId?: string;
+    packageName?: string;
+    installedVersion?: string;
+    filePath?: string;
+    note?: string;
+  }[];
+  persistent: {
+    findingId?: string;
+    comparisonKey: string;
+    title: string;
+    type: string;
+    severity: string;
+    cve?: string;
+    ruleId?: string;
+    packageName?: string;
+    installedVersion?: string;
+    filePath?: string;
+    note?: string;
+  }[];
+  changedFindings: {
+    comparisonKey: string;
+    title: string;
+    cve?: string;
+    baselineSeverity?: string;
+    targetSeverity?: string;
+    baselinePackageVersion?: string;
+    targetPackageVersion?: string;
+    severityChanged: boolean;
+    packageVersionChanged: boolean;
+    evidenceChanged: boolean;
+  }[];
+  addedComponents: { name: string; version: string; ecosystem: string; purl?: string }[];
+  removedComponents: { name: string; version: string; ecosystem: string; purl?: string }[];
+  updatedComponents: { name: string; ecosystem: string; baselineVersion: string; targetVersion: string }[];
+}
+
+export interface SupplyChainAnalyticsData {
+  scope: string;
+  projectId?: string;
+  scanId?: string;
+  totalFindings: number;
+  severityDistribution: Record<string, number>;
+  cveFindings: number;
+  configurationFindings: number;
+  secretFindings: number;
+  kevListedCount: number;
+  kevCatalogStatus: string;
+  epssCoveredCount: number;
+  epssCoveragePercent: number;
+  fixAvailableCount: number;
+  noFixReportedCount: number;
+  fixUnavailableCount: number;
+  totalComponents: number;
+  vulnerableComponents: number;
+  directDependencies: number;
+  transitiveDependencies: number;
+  unknownDependencies: number;
+  unknownLicenseCount: number;
+  latestComparison?: {
+    baselineScanId: string;
+    targetScanId: string;
+    newFindings: number;
+    persistentFindings: number;
+    noLongerDetectedFindings: number;
+    comparisonIncomplete: boolean;
+  };
+  historicalTrends: {
+    scanId: string;
+    projectId: string;
+    projectName: string;
+    completedAt: string;
+    totalFindings: number;
+    critical: number;
+    high: number;
+    medium: number;
+    low: number;
+    info: number;
+  }[];
+}

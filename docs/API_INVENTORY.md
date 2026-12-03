@@ -54,13 +54,25 @@ Stack traces and internal fields are stripped by `src/services/http/client.ts` a
 | 15 | `GET` | `/scans/{id}/events` | Cookie | Authenticated + org ownership | Path `id`, optional `Last-Event-ID` | `text/event-stream` (`ScanEvent` JSON in default `message` event) | **Implemented (Phase 3)** |
 | 16 | `GET` | `/findings` | Cookie | Authenticated (org-scoped) | Optional `projectId`, `scanId`, `severity`, `type`, `status` | `200` `Finding[]` | **Implemented (Phase 3)** |
 | 17 | `GET` | `/findings/{id}` | Cookie | Authenticated + org ownership | Path `id` | `200` `Finding` | **Implemented (Phase 3)** |
-| 18 | `PATCH` | `/findings/{id}` | Cookie | `Security Analyst`, `Administrator` (`finding:manage`) + org ownership | `{ status: "OPEN"\|"ACCEPTED"\|"RESOLVED"\|"FALSE_POSITIVE" }` | `200` `Finding` | **Implemented (Phase 3)** |
-| 19 | `GET` | `/projects/{id}/sbom` | Cookie | Authenticated + project ownership | Path `id` | `200` `Sbom`: `{ format: "CycloneDX", components: SbomComponent[] }` | **Implemented (Phase 3)** |
-| 20 | `GET` | `/projects/{id}/risk` | Cookie | Authenticated + project ownership | Path `id` | `200` `RiskFactors[]` | Planned (Phase 4) |
-| 21 | `GET` | `/projects/{id}/graph` | Cookie | Authenticated + project ownership | Path `id` | `200` `SecurityGraph`: `{ nodes[], edges[] }` | Planned (Phase 4) |
-| 22 | `GET` | `/dashboard` | Cookie | Authenticated (org-scoped) | — | `200` `DashboardData` | Planned (Phase 4) |
-| 23 | `GET` | `/projects/{id}/history` | Cookie | Authenticated + project ownership | Path `id` | `200` `VersionEntry[]` | Planned (Phase 4) |
-| 24 | `GET` | `/projects/{id}/remediations` | Cookie | Authenticated + project ownership | Path `id` | `200` `RemediationAction[]` | Planned (Phase 4) |
+| 18 | `PATCH` | `/findings/{id}` | Cookie | `Security Analyst`, `Reviewer`, `Administrator` (`finding:manage`) + org ownership | `{ status, justification?, scope?, expiresAt? }` | `200` `Finding` | **Implemented (Phase 3 + Phase 4 governance)** |
+| 18b | `GET` | `/findings/{id}/intelligence` | Cookie | Authenticated + org ownership | Path `id` | `200` `FindingIntelligenceDto` | **Implemented (Phase 4)** |
+| 18c | `GET` | `/findings/{id}/history` | Cookie | Authenticated + org ownership | Path `id` | `200` `FindingReviewHistoryDto[]` | **Implemented (Phase 4)** |
+| 18d | `POST` | `/findings/{id}/review` | Cookie | `Security Analyst`, `Reviewer`, `Administrator` + org ownership | `{ status, justification?, scope?, expiresAt? }` | `200` `Finding` | **Implemented (Phase 4)** |
+| 19 | `GET` | `/projects/{id}/sbom` | Cookie | Authenticated + project ownership | Path `id` | `200` `Sbom` | **Implemented (Phase 3 + Phase 4 metadata)** |
+| 19b | `GET` | `/projects/{id}/sbom/artifacts` | Cookie | Authenticated + project ownership | Path `id` | `200` `SbomArtifactSummaryDto[]` | **Implemented (Phase 4)** |
+| 19c | `GET` | `/projects/{id}/sbom/artifacts/{artifactId}/download` | Cookie | Authenticated + project ownership | Path `id`, `artifactId` | `200` attachment CycloneDX JSON | **Implemented (Phase 4)** |
+| 19d | `GET` | `/projects/{id}/components` | Cookie | Authenticated + project ownership | Query `search`, `ecosystem`, `version`, `vulnerableOnly`, `license`, `dependencyType`, `page`, `size` | `200` `SbomComponentDto[]` + `X-Total-Count` | **Implemented (Phase 4)** |
+| 19e | `GET` | `/projects/{id}/components/{componentId}` | Cookie | Authenticated + project ownership | Path `id`, `componentId` | `200` `SbomComponentDetailDto` | **Implemented (Phase 4)** |
+| 19f | `GET` | `/projects/{id}/dependency-graph` | Cookie | Authenticated + project ownership | Query `onlyVulnerable?`, `search?`, `maxNodes?` | `200` `DependencyGraphDto` | **Implemented (Phase 4)** |
+| 19g | `GET` | `/projects/{id}/licenses` | Cookie | Authenticated + project ownership | Query `license?` | `200` `LicenseInventoryDto` | **Implemented (Phase 4)** |
+| 19h | `GET` | `/projects/{id}/scans/compare` | Cookie | Authenticated + project ownership | Query `baselineScanId`, `targetScanId` | `200` `ScanComparisonDto` | **Implemented (Phase 4)** |
+| 19i | `GET` | `/analytics` | Cookie | Authenticated (org-scoped) | Query `projectId?`, `scanId?` | `200` `AnalyticsDto` | **Implemented (Phase 4)** |
+| 19j | `GET` | `/intelligence/providers` | Cookie | Authenticated | — | `200` `IntelligenceHealthDto[]` | **Implemented (Phase 4)** |
+| 20 | `GET` | `/projects/{id}/risk` | Cookie | Authenticated + project ownership | Path `id` | `200` `RiskFactors[]` | Planned (Phase 5) |
+| 21 | `GET` | `/projects/{id}/graph` | Cookie | Authenticated + project ownership | Path `id` | `200` `SecurityGraph`: `{ nodes[], edges[] }` | Planned (Phase 5) |
+| 22 | `GET` | `/dashboard` | Cookie | Authenticated (org-scoped) | — | `200` `DashboardData` | Demo / Planned (Phase 5) |
+| 23 | `GET` | `/projects/{id}/history` | Cookie | Authenticated + project ownership | Path `id` | `200` `VersionEntry[]` | Demo / Planned (Phase 5) |
+| 24 | `GET` | `/projects/{id}/remediations` | Cookie | Authenticated + project ownership | Path `id` | `200` `RemediationAction[]` | Planned (Phase 5) |
 | 25 | `GET` | `/policies` | Cookie | Authenticated (org-scoped) | — | `200` `Policy[]` | Planned (Phase 5) |
 | 26 | `PATCH` | `/policies/{id}` | Cookie | `Security Analyst`, `Administrator` (`policy:manage`) + org ownership | Full `Policy` DTO | `200` `Policy` | Planned (Phase 5) |
 | 27 | `POST` | `/policy-gates/evaluate` | Cookie | Authenticated + project ownership | `{ projectId, environment }` | `200` `GateEvaluation` | Planned (Phase 5) |
@@ -73,8 +85,11 @@ Stack traces and internal fields are stripped by `src/services/http/client.ts` a
 | 32c | `PATCH` | `/admin/users/{userId}/role` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | `{ role }` | `200` `AdminUser` | **Implemented (Phase 2)** |
 | 32d | `PATCH` | `/admin/users/{userId}/status` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | `{ active }` | `200` `AdminUser` | **Implemented (Phase 2)** |
 | 33 | `GET` | `/admin/audit` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | Query `action?`, `result?`, `actor?`, `page?`, `size?` | `200` `AuditEvent[]` + `X-Total-Count` | **Implemented (Phase 2)** |
-| 34 | `GET` | `/admin/scanner-health` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | — | `200` `ScannerHealthItem[]` | **Implemented (Phase 3 live worker/DB telemetry)** |
-| 35 | `POST` | `/admin/scanner-health/update-db` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | — | `200` `ScannerHealthItem[]` | **Implemented (Phase 3 controlled DB update)** |
+| 34 | `GET` | `/admin/scanner-health` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | — | `200` `ScannerHealthItem[]` | **Implemented (Phase 3)** |
+| 35 | `POST` | `/admin/scanner-health/update-db` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | — | `200` `ScannerHealthItem[]` | **Implemented (Phase 3)** |
+| 36 | `GET` | `/admin/intelligence-health` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | — | `200` `IntelligenceHealthDto[]` | **Implemented (Phase 4)** |
+| 37 | `GET` | `/admin/intelligence/history` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | — | `200` `IntelligenceSyncHistoryEntity[]` | **Implemented (Phase 4)** |
+| 38 | `POST` | `/admin/intelligence/sync` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | Query `provider?` | `200` `IntelligenceHealthDto[]` | **Implemented (Phase 4)** |
 
 ## 3. Contract Inconsistencies & Observations (Preserved Without Silent Changes)
 

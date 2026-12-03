@@ -73,6 +73,9 @@ class ScanServiceAndWorkerTest {
     @Mock private FindingRepository findingRepository;
     @Mock private SbomArtifactRepository sbomArtifactRepository;
     @Mock private SbomComponentRepository sbomComponentRepository;
+    @Mock private SbomService sbomService;
+    @Mock private com.deployshield.intelligence.VulnerabilityIntelligenceService intelligenceService;
+    @Mock private com.deployshield.intelligence.VulnerabilityEnrichmentService enrichmentService;
     @Mock private PlatformTransactionManager transactionManager;
 
     private SourceStorageService storageService;
@@ -109,8 +112,9 @@ class ScanServiceAndWorkerTest {
                 scanRepository, projectRepository, projectSourceRepository, sourceFileRepository,
                 storageService, scannerAdapter, new StaticRuleScanner(storageService),
                 new FindingNormalizerAndDeduplicator(mapper), findingRepository,
-                new SbomService(sbomArtifactRepository, sbomComponentRepository, storageService, mapper),
+                sbomService,
                 sbomArtifactRepository, sbomComponentRepository,
+                intelligenceService, enrichmentService,
                 scanEventService, cancellationService, auditService, transactionManager
         );
 

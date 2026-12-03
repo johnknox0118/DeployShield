@@ -102,12 +102,119 @@ export const MockDeployShieldApi: DeployShieldApi = {
       return { close: () => { closed = true; clearInterval(timer); }, label: "Mock stream" };
     },
     health: () => delay(["Vulnerability worker", "Misconfiguration worker", "Secret worker", "SBOM generator"].map((name) => ({ name, status: "Not connected" as const }))),
+    compare: async (projectId, baselineScanId, targetScanId) => delay({
+      projectId,
+      baselineScan: { scanId: baselineScanId, status: "COMPLETED", startedAt: "2026-11-27", findingsCount: 8 },
+      targetScan: { scanId: targetScanId, status: "COMPLETED", startedAt: "2026-11-28", findingsCount: 10 },
+      comparisonIncomplete: false,
+      limitations: ["Demo mode comparison — synthetic example diff only."],
+      newFindingsCount: 1,
+      noLongerDetectedCount: 1,
+      persistentFindingsCount: 7,
+      changedFindingsCount: 0,
+      addedComponentsCount: 1,
+      removedComponentsCount: 0,
+      updatedComponentsCount: 0,
+      newlyDetected: [{ findingId: "F-1001", comparisonKey: "demo-1", title: "Example new finding", type: "VULNERABILITY", severity: "CRITICAL", cve: "CVE-DEMO-0001" }],
+      noLongerDetected: [{ comparisonKey: "demo-0", title: "Example removed finding", type: "VULNERABILITY", severity: "HIGH", note: "No longer detected in target scan (remediation inferred, not directly proved)." }],
+      persistent: [],
+      changedFindings: [],
+      addedComponents: [{ name: "log-core", version: "2.14.0", ecosystem: "maven" }],
+      removedComponents: [],
+      updatedComponents: [],
+    }),
   },
   findings: {
     list: () => delay(state.findings), get: (id) => delay(state.findings.find((f) => f.id === id)),
     update: async (id, patch) => { const f = state.findings.find((x) => x.id === id)!; Object.assign(f, patch); return delay(f, 100); },
+    intelligence: async (id) => {
+      const f = state.findings.find((x) => x.id === id);
+      return delay({
+        findingId: id,
+        cveId: f?.cve,
+        scannerSeverity: f?.severity ?? "UNKNOWN",
+        externalSeverity: f?.severity,
+        advisoryStatus: "PUBLISHED",
+        description: f?.description ?? "Mock advisory metadata for demo workspace.",
+        cvssVersion: f?.cve ? "3.1" : undefined,
+        cvssBaseScore: f?.severity === "CRITICAL" ? 9.8 : f?.severity === "HIGH" ? 7.5 : undefined,
+        cvssVector: f?.cve ? "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" : undefined,
+        cvssAuthority: f?.cve ? "DEMO-MOCK" : undefined,
+        cweIds: f?.cve ? ["CWE-502"] : [],
+        aliases: [],
+        referenceUrls: [],
+        affectedPackage: f?.packageName,
+        installedVersion: f?.installedVersion,
+        fixedVersions: f?.fixedVersion ? [f.fixedVersion] : [],
+        fixState: f?.fixedVersion ? "FIXED" : "NO_FIX",
+        epssProbability: f?.cve ? 0.42 : undefined,
+        epssPercentile: f?.cve ? 0.91 : undefined,
+        epssExplanation: f?.cve ? "Demo example only — EPSS estimates exploitation probability over 30 days." : "No CVE identifier present.",
+        kevStatus: "NOT_LISTED",
+        intelligenceSource: "DEMO_MOCK",
+        freshnessStatus: "UNAVAILABLE",
+      });
+    },
+    history: async () => delay([]),
+    review: async (id, req) => {
+      const f = state.findings.find((x) => x.id === id)!;
+      f.status = req.status;
+      return delay(f, 100);
+    },
   },
-  sbom: { get: () => delay(d.sbom) },
+  sbom: {
+    get: () => delay(d.sbom),
+    artifacts: () => delay([]),
+    components: async (_pid, params) => {
+      const all = d.sbom.components.filter((c) =>
+        (!params?.search || c.name.toLowerCase().includes(params.search.toLowerCase())) &&
+        (!params?.ecosystem || params.ecosystem === "All" || c.ecosystem === params.ecosystem) &&
+        (!params?.dependencyType || params.dependencyType === "All" || c.dependencyType === params.dependencyType) &&
+        (!params?.license || params.license === "All" || c.license === params.license) &&
+        (!params?.vulnerableOnly || c.vulnerabilities > 0)
+      );
+      return delay({ items: all, totalCount: all.length });
+    },
+    dependencyGraph: async () => delay({
+      scanId: "s1",
+      totalComponents: d.sbom.components.length,
+      displayedNodes: d.sbom.components.length,
+      totalEdges: 2,
+      incompleteGraph: false,
+      hasCycles: false,
+      truncated: false,
+      limitationsNote: "Mock dependency graph — demo workspace only.",
+      nodes: d.sbom.components.map((c, idx) => ({
+        id: `demo-comp-${idx}`,
+        name: c.name,
+        version: c.version,
+        ecosystem: c.ecosystem,
+        dependencyType: c.dependencyType,
+        license: c.license,
+        vulnerabilities: c.vulnerabilities,
+        fixStatus: c.fixStatus,
+        depth: c.dependencyType === "direct" ? 1 : 2,
+        sharedDependency: false,
+        root: c.dependencyType === "direct",
+        shortestPathFromRoot: [c.name + "@" + c.version],
+      })),
+      edges: [
+        { id: "e-demo-1", source: "demo-comp-0", target: "demo-comp-2", relationshipType: "DEPENDS_ON" },
+        { id: "e-demo-2", source: "demo-comp-0", target: "demo-comp-3", relationshipType: "DEPENDS_ON" },
+      ],
+    }),
+    licenses: async () => delay({
+      scanId: "s1",
+      totalComponents: d.sbom.components.length,
+      unknownLicenseCount: 0,
+      policyDisclaimer: "Demo mode license overview only. Does not constitute legal or policy compliance advice.",
+      distribution: [
+        { license: "Apache-2.0", licenseSource: "DEMO", componentCount: 3, unknownLicense: false },
+        { license: "MIT", licenseSource: "DEMO", componentCount: 2, unknownLicense: false },
+      ],
+      components: d.sbom.components,
+    }),
+  },
   risk: { get: () => delay(d.risk), graph: () => delay(d.graph), dashboard: () => delay(d.dashboard), history: () => delay(d.history) },
   remediation: { list: () => delay(d.remediation) },
   policies: {
@@ -154,5 +261,14 @@ export const MockDeployShieldApi: DeployShieldApi = {
       return delay(rows);
     },
     scannerHealth: () => delay(["Vulnerability worker", "Misconfiguration worker", "Secret worker", "SBOM generator"].map((name) => ({ name, status: "Not connected" as const }))),
+    intelligenceHealth: () => delay([
+      { providerKey: "TRIVY", displayName: "Trivy Offline Database", available: false, freshnessStatus: "UNAVAILABLE", recordCount: 0, attributionNotice: "Demo workspace — no offline DB attached." },
+      { providerKey: "CISA_KEV", displayName: "CISA KEV Catalog", available: false, freshnessStatus: "UNAVAILABLE", recordCount: 0 },
+      { providerKey: "FIRST_EPSS", displayName: "FIRST EPSS", available: false, freshnessStatus: "UNAVAILABLE", recordCount: 0 },
+      { providerKey: "NVD", displayName: "NIST NVD", available: false, freshnessStatus: "UNAVAILABLE", recordCount: 0 },
+      { providerKey: "OSV", displayName: "OSV.dev", available: false, freshnessStatus: "UNAVAILABLE", recordCount: 0 },
+    ]),
+    intelligenceHistory: () => delay([]),
+    syncIntelligence: () => delay([]),
   },
 };

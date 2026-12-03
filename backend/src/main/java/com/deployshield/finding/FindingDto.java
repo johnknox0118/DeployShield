@@ -4,6 +4,7 @@ import com.deployshield.common.Environment;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 
@@ -40,12 +41,37 @@ public record FindingDto(
         String remediation,
         List<String> referenceUrls,
         String confidenceNote,
-        String fingerprint
+        String fingerprint,
+        String comparisonKey,
+        String purl,
+        String cvssVersion,
+        BigDecimal cvssBaseScore,
+        String cvssVector,
+        String cvssAuthority,
+        List<String> cweIds,
+        List<String> vulnAliases,
+        String fixState,
+        String advisoryStatus,
+        BigDecimal epssProbability,
+        BigDecimal epssPercentile,
+        Boolean kevListed
 ) {
     private static final TypeReference<List<String>> LIST_TYPE = new TypeReference<>() {};
 
     public static FindingDto from(Finding f, ObjectMapper objectMapper) {
-        List<String> refs = parseRefs(f.getReferenceUrlsJson(), objectMapper);
+        return from(f, objectMapper, null, null, null);
+    }
+
+    public static FindingDto from(
+            Finding f,
+            ObjectMapper objectMapper,
+            BigDecimal epssProbability,
+            BigDecimal epssPercentile,
+            Boolean kevListed
+    ) {
+        List<String> refs = parseList(f.getReferenceUrlsJson(), objectMapper);
+        List<String> cwes = parseList(f.getCweIdsJson(), objectMapper);
+        List<String> aliases = parseList(f.getVulnAliasesJson(), objectMapper);
         return new FindingDto(
                 f.getId().toString(),
                 f.getProjectId().toString(),
@@ -78,11 +104,24 @@ public record FindingDto(
                 f.getRemediation(),
                 refs.isEmpty() ? null : refs,
                 f.getConfidenceNote(),
-                f.getFingerprint()
+                f.getFingerprint(),
+                f.getComparisonKey(),
+                f.getPurl(),
+                f.getCvssVersion(),
+                f.getCvssBaseScore(),
+                f.getCvssVector(),
+                f.getCvssAuthority(),
+                cwes.isEmpty() ? null : cwes,
+                aliases.isEmpty() ? null : aliases,
+                f.getFixState(),
+                f.getAdvisoryStatus(),
+                epssProbability,
+                epssPercentile,
+                kevListed
         );
     }
 
-    private static List<String> parseRefs(String json, ObjectMapper objectMapper) {
+    private static List<String> parseList(String json, ObjectMapper objectMapper) {
         if (json == null || json.isBlank()) {
             return Collections.emptyList();
         }

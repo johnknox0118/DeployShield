@@ -16,8 +16,12 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
   return <span className={cx("inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[12px] font-medium", s.cls)}><span aria-hidden>{s.icon}</span>{severity[0] + severity.slice(1).toLowerCase()}</span>;
 }
 export function StatusBadge({ status }: { status: FindingStatus | string }) {
-  const tone = status === "OPEN" ? "text-warning border-warning/40" : status === "RESOLVED" ? "text-success border-success/40" : "text-muted border-line";
-  return <span className={cx("inline-flex rounded-md border px-2 py-0.5 text-[12px]", tone)}>{status.replace("_", " ")}</span>;
+  const tone =
+    status === "OPEN" ? "text-warning border-warning/40" :
+    status === "UNDER_REVIEW" ? "text-info border-info/40" :
+    status === "REVIEWED" ? "text-brand border-brand/40" :
+    status === "RESOLVED" ? "text-success border-success/40" : "text-muted border-line";
+  return <span className={cx("inline-flex rounded-md border px-2 py-0.5 text-[12px]", tone)}>{status.replace(/_/g, " ")}</span>;
 }
 export function GateBadge({ result }: { result: GateResult }) {
   const m = { PASS: ["text-success border-success/40 bg-success/10", CheckCircle2], WARN: ["text-warning border-warning/40 bg-warning/10", AlertTriangle], FAIL: ["text-danger border-danger/40 bg-danger/10", XCircle] } as const;

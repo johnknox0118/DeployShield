@@ -23,13 +23,13 @@
 - Implemented `POST /api/v1/scans`, `GET /api/v1/scans`, `GET /api/v1/scans/{id}`, `GET /api/v1/scans/health`, `POST /api/v1/scans/{id}/cancel`, `GET /api/v1/scans/{id}/events` (`SseEmitter` + `Last-Event-ID` replay), `/findings`, `/projects/{id}/sbom`, and live `/admin/scanner-health`
 - Upgraded frontend production dependencies (`react-router-dom` 7.18.7, `zod` 4.6.7, `@hookform/resolvers` 7.0.10) eliminating all `npm audit --omit=dev` advisories, upgraded Eclipse JGit to `7.8.1.202611041320-r` (`CVE-2025-4949` remediated), and wired Phase 3 real scanner UI + Playwright backend-mode E2E suite
 
-## Phase 4: Context-Aware Risk Intelligence, Security Graph & Remediation
-- Build Security Graph construction (`nodes` & `edges`) linking internet/endpoints, services, containers, dependencies, secrets, identities, databases, and findings
-- Implement contextual risk scoring (`baseRisk`, `exposure`, `privilege`, `sensitivity`, `environment`, `fixAvailability`, `policyImportance`) with explainable factors
-- Implement `/projects/{id}/risk`, `/projects/{id}/graph`, `/dashboard`, `/projects/{id}/history`, and `/projects/{id}/remediations`
+## Phase 4: Advanced Vulnerability & Software Supply Chain Intelligence (Completed)
+- Implemented hardened public vulnerability intelligence providers (`CISA_KEV`, `FIRST_EPSS`, `NVD`, `OSV`) with SSRF protection, HTTP 429 retry/backoff, atomic disk caches, and PostgreSQL persistence (`V4__phase4_supply_chain_intelligence.sql`)
+- Built Finding Intelligence provenance views (`GET /findings/{id}/intelligence`), governed review workflow with mandatory justification (`POST /findings/{id}/review`, `GET /findings/{id}/history`), and real dashboard supply-chain analytics (`GET /analytics`)
+- Implemented multi-artifact CycloneDX retention (`sbom_artifacts` + authorized download), cross-ecosystem Package Identity normalization (`package_identities`), unambiguous PURL/coordinate vulnerability correlation (`component_vulnerabilities`), License Inventory, and cycle-safe JGraphT/Cytoscape Software Dependency Graph (`GET /projects/{id}/dependency-graph`)
+- Built deterministic source-independent cross-scan comparison (`GET /projects/{id}/scans/compare`) with incomplete/failed scan guards
+- Added controlled Phase 4 fixtures (`test-projects/`), isolated academic evaluation dataset (`research-dataset/`), full backend/frontend/PostgreSQL tests, live public feed smoke verification, and live-backend Playwright E2E validation
 
-## Phase 5: Policy Gates, Reports, Notifications & Production Hardening
-- Implement `/policies` (`GET`, `PATCH`) and `/policy-gates/evaluate` (`PASS`/`WARN`/`FAIL` with blocking rule evidence)
-- Implement `/reports` creation & export (PDF/JSON/CSV), `/notifications`, and CI/CD service-token auth
-- Upgrade frontend `react-router-dom` (v7) and `zod` (v4) with full regression testing
-- Add real-backend Playwright E2E suite (`VITE_USE_BACKEND=true`) and Testcontainers PostgreSQL CI pipeline
+## Phase 5: Context-Aware Risk Scoring, Attack Graph & Remediation Optimization
+- Build contextual risk scoring engine (`baseRisk`, `exposure`, `privilege`, `sensitivity`, `environment`, `fixAvailability`, `policyImportance`) and attack path modeling (`/projects/{id}/risk`, `/projects/{id}/graph`)
+- Implement remediation simulation/planning (`/projects/{id}/remediations`), policy gate engine (`/policy-gates/evaluate`), report export, notifications, and CI/CD token integration

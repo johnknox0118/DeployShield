@@ -5,7 +5,7 @@ const analyst: Permission[] = [...dev, "finding:manage", "policy:manage", "repor
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   Developer: dev,
   "Security Analyst": analyst,
-  Reviewer: ["remediation:approve"],
+  Reviewer: ["finding:manage", "remediation:approve"],
   Administrator: [...analyst, "remediation:approve", "admin:view"],
 };
 export const can = (role: Role | undefined, p: Permission) => !!role && ROLE_PERMISSIONS[role].includes(p);

@@ -13,6 +13,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -125,6 +126,39 @@ public class Finding extends BaseEntity {
 
     @Column(name = "fingerprint", nullable = false, length = 64)
     private String fingerprint;
+
+    @Column(name = "comparison_key", length = 64)
+    private String comparisonKey;
+
+    @Column(name = "purl", length = 512)
+    private String purl;
+
+    @Column(name = "affected_version_range", length = 255)
+    private String affectedVersionRange;
+
+    @Column(name = "cvss_version", length = 16)
+    private String cvssVersion;
+
+    @Column(name = "cvss_base_score", precision = 4, scale = 1)
+    private BigDecimal cvssBaseScore;
+
+    @Column(name = "cvss_vector", length = 160)
+    private String cvssVector;
+
+    @Column(name = "cvss_authority", length = 80)
+    private String cvssAuthority;
+
+    @Column(name = "cwe_ids_json", columnDefinition = "TEXT")
+    private String cweIdsJson;
+
+    @Column(name = "vuln_aliases_json", columnDefinition = "TEXT")
+    private String vulnAliasesJson;
+
+    @Column(name = "fix_state", length = 32)
+    private String fixState;
+
+    @Column(name = "advisory_status", length = 32)
+    private String advisoryStatus;
 
     protected Finding() {
     }
@@ -346,5 +380,93 @@ public class Finding extends BaseEntity {
 
     public String getFingerprint() {
         return fingerprint;
+    }
+
+    public String getComparisonKey() {
+        return comparisonKey;
+    }
+
+    public void setComparisonKey(String comparisonKey) {
+        this.comparisonKey = comparisonKey;
+    }
+
+    public String getPurl() {
+        return purl;
+    }
+
+    public void setPurl(String purl) {
+        this.purl = purl;
+    }
+
+    public String getAffectedVersionRange() {
+        return affectedVersionRange;
+    }
+
+    public void setAffectedVersionRange(String affectedVersionRange) {
+        this.affectedVersionRange = affectedVersionRange;
+    }
+
+    public String getCvssVersion() {
+        return cvssVersion;
+    }
+
+    public void setCvssVersion(String cvssVersion) {
+        this.cvssVersion = cvssVersion;
+    }
+
+    public BigDecimal getCvssBaseScore() {
+        return cvssBaseScore;
+    }
+
+    public void setCvssBaseScore(BigDecimal cvssBaseScore) {
+        this.cvssBaseScore = cvssBaseScore;
+    }
+
+    public String getCvssVector() {
+        return cvssVector;
+    }
+
+    public void setCvssVector(String cvssVector) {
+        this.cvssVector = cvssVector;
+    }
+
+    public String getCvssAuthority() {
+        return cvssAuthority;
+    }
+
+    public void setCvssAuthority(String cvssAuthority) {
+        this.cvssAuthority = cvssAuthority;
+    }
+
+    public String getCweIdsJson() {
+        return cweIdsJson;
+    }
+
+    public void setCweIdsJson(String cweIdsJson) {
+        this.cweIdsJson = cweIdsJson;
+    }
+
+    public String getVulnAliasesJson() {
+        return vulnAliasesJson;
+    }
+
+    public void setVulnAliasesJson(String vulnAliasesJson) {
+        this.vulnAliasesJson = vulnAliasesJson;
+    }
+
+    public String getFixState() {
+        return fixState;
+    }
+
+    public void setFixState(String fixState) {
+        this.fixState = fixState;
+    }
+
+    public String getAdvisoryStatus() {
+        return advisoryStatus;
+    }
+
+    public void setAdvisoryStatus(String advisoryStatus) {
+        this.advisoryStatus = advisoryStatus;
     }
 }

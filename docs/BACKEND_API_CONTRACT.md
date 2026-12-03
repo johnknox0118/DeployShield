@@ -47,13 +47,25 @@ Preferred: `HttpOnly; Secure; SameSite=Lax|Strict` session/cookie. No token is e
 |---|---|---|
 | GET | `/findings` | `Finding[]` (fields as in `src/types`) |
 | GET | `/findings/{id}` | `Finding` |
-| PATCH | `/findings/{id}` | `{ status: "OPEN"\|"ACCEPTED"\|"RESOLVED"\|"FALSE_POSITIVE" }` → `Finding` |
-| GET | `/dashboard` | `DashboardData` |
-| GET | `/projects/{id}/sbom` | `Sbom` (`CycloneDX` components) |
-| GET | `/projects/{id}/risk` | `RiskFactors[]` |
-| GET | `/projects/{id}/graph` | `SecurityGraph` (`nodes[]`, `edges[]`; types enumerated in `src/types`) |
-| GET | `/projects/{id}/history` | `VersionEntry[]` |
-| GET | `/projects/{id}/remediations` | `RemediationAction[]` |
+| PATCH | `/findings/{id}` | `{ status: "OPEN"\|"UNDER_REVIEW"\|"REVIEWED"\|"ACCEPTED"\|"RESOLVED"\|"FALSE_POSITIVE", justification?, scope?, expiresAt? }` → `Finding` |
+| GET | `/findings/{id}/intelligence` | `FindingIntelligenceDto` (NVD CVSS, FIRST EPSS, CISA KEV, OSV aliases/fix state, provenance, freshness) |
+| GET | `/findings/{id}/history` | `FindingReviewHistoryDto[]` |
+| POST | `/findings/{id}/review` | `{ status, justification?, scope?, expiresAt? }` → `Finding` (justification `>= 8` chars required for `ACCEPTED` / `FALSE_POSITIVE`) |
+| GET | `/analytics` | `SupplyChainAnalyticsDto` (live findings, KEV/EPSS coverage, SBOM composition, historical scan trends) |
+| GET | `/projects/{id}/sbom` | `Sbom` (`CycloneDX` components + artifact/graph flags) |
+| GET | `/projects/{id}/sbom/artifacts` | `SbomArtifactSummaryDto[]` |
+| GET | `/projects/{id}/sbom/artifacts/{artifactId}/download` | Stored CycloneDX JSON attachment download |
+| GET | `/projects/{id}/components` | Paginated filterable `SbomComponentDto[]` (`?search&ecosystem&version&vulnerableOnly&license&dependencyType&page&size`) + `X-Total-Count` |
+| GET | `/projects/{id}/components/{componentId}` | `SbomComponentDetailDto` (PURL/CPE/hashes/path/correlated CVEs) |
+| GET | `/projects/{id}/dependency-graph` | `DependencyGraphDto` (`?onlyVulnerable&search&maxNodes`) |
+| GET | `/projects/{id}/licenses` | `LicenseInventoryDto` (`?license`) |
+| GET | `/projects/{id}/scans/compare` | `ScanComparisonDto` (`?baselineScanId=...&targetScanId=...`) |
+| GET | `/intelligence/providers` | `IntelligenceHealthDto[]` (provider availability, attribution, freshness) |
+| GET | `/dashboard` | `DashboardData` (demo mode / Phase 5) |
+| GET | `/projects/{id}/risk` | `RiskFactors[]` (Phase 5) |
+| GET | `/projects/{id}/graph` | `SecurityGraph` (Phase 5) |
+| GET | `/projects/{id}/history` | `VersionEntry[]` (demo mode / Phase 5) |
+| GET | `/projects/{id}/remediations` | `RemediationAction[]` (Phase 5) |
 
 The what-if simulation is **computed client-side** from `RemediationAction.scoreDelta`; `POST /projects/{id}/remediation-simulations` from the original spec is not wired. Scores are authoritative only when produced by the backend.
 
@@ -62,7 +74,7 @@ The what-if simulation is **computed client-side** from `RemediationAction.score
 - `POST /policy-gates/evaluate` `{ projectId, environment }` → `GateEvaluation { result: "PASS"|"WARN"|"FAIL", environment, projectId, latestScan, rules: [{policyId,name,passed,blocking,evidence}], explanation }`.
 - `GET /reports` → `ReportItem[]`; `POST /reports` `{ name, format:"PDF"|"JSON"|"CSV", projectId }` → `ReportItem`. Export/download is disabled in the UI until implemented.
 - `GET /notifications` → `NotificationItem[]`; `PATCH /notifications/{id}/read` → 204.
-- Admin (**require ADMIN server-side**): `GET /admin/users` → `AdminUser[]`; `GET /admin/users/{id}` → `AdminUser`; `PATCH /admin/users/{id}/role` `{ role }` → `AdminUser`; `PATCH /admin/users/{id}/status` `{ active }` → `AdminUser`; `GET /admin/audit` (`?action&result&actor&page&size`) → `AuditEvent[]`; `GET /admin/scanner-health` → `ScannerHealthItem[]`; `POST /admin/scanner-health/update-db` → `ScannerHealthItem[]` (updates vulnerability DB & checks cache cleanly outside scan runs).
+- Admin (**require ADMIN server-side**): `GET /admin/users` → `AdminUser[]`; `GET /admin/users/{id}` → `AdminUser`; `PATCH /admin/users/{id}/role` `{ role }` → `AdminUser`; `PATCH /admin/users/{id}/status` `{ active }` → `AdminUser`; `GET /admin/audit` (`?action&result&actor&page&size`) → `AuditEvent[]`; `GET /admin/scanner-health` → `ScannerHealthItem[]`; `POST /admin/scanner-health/update-db` → `ScannerHealthItem[]`; `GET /admin/intelligence-health` → `IntelligenceHealthItem[]`; `GET /admin/intelligence/history` → `IntelligenceSyncHistoryItem[]`; `POST /admin/intelligence/sync` (`?provider=`) → `IntelligenceHealthItem[]`.
 
 ## Error format
 Any non-2xx: `{ "code": "ERROR_CODE", "message": "Human-readable", "fieldErrors": { "field": "message" } }`. The client keeps only string `message` (≤ 300 chars), `code` and string-valued `fieldErrors`; everything else (including stack traces) is dropped. Non-JSON error bodies fall back to `"<status> <statusText>"`. Backend text is always rendered as escaped text (no `dangerouslySetInnerHTML` anywhere).

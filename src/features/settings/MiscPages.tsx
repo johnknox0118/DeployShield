@@ -72,6 +72,16 @@ export function AdminPage({ section }: { section: "users" | "roles" | "scanner-h
   const [adminErr, setAdminErr] = useState<string>();
   const users = useQuery({ queryKey: ["admin-users"], queryFn: () => api.admin.users(), enabled: section === "users" && can("admin:view") });
   const health = useQuery({ queryKey: ["admin-scanner-health"], queryFn: () => api.admin.scannerHealth(), enabled: section === "scanner-health" && can("admin:view") });
+  const intelHealth = useQuery({
+    queryKey: ["admin-intelligence-health"],
+    queryFn: () => (api.admin.intelligenceHealth ? api.admin.intelligenceHealth() : Promise.resolve([])),
+    enabled: section === "scanner-health" && can("admin:view"),
+  });
+  const intelHistory = useQuery({
+    queryKey: ["admin-intelligence-history"],
+    queryFn: () => (api.admin.intelligenceHistory ? api.admin.intelligenceHistory() : Promise.resolve([])),
+    enabled: section === "scanner-health" && can("admin:view") && !isDemoMode(),
+  });
   const roleMut = useMutation({
     mutationFn: ({ id, role }: { id: string; role: Role }) => api.admin.updateUserRole(id, role),
     onSuccess: () => { setAdminErr(undefined); qc.invalidateQueries({ queryKey: ["admin-users"] }); },
@@ -87,8 +97,22 @@ export function AdminPage({ section }: { section: "users" | "roles" | "scanner-h
     onSuccess: () => { setAdminErr(undefined); qc.invalidateQueries({ queryKey: ["admin-scanner-health"] }); qc.invalidateQueries({ queryKey: ["scan-worker-health"] }); },
     onError: (e) => setAdminErr((e as Error).message),
   });
+  const intelSyncMut = useMutation({
+    mutationFn: (provider?: string) => (api.admin.syncIntelligence ? api.admin.syncIntelligence(provider) : Promise.resolve([])),
+    onSuccess: () => {
+      setAdminErr(undefined);
+      qc.invalidateQueries({ queryKey: ["admin-intelligence-health"] });
+      qc.invalidateQueries({ queryKey: ["admin-intelligence-history"] });
+    },
+    onError: (e) => setAdminErr((e as Error).message),
+  });
   if (!can("admin:view")) return <p role="alert" className="text-danger">Administrator role required (UX guard; backend enforces).</p>;
-  return <><PageHeader title={section.replace("-", " ")} actions={section === "scanner-health" && !isDemoMode() && <button className="btn btn-primary" disabled={dbUpdateMut.isPending} onClick={() => dbUpdateMut.mutate()}>{dbUpdateMut.isPending ? "Updating DB cache…" : "Update vulnerability DB"}</button>} /><DemoBanner>Demo admin area — mock data.</DemoBanner>
+  return <><PageHeader title={section.replace("-", " ")} actions={section === "scanner-health" && !isDemoMode() && (
+    <div className="flex flex-wrap gap-2">
+      <button className="btn" disabled={intelSyncMut.isPending} onClick={() => intelSyncMut.mutate(undefined)}>{intelSyncMut.isPending ? "Syncing intel feeds…" : "Sync Intelligence Feeds"}</button>
+      <button className="btn btn-primary" disabled={dbUpdateMut.isPending} onClick={() => dbUpdateMut.mutate()}>{dbUpdateMut.isPending ? "Updating DB cache…" : "Update vulnerability DB"}</button>
+    </div>
+  )} /><DemoBanner>Demo admin area — mock data.</DemoBanner>
     {adminErr && <p role="alert" className="mb-3 rounded-lg border border-danger/40 bg-danger/10 p-2 text-[13px] text-danger">{adminErr}</p>}
     {section === "users" && <QueryState q={users}>{(u) => <DataTable caption="Users" rows={u} rowKey={(x) => x.id} columns={[
       { key: "n", header: "Name", render: (x) => x.name },
@@ -105,15 +129,44 @@ export function AdminPage({ section }: { section: "users" | "roles" | "scanner-h
       ) },
     ]} />}</QueryState>}
     {section === "roles" && <div className="grid gap-3 md:grid-cols-2">{Object.entries(ROLE_PERMISSIONS).map(([r, p]) => <Card key={r}><h2 className="font-medium">{r}</h2><ul className="mono mt-2 text-muted">{p.map((x) => <li key={x}>{x}</li>)}</ul></Card>)}</div>}
-    {section === "scanner-health" && <QueryState q={health}>{(h) => <DataTable caption="Scanner health" rows={h} rowKey={(x) => x.name} columns={[
-      { key: "n", header: "Scanner", render: (x) => x.name },
-      { key: "s", header: "Status", render: (x) => x.status },
-      { key: "v", header: "Version", render: (x) => x.version ?? "—" },
-      { key: "w", header: "Worker / Queue", render: (x) => x.workerStatus ? `${x.workerStatus} (Q:${x.queueSize ?? 0} / R:${x.runningCount ?? 0})` : "—" },
-      { key: "db", header: "DB / Rules", render: (x) => x.dbVersion ?? "—" },
-      { key: "u", header: "Last update", render: (x) => x.updatedAt ?? "—" },
-      { key: "err", header: "Notes", render: (x) => x.errorMessage ?? "—" },
-    ]} />}</QueryState>}
+    {section === "scanner-health" && (
+      <div className="space-y-4">
+        <QueryState q={health}>{(h) => <DataTable caption="Scanner health" rows={h} rowKey={(x) => x.name} columns={[
+          { key: "n", header: "Scanner", render: (x) => x.name },
+          { key: "s", header: "Status", render: (x) => x.status },
+          { key: "v", header: "Version", render: (x) => x.version ?? "—" },
+          { key: "w", header: "Worker / Queue", render: (x) => x.workerStatus ? `${x.workerStatus} (Q:${x.queueSize ?? 0} / R:${x.runningCount ?? 0})` : "—" },
+          { key: "db", header: "DB / Rules", render: (x) => x.dbVersion ?? "—" },
+          { key: "u", header: "Last update", render: (x) => x.updatedAt ?? "—" },
+          { key: "err", header: "Notes", render: (x) => x.errorMessage ?? "—" },
+        ]} />}</QueryState>
+        <Card className="space-y-3">
+          <h2 className="font-medium">Vulnerability Intelligence Providers</h2>
+          <QueryState q={intelHealth}>{(items) => (
+            <DataTable caption="Intelligence providers" rows={items} rowKey={(x) => x.providerKey} columns={[
+              { key: "p", header: "Provider", render: (x) => <span><strong>{x.displayName}</strong> <span className="mono text-[11px] text-muted">({x.providerKey})</span></span> },
+              { key: "f", header: "Freshness", render: (x) => <span className="mono">{x.freshnessStatus}</span> },
+              { key: "r", header: "Records", render: (x) => x.recordCount },
+              { key: "v", header: "Version / Synced", render: (x) => x.lastSyncSucceededAt ? x.lastSyncSucceededAt.slice(0, 19).replace("T", " ") : (x.providerVersion ?? "—") },
+              { key: "a", header: "Attribution / Errors", render: (x) => <span className="text-[12px] text-muted">{x.lastError ?? x.attributionNotice ?? "—"}</span> },
+            ]} />
+          )}</QueryState>
+          {!isDemoMode() && intelHistory.data && intelHistory.data.length > 0 && (
+            <div>
+              <h3 className="mb-1 text-[13px] font-medium">Recent Sync History</h3>
+              <ul className="space-y-1 text-[12px]">
+                {intelHistory.data.slice(0, 6).map((h) => (
+                  <li key={h.id} className="flex flex-wrap justify-between gap-2 rounded border border-line px-2 py-1">
+                    <span className="mono">{h.providerKey} · {h.status} · {h.triggerType} ({h.recordsUpdated} records)</span>
+                    <span className="text-muted">{h.startedAt.slice(0, 19).replace("T", " ")}{h.errorMessage ? ` · ${h.errorMessage}` : ""}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Card>
+      </div>
+    )}
     {section === "system" && <Card><fieldset disabled className="space-y-2 opacity-70"><legend className="font-medium">System configuration (read-only)</legend><input className="input" aria-label="Retention days" value="Not available" readOnly /><p className="text-[12px] text-muted">Editable after backend implementation.</p></fieldset></Card>}</>;
 }
 export function AuditPage() {

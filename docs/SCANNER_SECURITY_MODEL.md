@@ -28,7 +28,7 @@ To ensure the Spring Boot web application has **zero direct access to the Docker
 
 ## 3. Trust Boundary & Residual Host Risks
 
-- Separating `deployshield-scanner-runner` from `deployshield-backend` prevents web-tier request handlers or Spring web components from invoking arbitrary Docker commands.
+- Splitting `deployshield-scanner-runner` from `deployshield-backend` prevents web-tier request handlers or Spring web components from invoking arbitrary Docker commands. Verified across Phase 3 & Phase 4 (`2/2` runner tests pass; `0` `ProcessBuilder` / `docker` CLI hits in `backend/src/main/java`).
 - **Residual risks documented**:
   1. The dedicated `scanner-runner` OS account/service requires access to the local container runtime to launch hardened `aquasec/trivy` workers.
   2. In multi-node production deployments, run `scanner-runner` on an isolated single-purpose scanning host with gVisor/Kata runtime isolation.

@@ -30,4 +30,13 @@ public interface FindingRepository extends JpaRepository<Finding, UUID>, JpaSpec
             @Param("projectId") UUID projectId,
             @Param("fingerprints") Collection<String> fingerprints
     );
+
+    @Query("SELECT DISTINCT UPPER(f.cve) FROM Finding f WHERE f.cve IS NOT NULL AND f.cve <> ''")
+    List<String> findAllDistinctCveIds();
+
+    @Query("SELECT f FROM Finding f WHERE f.project.id = :projectId AND f.scan.id = :scanId ORDER BY f.createdAt ASC")
+    List<Finding> findAllByProjectIdAndScanIdOrderByCreatedAtAsc(@Param("projectId") UUID projectId, @Param("scanId") UUID scanId);
+
+    @Query("SELECT f FROM Finding f WHERE f.project.id = :projectId AND f.organization.id = :orgId ORDER BY f.lastSeenAt DESC")
+    List<Finding> findAllByProjectIdAndOrganizationIdOrderByLastSeenAtDesc(@Param("projectId") UUID projectId, @Param("orgId") UUID organizationId);
 }

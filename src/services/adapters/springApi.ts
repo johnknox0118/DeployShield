@@ -1,5 +1,6 @@
 import type { DeployShieldApi } from "./api";
-import { http, ApiError } from "../http/client";
+import type * as T from "@/types";
+import { http, httpDownload, httpPaged, ApiError } from "../http/client";
 import { openScanEvents } from "../sse/sseClient";
 
 /** Backend-ready implementation. Endpoints follow the Spring Boot contract in the spec. */
@@ -34,16 +35,66 @@ export const SpringDeployShieldApi: DeployShieldApi = {
     start: (req) => http("/scans", { method: "POST", body: JSON.stringify(req) }),
     cancel: (id) => http(`/scans/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
     events: (id, cb) => openScanEvents(id, cb),
+    compare: (projectId, baselineScanId, targetScanId) => {
+      const q = new URLSearchParams({ baselineScanId, targetScanId }).toString();
+      return http(`/projects/${encodeURIComponent(projectId)}/scans/compare?${q}`);
+    },
     health: () => http("/scans/health"),
   },
   findings: {
-    list: () => http("/findings"), get: (id) => http(`/findings/${id}`),
-    update: (id, patch) => http(`/findings/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+    list: () => http("/findings"), get: (id) => http(`/findings/${encodeURIComponent(id)}`),
+    update: (id, patch) => http(`/findings/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) }),
+    intelligence: (id) => http(`/findings/${encodeURIComponent(id)}/intelligence`),
+    history: (id) => http(`/findings/${encodeURIComponent(id)}/history`),
+    review: (id, req) => http(`/findings/${encodeURIComponent(id)}/review`, { method: "POST", body: JSON.stringify(req) }),
   },
-  sbom: { get: (pid) => http(`/projects/${pid}/sbom`) },
+  sbom: {
+    get: (pid) => http(`/projects/${encodeURIComponent(pid)}/sbom`),
+    artifacts: (pid) => http(`/projects/${encodeURIComponent(pid)}/sbom/artifacts`),
+    downloadArtifact: (pid, artifactId) =>
+      httpDownload(`/projects/${encodeURIComponent(pid)}/sbom/artifacts/${encodeURIComponent(artifactId)}/download`, `sbom-${artifactId}.cdx.json`),
+    components: (pid, params) => {
+      const q = new URLSearchParams();
+      if (params?.search) q.set("search", params.search);
+      if (params?.ecosystem && params.ecosystem !== "All") q.set("ecosystem", params.ecosystem);
+      if (params?.version) q.set("version", params.version);
+      if (params?.vulnerableOnly) q.set("vulnerableOnly", "true");
+      if (params?.license && params.license !== "All") q.set("license", params.license);
+      if (params?.dependencyType && params.dependencyType !== "All") q.set("dependencyType", params.dependencyType);
+      if (params?.page !== undefined) q.set("page", String(params.page));
+      if (params?.size !== undefined) q.set("size", String(params.size));
+      const qs = q.toString();
+      return httpPaged<T.SbomComponent>(`/projects/${encodeURIComponent(pid)}/components${qs ? `?${qs}` : ""}`);
+    },
+    componentDetail: (pid, cid) => http(`/projects/${encodeURIComponent(pid)}/components/${encodeURIComponent(cid)}`),
+    dependencyGraph: (pid, params) => {
+      const q = new URLSearchParams();
+      if (params?.onlyVulnerable) q.set("onlyVulnerable", "true");
+      if (params?.search) q.set("search", params.search);
+      if (params?.maxNodes !== undefined) q.set("maxNodes", String(params.maxNodes));
+      const qs = q.toString();
+      return http(`/projects/${encodeURIComponent(pid)}/dependency-graph${qs ? `?${qs}` : ""}`);
+    },
+    licenses: (pid, license) => {
+      const q = license && license !== "All" ? `?license=${encodeURIComponent(license)}` : "";
+      return http(`/projects/${encodeURIComponent(pid)}/licenses${q}`);
+    },
+  },
   risk: {
-    get: (pid) => http(`/projects/${pid}/risk`), graph: (pid) => http(`/projects/${pid}/graph`),
-    dashboard: () => http("/dashboard"), history: (pid) => http(`/projects/${pid}/history`),
+    get: (pid) => http(`/projects/${encodeURIComponent(pid)}/risk`), graph: (pid) => http(`/projects/${encodeURIComponent(pid)}/graph`),
+    dashboard: () => http("/dashboard"), history: (pid) => http(`/projects/${encodeURIComponent(pid)}/history`),
+  },
+  analytics: {
+    get: (params) => {
+      const q = new URLSearchParams();
+      if (params?.projectId) q.set("projectId", params.projectId);
+      if (params?.scanId) q.set("scanId", params.scanId);
+      const qs = q.toString();
+      return http(`/analytics${qs ? `?${qs}` : ""}`);
+    },
+  },
+  intelligence: {
+    providers: () => http("/intelligence/providers"),
   },
   remediation: { list: (pid) => http(`/projects/${pid}/remediations`) },
   policies: {
@@ -66,5 +117,11 @@ export const SpringDeployShieldApi: DeployShieldApi = {
     },
     scannerHealth: () => http("/admin/scanner-health"),
     updateScannerDb: () => http("/admin/scanner-health/update-db", { method: "POST" }),
+    intelligenceHealth: () => http("/admin/intelligence-health"),
+    intelligenceHistory: () => http("/admin/intelligence/history"),
+    syncIntelligence: (provider) => {
+      const q = provider ? `?provider=${encodeURIComponent(provider)}` : "";
+      return http(`/admin/intelligence/sync${q}`, { method: "POST" });
+    },
   },
 };

@@ -1,13 +1,15 @@
 # Known limitations and deferred features
 
-## Deferred by design (Phase 4–5 backend engines; shown disabled or clearly labelled)
+## Deferred by design (Phase 5–7 backend engines; shown disabled or clearly labelled)
 - Local folder and container image sources ("Coming after backend support").
-- Contextual risk scoring, security graph generation, remediation simulation/planning persistence, policy gate evaluation, report export/generation, and CI/CD token generation belong to Phases 4 and 5. In Phase 3, `contextScore` remains unset and findings reflect raw scanner or rule severities.
+- **Contextual risk scoring** (`contextScore`), full runtime/cloud **attack graph construction** (`/projects/{id}/graph`), **remediation simulation / optimization**, **policy gate enforcement engine** (`/policy-gates/evaluate`), **report export generation** (PDF/CSV/JSON reports), and **CI/CD webhook token generation** are deferred to Phases 5–7. Phase 4 purposefully stops after intelligence enrichment, SBOM component/license/dependency-graph analysis, governed finding review, scan comparison, and real supply-chain analytics.
 - Zero-finding scan outcomes indicate no matched detections under the configured static rules and offline vulnerability database snapshot and do not certify an artifact risk-free.
+- When external intelligence providers (`CISA_KEV`, `FIRST_EPSS`, `NVD`, `OSV`) are disabled or offline (`DEPLOYSHIELD_INTEL_SYNC_ENABLED=false`), intelligence states explicitly report `UNAVAILABLE`, `NOT_LISTED`, or stale cache timestamps rather than synthetic fallback numbers.
+- If a CycloneDX SBOM lacks a `dependencies` graph, affected packages are preserved as `dependencyType = "unknown"` and `incompleteGraph = true` rather than inventing edges.
 - Private Git credentials and SSH Git URLs remain excluded pending dedicated credential vaulting.
-- Dependency notes: `npm audit --omit=dev` now reports **0 production vulnerabilities** after upgrading `react-router-dom` (`7.18.7`) and `zod` (`4.6.7`). Six `devDependencies`-only advisories (`vitest`, `tinypool`, `vite`, `esbuild`) affect local test/build tooling only and are not included in production bundles.
+- Dependency notes: `npm audit --omit=dev` reports **0 production vulnerabilities** (`react-router-dom` `7.18.7`, `zod` `4.6.7`, `@hookform/resolvers` `7.0.10`, `cytoscape` `3.30.2`). Six `devDependencies`-only advisories (`vitest`, `tinypool`, `vite`, `esbuild`) affect local test/build tooling only and are absent from production bundles.
 
-- **Backend dependency note**: After upgrading `spring-boot-starter-parent` to `3.5.16` and pinning maintained transitive patches (Tomcat `10.1.62`, Jackson `2.21.9`, pgjdbc `42.7.15`, `commons-lang3` `3.20.0`, `log4j2` `2.25.6`, JGit `7.8.1.202611041320-r`), offline Trivy `0.77.0` BOM scan retains only 2 Spring Framework `6.2.19` advisories (`CVE-2026-47884` on `XsltView` and `CVE-2026-47890` on SSE HTML view fragments) whose upstream fix exists only in Spring Framework `7.0.9` (Spring Boot `4.x`). Neither component is enabled in DeployShield.
+- **Backend dependency note**: Scanning the resolved 100-component Phase 4 Maven CycloneDX BOM (including `org.jgrapht:jgrapht-core:1.5.3`) with offline Trivy `0.77.0` confirms **0 new CVEs** introduced in Phase 4. Only the 2 previously documented Spring Framework `6.2.19` advisories remain (`CVE-2026-47884` on `XsltView`, `CVE-2026-47890` on SSE HTML view fragments), both fixed upstream only in Spring Framework `7.0.9` (Spring Boot `4.x`) and unused in DeployShield's JSON REST APIs.
 - **Not verified in this validation**: Real GPU performance of the 3D hero (tested on software WebGL only); Firefox, Safari, mobile browsers, real touch input; assistive-technology testing beyond automated ARIA checks.
 
 ## Known gaps / debt

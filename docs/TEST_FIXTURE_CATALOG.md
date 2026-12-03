@@ -9,3 +9,11 @@ Detailed baseline and security fixture expectations are maintained in [test-proj
 - **Multi-stage & Malformed (`multistage-and-malformed/`)**: Tests builder-vs-runtime Dockerfile stage reset, multi-document K8s `CronJob` + `DaemonSet`, and safe malformed YAML handling (`DS-YAML-PARSE`).
 - **Synthetic Secrets (`synthetic-secrets/`)**: Contains strictly inert placeholder strings verifying secret rule detection and 100% value redaction before storage.
 - **Language Dependency Manifests (`mixed-project/`, `python-pip/`, `node-npm/`, `java-maven/`)**: Verified against Trivy `0.77.0` offline DB (`trivy-db:2`) and CycloneDX SBOM component extraction.
+
+## Phase 4 Controlled Supply Chain Fixtures
+
+- **Maven Supply Chain (`maven-supplychain/pom.xml`)**: Synthetic Maven manifest referencing `log4j-core:2.14.1`, `commons-text:1.9`, and `jackson-databind:2.13.4` for PURL/coordinate extraction and enrichment validation.
+- **npm Supply Chain (`npm-supplychain/package.json`, `package-lock.json`)**: Lockfile fixture exercising direct vs transitive package parsing.
+- **Cross-Ecosystem Collision (`cross-ecosystem-collision/`)**: Declares `yaml` and `semver` in both `package.json` (`npm`) and `requirements.txt` (`pypi`) to verify strict ecosystem isolation (`PackageIdentityService`, `VulnerabilityCorrelationService`).
+- **Cyclic & Incomplete SBOM (`incomplete-sbom-and-cycles/cyclonedx-cycles.json`)**: Valid synthetic CycloneDX 1.5 BOM containing an `alpha -> beta -> alpha` cycle and disconnected `gamma` component to test `CycleDetector` and `incompleteGraph = true` preservation.
+- **Scan Revision Comparison Pair (`comparison-rev1/pom.xml`, `comparison-rev2/pom.xml`)**: Baseline vs patched/added dependency manifests driving deterministic finding and SBOM component diffs across live scans.

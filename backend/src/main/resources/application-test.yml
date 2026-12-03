@@ -23,3 +23,6 @@ deployshield:
     timeout-seconds: 120
     trivy:
       cache-dir: ${TEST_TRIVY_CACHE_DIR:../storage/scanner-cache/trivy}
+  intelligence:
+    sync-enabled: false
+    allow-insecure-test-urls: true

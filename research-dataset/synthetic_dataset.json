@@ -1,0 +1,52 @@
+{
+  "datasetVersion": "1.0.0",
+  "recordOrigin": "SYNTHETIC_CONTROLLED",
+  "liveIntelligenceMixed": false,
+  "samples": [
+    {
+      "sampleId": "RS-001",
+      "scenarioName": "Maven vulnerable supply chain",
+      "fixturePath": "test-projects/maven-supplychain/pom.xml",
+      "expectedEcosystem": "maven",
+      "expectedCycles": false,
+      "expectedIncompleteGraph": false,
+      "findingVectors": [
+        {
+          "vectorId": "FV-001",
+          "comparisonKey": "vuln:maven:org.apache.logging.log4j:log4j-core",
+          "referenceCve": "CVE-2021-44228",
+          "expectedSeverity": "CRITICAL",
+          "expectedKevStatus": "LISTED",
+          "expectedFixState": "FIXED"
+        }
+      ]
+    },
+    {
+      "sampleId": "RS-002",
+      "scenarioName": "Cross-ecosystem package collision",
+      "fixturePath": "test-projects/cross-ecosystem-collision",
+      "expectedEcosystem": "npm,pypi",
+      "expectedCycles": false,
+      "expectedIncompleteGraph": true,
+      "notes": "Packages named semver and yaml appear across both npm and pypi without merging."
+    },
+    {
+      "sampleId": "RS-003",
+      "scenarioName": "Cyclic and incomplete SBOM graph",
+      "fixturePath": "test-projects/incomplete-sbom-and-cycles/cyclonedx-cycles.json",
+      "expectedEcosystem": "npm,pypi",
+      "expectedCycles": true,
+      "expectedIncompleteGraph": true,
+      "notes": "alpha->beta->alpha cycle plus disconnected gamma component without dependency edges."
+    },
+    {
+      "sampleId": "RS-004",
+      "scenarioName": "Deterministic revision upgrade comparison",
+      "fixturePath": "test-projects/comparison-rev1 -> test-projects/comparison-rev2",
+      "expectedEcosystem": "maven",
+      "expectedCycles": false,
+      "expectedIncompleteGraph": false,
+      "notes": "Upgrades log4j-core 2.14.1->2.24.3, commons-text 1.9->1.12.0, adds guava 33.4.0-jre."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "cross-ecosystem-collision-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "semver": "5.7.1",
+    "yaml": "2.1.1"
+  }
+}

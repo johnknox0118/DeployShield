@@ -8,10 +8,14 @@ import com.deployshield.finding.Severity;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -102,6 +106,8 @@ public class TrivyReportParser {
                     ? "Upgrade " + (pkgName != null ? pkgName : "affected package") + " to " + fixed + "."
                     : "No upstream fixed version reported yet; review exploitability and compensating controls.";
 
+            NormalizedFindingCandidate.VulnEnrichmentHint hint = extractVulnHint(v);
+
             out.add(new NormalizedFindingCandidate(
                     title,
                     desc,
@@ -125,8 +131,73 @@ public class TrivyReportParser {
                     evidence,
                     remediation,
                     refs,
-                    null
+                    null,
+                    hint
             ));
+        }
+    }
+
+    private static NormalizedFindingCandidate.VulnEnrichmentHint extractVulnHint(JsonNode v) {
+        String purl = textOrNull(v.path("PkgIdentifier"), "PURL");
+        String cvssVer = null;
+        BigDecimal cvssScore = null;
+        String cvssVec = null;
+        String cvssAuth = null;
+        JsonNode cvssNode = v.path("CVSS");
+        if (cvssNode.isObject()) {
+            Iterator<Map.Entry<String, JsonNode>> fields = cvssNode.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> entry = fields.next();
+                JsonNode val = entry.getValue();
+                if (!val.isObject()) {
+                    continue;
+                }
+                BigDecimal v3 = val.has("V3Score") && val.get("V3Score").isNumber() ? val.get("V3Score").decimalValue() : null;
+                BigDecimal v2 = val.has("V2Score") && val.get("V2Score").isNumber() ? val.get("V2Score").decimalValue() : null;
+                String vec3 = textOrNull(val, "V3Vector");
+                String vec2 = textOrNull(val, "V2Vector");
+                if (v3 != null || vec3 != null) {
+                    boolean prefer = cvssScore == null || "nvd".equalsIgnoreCase(entry.getKey());
+                    if (prefer) {
+                        cvssAuth = entry.getKey();
+                        cvssScore = v3;
+                        cvssVec = vec3;
+                        cvssVer = (vec3 != null && vec3.startsWith("CVSS:3.0")) ? "3.0" : "3.1";
+                    }
+                } else if (cvssScore == null && (v2 != null || vec2 != null)) {
+                    cvssAuth = entry.getKey();
+                    cvssScore = v2;
+                    cvssVec = vec2;
+                    cvssVer = "2.0";
+                }
+            }
+        }
+        List<String> cwes = new ArrayList<>();
+        if (v.path("CweIDs").isArray()) {
+            for (JsonNode cwe : v.path("CweIDs")) {
+                String txt = cwe.asText(null);
+                if (txt != null && !txt.isBlank()) {
+                    cwes.add(txt.trim());
+                }
+            }
+        }
+        Instant published = parseInstant(textOrNull(v, "PublishedDate"));
+        Instant modified = parseInstant(textOrNull(v, "LastModifiedDate"));
+        return new NormalizedFindingCandidate.VulnEnrichmentHint(
+                purl, cvssVer, cvssScore, cvssVec, cvssAuth,
+                cwes.isEmpty() ? List.of() : List.copyOf(cwes),
+                published, modified
+        );
+    }
+
+    private static Instant parseInstant(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return Instant.parse(raw);
+        } catch (Exception ex) {
+            return null;
         }
     }
 

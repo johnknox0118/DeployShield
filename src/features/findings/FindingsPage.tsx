@@ -5,22 +5,68 @@ import { api } from "@/services/adapters";
 import { useAuth, useProject } from "@/app/providers";
 import { useFindings } from "@/hooks/useApi";
 import { TabPanel, ResponsiveData, DemoBanner, Drawer, EmptyState, PageHeader, QueryState, SearchInput, SelectField, SeverityBadge, StatusBadge, Tabs, type Column } from "@/components/ui";
-import type { Finding } from "@/types";
+import type { Finding, FindingStatus } from "@/types";
 import { isDemoMode, modeText } from "@/lib/demo/mode";
 
-const DETAIL_TABS = ["Overview", "Evidence", "Context", "Remediation", "Relationships", "History"];
+const DETAIL_TABS = ["Overview", "Evidence", "Context", "Remediation", "Relationships", "History", "Intelligence"];
+const REVIEW_STATUSES: FindingStatus[] = ["OPEN", "UNDER_REVIEW", "REVIEWED", "ACCEPTED", "RESOLVED", "FALSE_POSITIVE"];
 
 export function FindingDetail({ f }: { f: Finding }) {
   const [tab, setTab] = useState("Overview");
   const { can } = useAuth();
   const qc = useQueryClient();
   const demo = isDemoMode();
+  const [reviewStatus, setReviewStatus] = useState<FindingStatus>(f.status);
+  const [justification, setJustification] = useState("");
+  const [scope, setScope] = useState("project-wide");
+  const [expiresAt, setExpiresAt] = useState("");
+  const [reviewErr, setReviewErr] = useState<string>();
+
+  const intelQ = useQuery({
+    queryKey: ["finding-intel", f.id],
+    queryFn: () => (api.findings.intelligence ? api.findings.intelligence(f.id) : Promise.resolve(undefined)),
+    enabled: !demo && tab === "Intelligence",
+    retry: 0,
+  });
+
+  const historyQ = useQuery({
+    queryKey: ["finding-history", f.id],
+    queryFn: () => (api.findings.history ? api.findings.history(f.id) : Promise.resolve([])),
+    enabled: !demo && tab === "History",
+    retry: 0,
+  });
+
   const upd = useMutation({
     mutationFn: (status: Finding["status"]) => api.findings.update(f.id, { status }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["findings"] });
       qc.invalidateQueries({ queryKey: ["finding", f.id] });
     },
+  });
+
+  const reviewMut = useMutation({
+    mutationFn: () => {
+      if ((reviewStatus === "ACCEPTED" || reviewStatus === "FALSE_POSITIVE") && justification.trim().length < 8) {
+        throw new Error("Justification must be at least 8 characters when marking ACCEPTED or FALSE_POSITIVE.");
+      }
+      if (api.findings.review) {
+        return api.findings.review(f.id, {
+          status: reviewStatus,
+          justification: justification.trim() || undefined,
+          scope: scope.trim() || undefined,
+          expiresAt: expiresAt ? `${expiresAt}T23:59:59Z` : undefined,
+        });
+      }
+      return api.findings.update(f.id, { status: reviewStatus });
+    },
+    onSuccess: () => {
+      setReviewErr(undefined);
+      setJustification("");
+      qc.invalidateQueries({ queryKey: ["findings"] });
+      qc.invalidateQueries({ queryKey: ["finding", f.id] });
+      qc.invalidateQueries({ queryKey: ["finding-history", f.id] });
+    },
+    onError: (e) => setReviewErr((e as Error).message),
   });
   const [plan, setPlan] = useState(false);
 
@@ -31,6 +77,16 @@ export function FindingDetail({ f }: { f: Finding }) {
         <SeverityBadge severity={f.severity} />
         <StatusBadge status={f.status} />
         <span className="mono text-muted">{f.cve ?? f.ruleId ?? f.policyId ?? f.id}</span>
+        {f.kevListed && (
+          <span className="rounded-md border border-danger/40 bg-danger/10 px-2 py-0.5 text-[11px] font-semibold text-danger">
+            CISA KEV
+          </span>
+        )}
+        {typeof f.epssProbability === "number" && (
+          <span className="mono rounded-md border border-info/40 bg-info/10 px-2 py-0.5 text-[11px] text-info">
+            EPSS {(f.epssProbability * 100).toFixed(1)}%
+          </span>
+        )}
       </div>
       <Tabs tabs={DETAIL_TABS} value={tab} onChange={setTab} />
       <TabPanel tabs={DETAIL_TABS} value={tab} className="space-y-3">
@@ -48,8 +104,14 @@ export function FindingDetail({ f }: { f: Finding }) {
             <dd>{f.description ?? f.title}</dd>
             <dt className="text-muted">Package</dt>
             <dd className="mono">{f.packageName ?? "—"} {f.installedVersion ?? ""}</dd>
+            {f.purl && (
+              <>
+                <dt className="text-muted">PURL</dt>
+                <dd className="mono break-all text-[12px]">{f.purl}</dd>
+              </>
+            )}
             <dt className="text-muted">Fixed in</dt>
-            <dd className="mono">{f.fixedVersion ?? "—"}</dd>
+            <dd className="mono">{f.fixedVersion ?? (f.fixState ? `Status: ${f.fixState}` : "—")}</dd>
             <dt className="text-muted">Resource</dt>
             <dd className="mono">{f.resource ?? "—"}</dd>
             <dt className="text-muted">Path / line</dt>
@@ -81,11 +143,11 @@ export function FindingDetail({ f }: { f: Finding }) {
               </div>
             ) : (
               <p className="text-[13px] text-muted">
-                Contextual risk scoring will be computed in Phase 4. Current severity ({f.severity}) reflects the actual scanner or static rule severity.
+                Contextual risk scoring will be introduced in Phase 5. Current severity ({f.severity}) reflects normalized scanner or advisory metadata without speculative contextual weights.
               </p>
             )}
             <ul className="list-disc pl-5">
-              {(f.factors ?? ["No contextual factors evaluated yet"]).map((x) => <li key={x}>{x}</li>)}
+              {(f.factors ?? ["No contextual risk factors computed yet"]).map((x) => <li key={x}>{x}</li>)}
             </ul>
           </div>
         )}
@@ -110,32 +172,166 @@ export function FindingDetail({ f }: { f: Finding }) {
           </div>
         )}
         {tab === "Relationships" && (
-          <div className="space-y-1">
+          <div className="space-y-2 text-[13px]">
             {(f.relatedNodes ?? []).map((n) => <div key={n} className="mono">{n}</div>)}
             {demo ? (
               <Link className="btn mt-2" to="/app/graph">View in Graph</Link>
             ) : (
-              <p className="text-[13px] text-muted">Attack graph correlation will be enabled in Phase 4.</p>
+              <>
+                <p className="text-muted">Full attack path modeling belongs to Phase 5. Inspect software dependency paths in the SBOM Dependency Graph.</p>
+                <Link className="btn" to={`/app/projects/${f.projectId}/dependencies`}>Open Dependency Graph</Link>
+              </>
             )}
           </div>
         )}
         {tab === "History" && (
-          <p className="text-muted">First seen {f.firstSeen} · last seen {f.lastSeen}</p>
+          <div className="space-y-2 text-[13px]">
+            <p className="text-muted">First seen {f.firstSeen} · last seen {f.lastSeen}</p>
+            {!demo && (
+              historyQ.isLoading ? (
+                <p className="text-muted">Loading review history…</p>
+              ) : historyQ.isError ? (
+                <p className="text-danger">{(historyQ.error as Error).message}</p>
+              ) : historyQ.data && historyQ.data.length > 0 ? (
+                <ul className="space-y-2">
+                  {historyQ.data.map((h) => (
+                    <li key={h.id} className="rounded-lg border border-line bg-elevated/60 p-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                        <span><strong className="mono">{h.fromStatus}</strong> → <strong className="mono">{h.toStatus}</strong></span>
+                        <span className="text-muted">{h.reviewedAt.slice(0, 19).replace("T", " ")}</span>
+                      </div>
+                      <div className="mt-1 text-[12px] text-muted">Reviewer: {h.reviewerEmail}{h.scope ? ` · Scope: ${h.scope}` : ""}{h.expiresAt ? ` · Expires: ${h.expiresAt.slice(0, 10)}` : ""}</div>
+                      {h.justification && <p className="mt-1 text-[12px]">{h.justification}</p>}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted">No status transitions recorded yet for this finding.</p>
+              )
+            )}
+          </div>
+        )}
+        {tab === "Intelligence" && (
+          <div className="space-y-3 text-[13px]">
+            {demo ? (
+              <p className="text-info">Demo workspace: external vulnerability feeds (NVD, EPSS, CISA KEV, OSV) are not queried in demo mode.</p>
+            ) : intelQ.isLoading ? (
+              <p className="text-muted">Loading CVE intelligence &amp; provenance…</p>
+            ) : intelQ.isError ? (
+              <p role="alert" className="text-danger">{(intelQ.error as Error).message}</p>
+            ) : intelQ.data ? (
+              <div className="space-y-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="rounded-lg border border-line p-2.5">
+                    <div className="text-[11px] text-muted">Severity Comparison</div>
+                    <div className="mt-1">Scanner: <strong>{intelQ.data.scannerSeverity ?? "UNKNOWN"}</strong> · External: <strong>{intelQ.data.externalSeverity ?? "Unavailable"}</strong></div>
+                    {intelQ.data.advisoryStatus && <div className="mt-1 text-[11px] text-muted">Advisory status: {intelQ.data.advisoryStatus}</div>}
+                  </div>
+                  <div className="rounded-lg border border-line p-2.5">
+                    <div className="text-[11px] text-muted">CVSS Metadata</div>
+                    <div className="mono mt-1">
+                      {intelQ.data.cvssBaseScore !== undefined
+                        ? `CVSS v${intelQ.data.cvssVersion ?? "?"} ${intelQ.data.cvssBaseScore} (${intelQ.data.cvssAuthority ?? "Unknown authority"})`
+                        : "CVSS unavailable"}
+                    </div>
+                    {intelQ.data.cvssVector && <div className="mono mt-1 break-all text-[11px] text-muted">{intelQ.data.cvssVector}</div>}
+                  </div>
+                  <div className="rounded-lg border border-line p-2.5">
+                    <div className="text-[11px] text-muted">EPSS Exploit Prediction (FIRST.org)</div>
+                    {typeof intelQ.data.epssProbability === "number" ? (
+                      <>
+                        <div className="mono mt-1 font-semibold">
+                          {(intelQ.data.epssProbability * 100).toFixed(2)}% (percentile {(Number(intelQ.data.epssPercentile ?? 0) * 100).toFixed(1)}%)
+                        </div>
+                        <p className="mt-1 text-[11px] text-muted">{intelQ.data.epssExplanation ?? "Estimated probability of exploitation activity in the wild over the next 30 days (not a guarantee of exploitability or exposure)."}</p>
+                      </>
+                    ) : (
+                      <p className="mt-1 text-[12px] text-muted">EPSS score unknown / unavailable for this finding.</p>
+                    )}
+                  </div>
+                  <div className="rounded-lg border border-line p-2.5">
+                    <div className="text-[11px] text-muted">CISA KEV Catalog Status</div>
+                    <div className="mt-1 font-semibold">{intelQ.data.kevStatus}</div>
+                    {intelQ.data.kevDetail ? (
+                      <div className="mt-1 space-y-0.5 text-[11px] text-muted">
+                        <div>{intelQ.data.kevDetail.vendor} {intelQ.data.kevDetail.product} — {intelQ.data.kevDetail.vulnerabilityName}</div>
+                        {intelQ.data.kevDetail.requiredAction && <div>Required action: {intelQ.data.kevDetail.requiredAction}</div>}
+                        {intelQ.data.kevDetail.catalogDueDate && <div>Catalog due date: {intelQ.data.kevDetail.catalogDueDate} ({intelQ.data.kevDetail.catalogDueDateNote})</div>}
+                        {intelQ.data.kevDetail.knownRansomwareUse && <div>Ransomware use: {intelQ.data.kevDetail.knownRansomwareUse}</div>}
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-[11px] text-muted">
+                        {intelQ.data.kevStatus === "UNAVAILABLE" ? "KEV feed has not been synced yet." : "Not present in synced CISA KEV catalog (does not guarantee immunity)."}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <dl className="grid grid-cols-[120px_1fr] gap-1.5 text-[12px]">
+                  <dt className="text-muted">CWEs</dt><dd className="mono">{intelQ.data.cweIds?.join(", ") || "—"}</dd>
+                  <dt className="text-muted">Aliases</dt><dd className="mono">{intelQ.data.aliases?.join(", ") || "—"}</dd>
+                  <dt className="text-muted">Fix state</dt><dd className="mono">{intelQ.data.fixState ?? "UNKNOWN"}{intelQ.data.fixedVersions?.length ? ` (${intelQ.data.fixedVersions.join(", ")})` : ""}</dd>
+                  <dt className="text-muted">Freshness</dt><dd className="mono">{intelQ.data.freshnessStatus}{intelQ.data.retrievedAt ? ` · ${intelQ.data.retrievedAt.slice(0, 19).replace("T", " ")}` : ""}</dd>
+                </dl>
+                {intelQ.data.providerRecords && intelQ.data.providerRecords.length > 0 && (
+                  <div>
+                    <div className="mb-1 text-[12px] font-medium">Provider provenance</div>
+                    <ul className="space-y-1 text-[11px]">
+                      {intelQ.data.providerRecords.map((pr, idx) => (
+                        <li key={`${pr.provider}-${idx}`} className="flex flex-wrap justify-between gap-2 rounded border border-line px-2 py-1">
+                          <span className="mono font-medium">{pr.provider} ({pr.externalId ?? "—"})</span>
+                          <span className="text-muted">{pr.status}{pr.cvssBaseScore !== undefined ? ` · CVSS ${pr.cvssBaseScore}` : ""} · {pr.freshnessStatus ?? "CACHED"}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="text-muted">No intelligence metadata available.</p>
+            )}
+          </div>
         )}
       </TabPanel>
-      <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-        <button
-          className="btn btn-primary"
-          disabled={!demo || !can("remediation:create") || plan}
-          title={demo ? undefined : "Remediation planning available in Phase 4"}
-          onClick={() => demo && setPlan(true)}
-        >
-          {demo ? (plan ? "Added to plan (demo)" : "Add to Remediation Plan") : "Remediation Plan (Phase 4)"}
-        </button>
-        <button className="btn" disabled={upd.isPending || !can("finding:manage")} onClick={() => upd.mutate("ACCEPTED")}>Mark Accepted</button>
-        <button className="btn" disabled={upd.isPending || !can("finding:manage")} onClick={() => upd.mutate("FALSE_POSITIVE")}>Mark False Positive</button>
-        {!demo && (
-          <button className="btn" disabled={upd.isPending || !can("finding:manage")} onClick={() => upd.mutate("RESOLVED")}>Mark Resolved</button>
+      <div className="space-y-2 border-t border-line pt-3">
+        {demo ? (
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-primary" disabled={!can("remediation:create") || plan} onClick={() => setPlan(true)}>
+              {plan ? "Added to plan (demo)" : "Add to Remediation Plan"}
+            </button>
+            <button className="btn" disabled={upd.isPending || !can("finding:manage")} onClick={() => upd.mutate("ACCEPTED")}>Mark Accepted</button>
+            <button className="btn" disabled={upd.isPending || !can("finding:manage")} onClick={() => upd.mutate("FALSE_POSITIVE")}>Mark False Positive</button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <div className="text-[12px] font-medium">Governance review</div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <div>
+                <label htmlFor="rev-status" className="text-[11px] text-muted">Target status</label>
+                <select id="rev-status" className="input h-8 text-[12px]" value={reviewStatus} disabled={!can("finding:manage")} onChange={(e) => setReviewStatus(e.target.value as FindingStatus)}>
+                  {REVIEW_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="rev-scope" className="text-[11px] text-muted">Scope</label>
+                <input id="rev-scope" className="input h-8 text-[12px]" value={scope} disabled={!can("finding:manage")} onChange={(e) => setScope(e.target.value)} placeholder="e.g. project-wide" />
+              </div>
+              <div>
+                <label htmlFor="rev-exp" className="text-[11px] text-muted">Expires on (optional)</label>
+                <input id="rev-exp" type="date" className="input h-8 text-[12px]" value={expiresAt} disabled={!can("finding:manage")} onChange={(e) => setExpiresAt(e.target.value)} />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="rev-just" className="text-[11px] text-muted">Justification (required ≥ 8 chars for Accepted / False Positive)</label>
+              <textarea id="rev-just" rows={2} className="input text-[12px]" value={justification} disabled={!can("finding:manage")} onChange={(e) => setJustification(e.target.value)} placeholder="Document compensating controls, applicability, or false-positive evidence…" />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn btn-primary" disabled={reviewMut.isPending || !can("finding:manage")} onClick={() => reviewMut.mutate()}>
+                {reviewMut.isPending ? "Saving review…" : "Submit review"}
+              </button>
+              <button type="button" className="btn" disabled title="Remediation optimization & simulations arrive in Phase 5">Remediation Plan (Phase 5)</button>
+            </div>
+            {reviewErr && <p role="alert" className="text-[12px] text-danger">{reviewErr}</p>}
+          </div>
         )}
       </div>
       {upd.isError && <p role="alert" className="text-[12px] text-danger">{(upd.error as Error).message}</p>}
@@ -164,7 +360,7 @@ export function FindingsPage() {
     { key: "r", header: "Resource", render: (f) => <span className="mono">{f.resource ?? "—"}</span> },
     { key: "p", header: "Package", render: (f) => <span className="mono">{f.packageName ?? "—"}</span> },
     { key: "l", header: "Location", render: (f) => <span className="mono">{f.filePath ?? "—"}{f.lineStart ? `:${f.lineStart}` : ""}</span> },
-    { key: "c", header: "Context", sort: (f) => f.contextScore ?? 0, render: (f) => f.contextScore ?? "—" },
+    { key: "c", header: isDemoMode() ? "Context" : "EPSS / KEV", sort: (f) => (isDemoMode() ? (f.contextScore ?? 0) : (f.epssProbability ?? -1)), render: (f) => isDemoMode() ? (f.contextScore ?? "—") : (<span className="mono text-[12px]">{typeof f.epssProbability === "number" ? `${(f.epssProbability * 100).toFixed(1)}%` : "—"}{f.kevListed ? " · KEV" : ""}</span>) },
     { key: "fx", header: "Fix", render: (f) => (f.fixAvailable ? "Yes" : "No") },
     { key: "s", header: "Status", render: (f) => <StatusBadge status={f.status} /> },
     { key: "ls", header: "Last seen", render: (f) => f.lastSeen.slice(0, 10) },
@@ -179,7 +375,7 @@ export function FindingsPage() {
         <div className="w-32"><SelectField id="sev" label="Severity" value={sev} onChange={setSev} options={["All", "CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO", "UNKNOWN"]} /></div>
         <div className="w-40"><SelectField id="type" label="Type" value={type} onChange={setType} options={["All", "VULNERABILITY", "MISCONFIGURATION", "SECRET", "LICENSE", "POLICY"]} /></div>
         <div className="w-32"><SelectField id="fix" label="Fix" value={fix} onChange={setFix} options={["All", "Available", "None"]} /></div>
-        <div className="w-36"><SelectField id="st" label="Status" value={status} onChange={setStatus} options={["All", "OPEN", "ACCEPTED", "RESOLVED", "FALSE_POSITIVE"]} /></div>
+        <div className="w-40"><SelectField id="st" label="Status" value={status} onChange={setStatus} options={["All", "OPEN", "UNDER_REVIEW", "REVIEWED", "ACCEPTED", "RESOLVED", "FALSE_POSITIVE"]} /></div>
         <label className="flex items-center gap-2 pb-2 text-[13px]"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />All projects</label>
       </div>
       <QueryState q={q}>

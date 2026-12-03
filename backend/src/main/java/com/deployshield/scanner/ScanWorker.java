@@ -7,6 +7,8 @@ import com.deployshield.finding.FindingNormalizerAndDeduplicator;
 import com.deployshield.finding.FindingRepository;
 import com.deployshield.finding.NormalizedFindingCandidate;
 import com.deployshield.finding.Severity;
+import com.deployshield.intelligence.VulnerabilityEnrichmentService;
+import com.deployshield.intelligence.VulnerabilityIntelligenceService;
 import com.deployshield.project.Project;
 import com.deployshield.project.ProjectRepository;
 import com.deployshield.project.ProjectSource;
@@ -56,6 +58,8 @@ public class ScanWorker {
     private final SbomService sbomService;
     private final SbomArtifactRepository sbomArtifactRepository;
     private final SbomComponentRepository sbomComponentRepository;
+    private final VulnerabilityIntelligenceService intelligenceService;
+    private final VulnerabilityEnrichmentService enrichmentService;
     private final ScanEventService eventService;
     private final ScanCancellationService cancellationService;
     private final AuditService auditService;
@@ -74,6 +78,8 @@ public class ScanWorker {
             SbomService sbomService,
             SbomArtifactRepository sbomArtifactRepository,
             SbomComponentRepository sbomComponentRepository,
+            VulnerabilityIntelligenceService intelligenceService,
+            VulnerabilityEnrichmentService enrichmentService,
             ScanEventService eventService,
             ScanCancellationService cancellationService,
             AuditService auditService,
@@ -91,6 +97,8 @@ public class ScanWorker {
         this.sbomService = sbomService;
         this.sbomArtifactRepository = sbomArtifactRepository;
         this.sbomComponentRepository = sbomComponentRepository;
+        this.intelligenceService = intelligenceService;
+        this.enrichmentService = enrichmentService;
         this.eventService = eventService;
         this.cancellationService = cancellationService;
         this.auditService = auditService;
@@ -178,6 +186,7 @@ public class ScanWorker {
                     "Normalize & persist findings", 80, "Normalizing findings, redacting secrets, and persisting results.", null);
 
             Instant detectedAt = Instant.now();
+            intelligenceService.recordTrivyScanMetadata(allCandidates, scannerVersion, detectedAt);
             List<Finding> savedFindings = persistNormalizedFindings(
                     ctx, detectedAt, allCandidates
             );
@@ -328,6 +337,7 @@ public class ScanWorker {
                     rawCandidates,
                     earliestMap
             );
+            enrichmentService.enrichFindingsFromStoredMetadata(entities);
             return findingRepository.saveAll(entities);
         });
     }
@@ -343,16 +353,11 @@ public class ScanWorker {
                     .orElseThrow(() -> new ScannerExecutionException("PROJECT_NOT_FOUND", "Project not found."));
             Scan scan = scanRepository.findById(ctx.scanId())
                     .orElseThrow(() -> new ScannerExecutionException("SCAN_NOT_FOUND", "Scan record not found."));
-            List<SbomComponent> components = new ArrayList<>();
             try {
-                SbomArtifact artifact = sbomService.validateStoreAndExtractComponents(
-                        project, scan, sbomBytes, scannerVersion, savedFindings, components
+                SbomArtifact artifact = sbomService.validateStoreAndPersistAll(
+                        project, scan, sbomBytes, scannerVersion, savedFindings
                 );
-                sbomArtifactRepository.saveAndFlush(artifact);
-                if (!components.isEmpty()) {
-                    sbomComponentRepository.saveAll(components);
-                }
-                return components.size();
+                return artifact.getComponentCount();
             } catch (Exception ex) {
                 throw new ScannerExecutionException("SBOM_PERSIST_FAILED", "Failed to validate and store CycloneDX SBOM.", ex);
             }

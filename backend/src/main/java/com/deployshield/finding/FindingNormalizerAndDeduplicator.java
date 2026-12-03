@@ -107,7 +107,7 @@ public class FindingNormalizerAndDeduplicator {
         for (CandidateEnvelope env : deduped.values()) {
             NormalizedFindingCandidate c = env.primary();
             Instant firstSeen = earliestSeenByFingerprint.getOrDefault(env.fingerprint(), detectedAt);
-            entities.add(new Finding(
+            Finding entity = new Finding(
                     project.getOrganization(),
                     project,
                     scan,
@@ -139,9 +139,65 @@ public class FindingNormalizerAndDeduplicator {
                     serializeUrls(c.referenceUrls()),
                     truncate(env.confidenceNote(), 300),
                     env.fingerprint()
-            ));
+            );
+            entity.setComparisonKey(computeComparisonKey(c));
+            if (c.type() == FindingType.VULNERABILITY) {
+                entity.setFixState(c.fixAvailable() ? "FIX_AVAILABLE" : "NO_FIX_REPORTED");
+            }
+            if (c.vulnMetadata() != null) {
+                NormalizedFindingCandidate.VulnEnrichmentHint hint = c.vulnMetadata();
+                entity.setPurl(truncate(hint.purl(), 512));
+                entity.setCvssVersion(truncate(hint.cvssVersion(), 16));
+                entity.setCvssBaseScore(hint.cvssBaseScore());
+                entity.setCvssVector(truncate(hint.cvssVector(), 160));
+                entity.setCvssAuthority(truncate(hint.cvssAuthority(), 80));
+                entity.setCweIdsJson(serializeUrlsOrStrings(hint.cweIds()));
+            }
+            entities.add(entity);
         }
         return entities;
+    }
+
+    /**
+     * Source-independent identity for historical scan comparison across uploads and revisions.
+     */
+    public String computeComparisonKey(NormalizedFindingCandidate c) {
+        String normPath = normalizePath(c.filePath());
+        String key;
+        if (c.type() == FindingType.VULNERABILITY) {
+            String vulnId = nonBlankOr(c.cve(), nonBlankOr(c.ruleId(), c.title()));
+            String pkg = nonBlankOr(c.packageName(), "-");
+            String eco = extractEcosystemFromPurl(c.vulnMetadata() != null ? c.vulnMetadata().purl() : null);
+            key = "VULN|" + normPath + "|" + vulnId.toUpperCase(Locale.ROOT)
+                    + "|" + eco + "|" + pkg.toLowerCase(Locale.ROOT);
+        } else if (c.type() == FindingType.SECRET) {
+            String rule = nonBlankOr(c.ruleId(), c.title());
+            key = "SECRET|" + normPath + "|" + rule.toUpperCase(Locale.ROOT);
+        } else {
+            String equiv = resolveEquivalenceKey(c);
+            String resourceKey = equiv.startsWith("EQUIV:DOCKER_") ? "" : normalizeResourceKey(c.resource(), normPath);
+            key = "CONFIG|" + normPath + "|" + equiv + "|" + resourceKey;
+        }
+        return SourceStorageService.sha256Hex(key.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String extractEcosystemFromPurl(String purl) {
+        if (purl == null || !purl.startsWith("pkg:")) {
+            return "-";
+        }
+        int slash = purl.indexOf('/', 4);
+        return slash > 4 ? purl.substring(4, slash).toLowerCase(Locale.ROOT) : "-";
+    }
+
+    private String serializeUrlsOrStrings(List<String> values) {
+        if (values == null || values.isEmpty()) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(values);
+        } catch (JsonProcessingException ex) {
+            return null;
+        }
     }
 
     public String computeFingerprint(UUID sourceId, NormalizedFindingCandidate c) {
@@ -226,7 +282,8 @@ public class FindingNormalizerAndDeduplicator {
                 safeEvidence,
                 safeRemediation,
                 c.referenceUrls(),
-                c.confidenceNote()
+                c.confidenceNote(),
+                c.vulnMetadata()
         );
     }
 

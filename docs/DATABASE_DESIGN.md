@@ -78,6 +78,23 @@ Phase 3 added `V3__phase3_scanner_findings_sbom.sql` without modifying `V1` or `
 | `notifications` | User security alerts | FK to `projects` & `users` | `idx_notifications_recipient_unread` |
 | `audit_events` | Immutable security audit trail | `chk_audit_result` | `idx_audit_org_occurred` |
 
+## 4b. Phase 4 Supply-Chain Intelligence & Comparison Schema (`V4__phase4_supply_chain_intelligence.sql`)
+
+| Table | Purpose | Key Constraints / Indexes |
+|---|---|---|
+| `vulnerability_metadata` | Global NVD/OSV/EPSS/KEV cache | `uq_vuln_meta_cve_provider`, `idx_vuln_meta_cve` |
+| `vulnerability_aliases` | Canonical CVE <-> GHSA/OSV mappings | `uq_vuln_alias_entry`, `idx_vuln_alias_lookup` |
+| `kev_catalog_entries` | Synced CISA KEV catalog records | PK `cve_id` |
+| `intelligence_provider_status` | Per-provider health, version & errors | PK `provider_key` |
+| `intelligence_sync_history` | Manual/scheduled sync audit runs | `idx_intel_sync_provider` |
+| `finding_review_history` | Immutable review/acceptance transitions | `idx_finding_review_finding` |
+| `package_identities` | Normalized cross-ecosystem PURL/coord registry | `uq_package_identities_canonical_key` |
+| `sbom_dependency_edges` | Persisted CycloneDX dependency DAG edges | `idx_sbom_edges_scan` |
+| `component_vulnerabilities` | Finding <-> SBOM component provenance links | `uq_comp_vuln_finding_comp`, `idx_comp_vuln_scan` |
+| `scan_comparisons` | Persisted deterministic cross-scan diff snapshots | `uq_scan_compare_pair` |
+
+Phase 4 also extends `findings` (`comparison_key`, `purl`, CVSS metadata, CWEs, aliases, `fix_state`, `advisory_status`) and `sbom_components` / `sbom_artifacts` (`package_identity_id`, `bom_ref`, `purl`, `cpe`, `hashes_json`, `external_refs_json`, `relationship_confidence`, `dependency_depth`, `serial_number`, `incomplete_graph`).
+
 ## 5. Credential & Environment Handling
 
 - Credentials are supplied exclusively via environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`).

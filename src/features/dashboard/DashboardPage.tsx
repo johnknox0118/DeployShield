@@ -10,8 +10,148 @@ import { isDemoMode, modeText } from "@/lib/demo/mode";
 
 const axis = { stroke: "rgb(var(--text-secondary))", fontSize: 12 };
 export function DashboardPage() {
-  const q = useDashboard(); const projects = useProjects(); const scans = useScans(); const { can } = useAuth(); const { projectId } = useProject();
-  const gate = useQuery({ queryKey: ["gate", projectId], queryFn: () => api.policies.evaluate(projectId, "Production") });
+  const demo = isDemoMode();
+  const q = useDashboard(demo);
+  const projects = useProjects();
+  const scans = useScans();
+  const { can } = useAuth();
+  const { projectId } = useProject();
+  const gate = useQuery({ queryKey: ["gate", projectId], queryFn: () => api.policies.evaluate(projectId, "Production"), enabled: demo && !!projectId });
+  const analyticsQ = useQuery({
+    queryKey: ["supply-chain-analytics"],
+    queryFn: () => (api.analytics ? api.analytics.get() : Promise.reject(new Error("Analytics adapter missing"))),
+    enabled: !demo,
+  });
+
+  if (!demo) {
+    return (
+      <>
+        <PageHeader
+          title="Security Dashboard"
+          subtitle="Live supply-chain telemetry, CVE intelligence coverage, and scan trends from PostgreSQL"
+          actions={<>{can("scan:start") && <Link className="btn btn-primary" to="/app/scans/new">New Scan</Link>}<Link className="btn" to="/app/findings">View Findings</Link><Link className="btn" to="/app/history">Compare Scans</Link></>}
+        />
+        <QueryState q={analyticsQ}>
+          {(a) => {
+            const sevChart = Object.entries(a.severityDistribution ?? {}).map(([severity, count]) => ({ severity, count }));
+            const trendChart = (a.historicalTrends ?? []).map((t) => ({
+              label: `${t.projectName} (${t.completedAt.slice(5, 16).replace("T", " ")})`,
+              total: t.totalFindings,
+              critical: t.critical,
+            }));
+            return (
+              <Stagger className="space-y-4">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+                  <MetricCard label="Total Findings" value={a.totalFindings} />
+                  <MetricCard label="◆ Critical" value={a.severityDistribution?.CRITICAL ?? 0} tone="text-sev-critical" />
+                  <MetricCard label="▲ High" value={a.severityDistribution?.HIGH ?? 0} tone="text-sev-high" />
+                  <MetricCard label="CISA KEV Listed" value={a.kevListedCount} tone={a.kevListedCount > 0 ? "text-danger" : "text-ink"} hint={`Catalog: ${a.kevCatalogStatus}`} />
+                  <MetricCard label="EPSS Coverage" value={`${a.epssCoveragePercent.toFixed(0)}%`} hint={`${a.epssCoveredCount} CVE findings`} />
+                  <MetricCard label="SBOM Components" value={a.totalComponents} hint={`${a.vulnerableComponents} vulnerable · ${a.unknownLicenseCount} unknown lic`} />
+                </div>
+
+                <div className="grid gap-3 lg:grid-cols-2">
+                  <Card>
+                    <h2 className="mb-2 font-medium">Severity Distribution</h2>
+                    <div className="h-56" role="img" aria-label="Severity distribution bar chart">
+                      <ResponsiveContainer>
+                        <BarChart data={sevChart}>
+                          <CartesianGrid stroke="rgb(var(--border))" />
+                          <XAxis dataKey="severity" {...axis} />
+                          <YAxis allowDecimals={false} {...axis} />
+                          <Tooltip contentStyle={{ background: "rgb(var(--bg-surface))", border: "1px solid rgb(var(--border))" }} />
+                          <Bar dataKey="count" fill="rgb(var(--brand))" radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </Card>
+                  <Card>
+                    <h2 className="mb-2 font-medium">Historical Scan Trends</h2>
+                    {trendChart.length === 0 ? (
+                      <p className="text-[13px] text-muted">Run completed scans to populate historical findings trend points.</p>
+                    ) : (
+                      <div className="h-56" role="img" aria-label="Historical scan findings chart">
+                        <ResponsiveContainer>
+                          <LineChart data={trendChart}>
+                            <CartesianGrid stroke="rgb(var(--border))" />
+                            <XAxis dataKey="label" {...axis} />
+                            <YAxis allowDecimals={false} {...axis} />
+                            <Tooltip contentStyle={{ background: "rgb(var(--bg-surface))", border: "1px solid rgb(var(--border))" }} />
+                            <Line dataKey="total" name="Total Findings" stroke="rgb(var(--brand))" strokeWidth={2} />
+                            <Line dataKey="critical" name="Critical" stroke="rgb(var(--danger))" strokeWidth={2} />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+                  </Card>
+                </div>
+
+                <div className="grid gap-3 lg:grid-cols-3">
+                  <Card>
+                    <h2 className="mb-2 font-medium">Fix &amp; Dependency Composition</h2>
+                    <dl className="grid grid-cols-[150px_1fr] gap-1 text-[13px]">
+                      <dt className="text-muted">Fix available</dt><dd className="mono">{a.fixAvailableCount}</dd>
+                      <dt className="text-muted">No fix reported</dt><dd className="mono">{a.noFixReportedCount}</dd>
+                      <dt className="text-muted">Direct / Transitive</dt><dd className="mono">{a.directDependencies} / {a.transitiveDependencies}</dd>
+                      <dt className="text-muted">Unknown dependency</dt><dd className="mono">{a.unknownDependencies}</dd>
+                    </dl>
+                  </Card>
+                  <Card>
+                    <h2 className="mb-2 font-medium">Latest Scan Comparison</h2>
+                    {a.latestComparison ? (
+                      <dl className="grid grid-cols-[150px_1fr] gap-1 text-[13px]">
+                        <dt className="text-muted">New / Persistent</dt><dd className="mono">{a.latestComparison.newFindings} / {a.latestComparison.persistentFindings}</dd>
+                        <dt className="text-muted">No longer detected</dt><dd className="mono">{a.latestComparison.noLongerDetectedFindings}</dd>
+                        <dt className="text-muted">Status</dt><dd>{a.latestComparison.comparisonIncomplete ? "Incomplete diff" : "Complete"}</dd>
+                      </dl>
+                    ) : (
+                      <p className="text-[13px] text-muted">Compare two completed scans on Scan History to compute revision diffs.</p>
+                    )}
+                  </Card>
+                  <Card>
+                    <h2 className="mb-2 font-medium">Projects Summary</h2>
+                    <QueryState q={projects}>
+                      {(ps) => (
+                        <ul className="space-y-1 text-[13px]">
+                          {[...ps].sort((x, y) => (y.critical + y.high) - (x.critical + x.high)).slice(0, 4).map((p) => (
+                            <li key={p.id} className="flex justify-between">
+                              <Link className="text-brand" to={`/app/projects/${p.id}/overview`}>{p.name}</Link>
+                              <span className="mono text-muted">Crit {p.critical} · High {p.high}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </QueryState>
+                  </Card>
+                </div>
+
+                <Card>
+                  <h2 className="mb-2 font-medium">Recent Scans</h2>
+                  <QueryState q={scans}>
+                    {(s) => (
+                      <DataTable
+                        caption="Recent scans"
+                        rows={s}
+                        rowKey={(r) => r.id}
+                        pageSize={5}
+                        columns={[
+                          { key: "p", header: "Project", render: (r) => r.projectName },
+                          { key: "s", header: "Status", render: (r) => r.status },
+                          { key: "t", header: "Started", render: (r) => r.startedAt.slice(0, 19).replace("T", " ") },
+                          { key: "f", header: "Findings", render: (r) => r.findings },
+                        ]}
+                      />
+                    )}
+                  </QueryState>
+                </Card>
+              </Stagger>
+            );
+          }}
+        </QueryState>
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader title="Security Dashboard" subtitle="Security command center — posture across your projects" actions={<>{can("scan:start") && <Link className="btn btn-primary" to="/app/scans/new">New Scan</Link>}<Link className="btn" to="/app/findings">View Findings</Link><Link className="btn" to="/app/policy-gates">Policy Gate</Link></>} />

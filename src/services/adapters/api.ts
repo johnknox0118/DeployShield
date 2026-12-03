@@ -21,11 +21,33 @@ export interface ScansApi {
   start(req: T.ScanRequest): Promise<{ scanId: string }>;
   cancel(id: string): Promise<void>;
   events(id: string, onEvent: (e: T.ScanEvent) => void): { close(): void; label: string };
+  compare?(projectId: string, baselineScanId: string, targetScanId: string): Promise<T.ScanComparisonData>;
   health(): Promise<T.ScannerHealthItem[]>;
 }
-export interface FindingsApi { list(): Promise<T.Finding[]>; get(id: string): Promise<T.Finding | undefined>; update(id: string, patch: Partial<Pick<T.Finding, "status">>): Promise<T.Finding> }
-export interface SbomApi { get(projectId: string): Promise<T.Sbom> }
+export interface FindingsApi {
+  list(): Promise<T.Finding[]>;
+  get(id: string): Promise<T.Finding | undefined>;
+  update(id: string, patch: Partial<Pick<T.Finding, "status">>): Promise<T.Finding>;
+  intelligence?(id: string): Promise<T.FindingIntelligence>;
+  history?(id: string): Promise<T.FindingReviewHistoryItem[]>;
+  review?(id: string, req: T.FindingReviewRequest): Promise<T.Finding>;
+}
+export interface SbomApi {
+  get(projectId: string): Promise<T.Sbom>;
+  artifacts?(projectId: string): Promise<T.SbomArtifactSummary[]>;
+  downloadArtifact?(projectId: string, artifactId: string): Promise<{ blob: Blob; filename: string }>;
+  components?(projectId: string, params?: { search?: string; ecosystem?: string; version?: string; vulnerableOnly?: boolean; license?: string; dependencyType?: string; page?: number; size?: number }): Promise<{ items: T.SbomComponent[]; totalCount: number }>;
+  componentDetail?(projectId: string, componentId: string): Promise<T.SbomComponentDetail>;
+  dependencyGraph?(projectId: string, params?: { onlyVulnerable?: boolean; search?: string; maxNodes?: number }): Promise<T.DependencyGraphData>;
+  licenses?(projectId: string, license?: string): Promise<T.LicenseInventoryData>;
+}
 export interface RiskApi { get(projectId: string): Promise<T.RiskFactors[]>; graph(projectId: string): Promise<T.SecurityGraph>; dashboard(): Promise<T.DashboardData>; history(projectId: string): Promise<T.VersionEntry[]> }
+export interface AnalyticsApi {
+  get(params?: { projectId?: string; scanId?: string }): Promise<T.SupplyChainAnalyticsData>;
+}
+export interface IntelligenceApi {
+  providers(): Promise<T.IntelligenceHealthItem[]>;
+}
 export interface RemediationApi { list(projectId: string): Promise<T.RemediationAction[]> }
 export interface PoliciesApi { list(): Promise<T.Policy[]>; save(p: T.Policy): Promise<T.Policy>; evaluate(projectId: string, env: T.Environment): Promise<T.GateEvaluation> }
 export interface ReportsApi { list(): Promise<T.ReportItem[]>; create(r: Omit<T.ReportItem, "id" | "createdAt">): Promise<T.ReportItem> }
@@ -37,10 +59,14 @@ export interface AdminApi {
   audit(filters?: { action?: string; result?: string; actor?: string }): Promise<T.AuditEvent[]>;
   scannerHealth(): Promise<T.ScannerHealthItem[]>;
   updateScannerDb?(): Promise<T.ScannerHealthItem[]>;
+  intelligenceHealth?(): Promise<T.IntelligenceHealthItem[]>;
+  intelligenceHistory?(): Promise<T.IntelligenceSyncHistoryItem[]>;
+  syncIntelligence?(provider?: string): Promise<T.IntelligenceHealthItem[]>;
 }
 
 export interface DeployShieldApi {
   mode: "demo" | "backend";
   health: HealthApi; auth: AuthApi; projects: ProjectsApi; scans: ScansApi; findings: FindingsApi; sbom: SbomApi; risk: RiskApi;
+  analytics?: AnalyticsApi; intelligence?: IntelligenceApi;
   remediation: RemediationApi; policies: PoliciesApi; reports: ReportsApi; notifications: NotificationsApi; admin: AdminApi;
 }

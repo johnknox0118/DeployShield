@@ -57,3 +57,25 @@ export async function http<R>(path: string, init: RequestInit = {}): Promise<R> 
   const text = await res.text();
   try { return (text ? JSON.parse(text) : undefined) as R; } catch { throw new ApiError(res.status, "The server returned an unreadable response."); }
 }
+
+export async function httpPaged<R>(path: string, init: RequestInit = {}): Promise<{ items: R[]; totalCount: number }> {
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/json");
+  const res = await fetch(`${BASE}${path}`, { ...init, headers, credentials: "include" });
+  if (!res.ok) throw await toApiError(res);
+  const totalHeader = res.headers.get("X-Total-Count");
+  const text = await res.text();
+  let items: R[] = [];
+  try { items = text ? (JSON.parse(text) as R[]) : []; } catch { throw new ApiError(res.status, "The server returned an unreadable response."); }
+  const parsedTotal = totalHeader ? Number.parseInt(totalHeader, 10) : items.length;
+  return { items, totalCount: Number.isFinite(parsedTotal) ? parsedTotal : items.length };
+}
+
+export async function httpDownload(path: string, fallbackFilename: string): Promise<{ blob: Blob; filename: string }> {
+  const res = await fetch(`${BASE}${path}`, { method: "GET", credentials: "include" });
+  if (!res.ok) throw await toApiError(res);
+  const disp = res.headers.get("Content-Disposition") ?? "";
+  const match = /filename="?([^"]+)"?/i.exec(disp);
+  const filename = match?.[1] ?? fallbackFilename;
+  return { blob: await res.blob(), filename };
+}

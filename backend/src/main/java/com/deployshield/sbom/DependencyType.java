@@ -4,7 +4,8 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 public enum DependencyType {
     DIRECT("direct"),
-    TRANSITIVE("transitive");
+    TRANSITIVE("transitive"),
+    UNKNOWN("unknown");
 
     private final String label;
 

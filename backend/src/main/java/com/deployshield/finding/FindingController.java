@@ -13,6 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/findings")
-@Tag(name = "Findings", description = "Organization-scoped normalized security findings")
+@Tag(name = "Findings", description = "Organization-scoped normalized security findings and governed review workflow")
 public class FindingController {
 
     private final FindingService findingService;
@@ -53,8 +54,31 @@ public class FindingController {
         return ResponseEntity.ok(findingService.getFinding(principal, findingId));
     }
 
+    @GetMapping("/{findingId}/history")
+    @Operation(summary = "Get governed finding review history")
+    public ResponseEntity<List<FindingReviewHistoryDto>> history(
+            @AuthenticationPrincipal DeployShieldPrincipal principal,
+            @PathVariable UUID findingId
+    ) {
+        return ResponseEntity.ok(findingService.getFindingHistory(principal, findingId));
+    }
+
+    @PostMapping("/{findingId}/review")
+    @PreAuthorize("hasAnyRole('SECURITY_ANALYST','REVIEWER','ADMINISTRATOR')")
+    @Operation(summary = "Record a governed finding review transition with mandatory justification for exclusions")
+    public ResponseEntity<FindingDto> review(
+            @AuthenticationPrincipal DeployShieldPrincipal principal,
+            @PathVariable UUID findingId,
+            @Valid @RequestBody ReviewFindingRequest requestBody,
+            HttpServletRequest request
+    ) {
+        return ResponseEntity.ok(findingService.reviewFinding(
+                principal, findingId, requestBody, request.getRemoteAddr()
+        ));
+    }
+
     @PatchMapping("/{findingId}")
-    @PreAuthorize("hasAnyRole('SECURITY_ANALYST','ADMINISTRATOR')")
+    @PreAuthorize("hasAnyRole('SECURITY_ANALYST','REVIEWER','ADMINISTRATOR')")
     @Operation(summary = "Update finding triage status")
     public ResponseEntity<FindingDto> update(
             @AuthenticationPrincipal DeployShieldPrincipal principal,
@@ -63,7 +87,7 @@ public class FindingController {
             HttpServletRequest request
     ) {
         return ResponseEntity.ok(findingService.updateFindingStatus(
-                principal, findingId, requestBody.status(), request.getRemoteAddr()
+                principal, findingId, requestBody, request.getRemoteAddr()
         ));
     }
 }
