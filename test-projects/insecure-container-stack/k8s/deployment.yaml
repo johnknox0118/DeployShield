@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: insecure-worker
+spec:
+  replicas: 1
+  template:
+    spec:
+      hostNetwork: true
+      hostPID: true
+      volumes:
+        - name: sock
+          hostPath:
+            path: /var/run/docker.sock
+      containers:
+        - name: runner
+          image: nginx:latest
+          securityContext:
+            privileged: true
+            runAsUser: 0
+            allowPrivilegeEscalation: true
+            readOnlyRootFilesystem: false
+            capabilities:
+              add:
+                - NET_ADMIN

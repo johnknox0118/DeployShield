@@ -89,3 +89,24 @@ deployshield:
       email: ${DEPLOYSHIELD_BOOTSTRAP_ADMIN_EMAIL:}
       password: ${DEPLOYSHIELD_BOOTSTRAP_ADMIN_PASSWORD:}
       name: ${DEPLOYSHIELD_BOOTSTRAP_ADMIN_NAME:System Administrator}
+  scanner:
+    max-concurrent-scans: ${DEPLOYSHIELD_SCAN_MAX_CONCURRENT:2}
+    max-queue-size: ${DEPLOYSHIELD_SCAN_MAX_QUEUE:10}
+    timeout-seconds: ${DEPLOYSHIELD_SCAN_TIMEOUT_SECONDS:180}
+    max-output-bytes: ${DEPLOYSHIELD_SCAN_MAX_OUTPUT_BYTES:26214400}
+    db-max-age-hours: ${DEPLOYSHIELD_SCAN_DB_MAX_AGE_HOURS:48}
+    max-sse-events-per-scan: ${DEPLOYSHIELD_SCAN_MAX_SSE_EVENTS:500}
+    trivy:
+      enabled: ${DEPLOYSHIELD_TRIVY_ENABLED:true}
+      mode: ${DEPLOYSHIELD_TRIVY_MODE:runner}
+      image: ${DEPLOYSHIELD_TRIVY_IMAGE:aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36}
+      cache-dir: ${DEPLOYSHIELD_TRIVY_CACHE_DIR:}
+      cpus: ${DEPLOYSHIELD_TRIVY_CPUS:1.5}
+      memory: ${DEPLOYSHIELD_TRIVY_MEMORY:1024m}
+      pids-limit: ${DEPLOYSHIELD_TRIVY_PIDS_LIMIT:128}
+      container-user: ${DEPLOYSHIELD_TRIVY_CONTAINER_USER:65532:65532}
+      db-update-timeout-seconds: ${DEPLOYSHIELD_TRIVY_DB_TIMEOUT_SECONDS:180}
+    runner:
+      url: ${DEPLOYSHIELD_RUNNER_URL:http://127.0.0.1:8091}
+      token: ${DEPLOYSHIELD_RUNNER_TOKEN:}
+      connect-timeout-seconds: ${DEPLOYSHIELD_RUNNER_CONNECT_TIMEOUT_SECONDS:5}

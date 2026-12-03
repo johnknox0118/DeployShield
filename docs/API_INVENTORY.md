@@ -46,15 +46,16 @@ Stack traces and internal fields are stripped by `src/services/http/client.ts` a
 | 8g | `DELETE` | `/projects/{id}/sources/{sourceId}` | Cookie | `Developer`+ + org ownership | Path `id`, `sourceId` | `204 No Content` | **Implemented (Phase 2)** |
 | 9 | `POST` | `/projects/{id}/uploads` | Cookie | `Developer`, `Security Analyst`, `Administrator` + org ownership | `multipart/form-data`, part `file` (`.zip`) | `201` `ProjectSourceResponse` | **Implemented (Phase 2)** |
 | 10 | `POST` | `/projects/{id}/repository` | Cookie | `Developer`, `Security Analyst`, `Administrator` + org ownership | `{ repositoryUrl }` (`https://` allow-list + SSRF guard) | `201` `ProjectSourceResponse` | **Implemented (Phase 2)** |
-| 11 | `GET` | `/scans` | Cookie | Authenticated (org-scoped) | — | `200` `ScanSummary[]` | Planned (Phase 3) |
-| 12 | `GET` | `/scans/{id}` | Cookie | Authenticated + project ownership | Path `id` | `200` `ScanSummary` | Planned (Phase 3) |
-| 13 | `POST` | `/scans` | Cookie | `Developer`, `Security Analyst`, `Administrator` (`scan:start`) + project ownership | `{ projectId, sourceId, scanners[], environment, policyProfile }` | `201`/`202` `{ scanId }` | Planned (Phase 3) |
-| 14 | `POST` | `/scans/{id}/cancel` | Cookie | `Developer`, `Security Analyst`, `Administrator` + project ownership | Path `id` | `204 No Content` | Planned (Phase 3) |
-| 15 | `GET` | `/scans/{id}/events` | Cookie | Authenticated + project ownership | Path `id` | `text/event-stream` (`ScanEvent` JSON in default `message` event) | Planned (Phase 3) |
-| 16 | `GET` | `/findings` | Cookie | Authenticated (org-scoped) | — | `200` `Finding[]` | Planned (Phase 3) |
-| 17 | `GET` | `/findings/{id}` | Cookie | Authenticated + project ownership | Path `id` | `200` `Finding` | Planned (Phase 3) |
-| 18 | `PATCH` | `/findings/{id}` | Cookie | `Security Analyst`, `Administrator` (`finding:manage`) + project ownership | `{ status: "OPEN"\|"ACCEPTED"\|"RESOLVED"\|"FALSE_POSITIVE" }` | `200` `Finding` | Planned (Phase 3) |
-| 19 | `GET` | `/projects/{id}/sbom` | Cookie | Authenticated + project ownership | Path `id` | `200` `Sbom`: `{ format: "CycloneDX", components: SbomComponent[] }` | Planned (Phase 3) |
+| 11 | `GET` | `/scans` | Cookie | Authenticated (org-scoped) | Optional `projectId` | `200` `ScanSummary[]` | **Implemented (Phase 3)** |
+| 11b | `GET` | `/scans/health` | Cookie | Authenticated | — | `200` `ScannerHealthItem[]` | **Implemented (Phase 3)** |
+| 12 | `GET` | `/scans/{id}` | Cookie | Authenticated + org ownership | Path `id` | `200` `ScanSummary` | **Implemented (Phase 3)** |
+| 13 | `POST` | `/scans` | Cookie | `Developer`, `Security Analyst`, `Administrator` (`scan:start`) + project ownership | `{ projectId, sourceId, scanners[], environment, policyProfile }` | `201` `{ scanId }` | **Implemented (Phase 3)** |
+| 14 | `POST` | `/scans/{id}/cancel` | Cookie | `Developer`, `Security Analyst`, `Administrator` + org ownership | Path `id` | `204 No Content` | **Implemented (Phase 3)** |
+| 15 | `GET` | `/scans/{id}/events` | Cookie | Authenticated + org ownership | Path `id`, optional `Last-Event-ID` | `text/event-stream` (`ScanEvent` JSON in default `message` event) | **Implemented (Phase 3)** |
+| 16 | `GET` | `/findings` | Cookie | Authenticated (org-scoped) | Optional `projectId`, `scanId`, `severity`, `type`, `status` | `200` `Finding[]` | **Implemented (Phase 3)** |
+| 17 | `GET` | `/findings/{id}` | Cookie | Authenticated + org ownership | Path `id` | `200` `Finding` | **Implemented (Phase 3)** |
+| 18 | `PATCH` | `/findings/{id}` | Cookie | `Security Analyst`, `Administrator` (`finding:manage`) + org ownership | `{ status: "OPEN"\|"ACCEPTED"\|"RESOLVED"\|"FALSE_POSITIVE" }` | `200` `Finding` | **Implemented (Phase 3)** |
+| 19 | `GET` | `/projects/{id}/sbom` | Cookie | Authenticated + project ownership | Path `id` | `200` `Sbom`: `{ format: "CycloneDX", components: SbomComponent[] }` | **Implemented (Phase 3)** |
 | 20 | `GET` | `/projects/{id}/risk` | Cookie | Authenticated + project ownership | Path `id` | `200` `RiskFactors[]` | Planned (Phase 4) |
 | 21 | `GET` | `/projects/{id}/graph` | Cookie | Authenticated + project ownership | Path `id` | `200` `SecurityGraph`: `{ nodes[], edges[] }` | Planned (Phase 4) |
 | 22 | `GET` | `/dashboard` | Cookie | Authenticated (org-scoped) | — | `200` `DashboardData` | Planned (Phase 4) |
@@ -72,7 +73,8 @@ Stack traces and internal fields are stripped by `src/services/http/client.ts` a
 | 32c | `PATCH` | `/admin/users/{userId}/role` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | `{ role }` | `200` `AdminUser` | **Implemented (Phase 2)** |
 | 32d | `PATCH` | `/admin/users/{userId}/status` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | `{ active }` | `200` `AdminUser` | **Implemented (Phase 2)** |
 | 33 | `GET` | `/admin/audit` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | Query `action?`, `result?`, `actor?`, `page?`, `size?` | `200` `AuditEvent[]` + `X-Total-Count` | **Implemented (Phase 2)** |
-| 34 | `GET` | `/admin/scanner-health` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | — | `200` `[{ name, status: "Not connected" }]` | **Implemented (Phase 2 baseline; live worker status in Phase 3)** |
+| 34 | `GET` | `/admin/scanner-health` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | — | `200` `ScannerHealthItem[]` | **Implemented (Phase 3 live worker/DB telemetry)** |
+| 35 | `POST` | `/admin/scanner-health/update-db` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | — | `200` `ScannerHealthItem[]` | **Implemented (Phase 3 controlled DB update)** |
 
 ## 3. Contract Inconsistencies & Observations (Preserved Without Silent Changes)
 

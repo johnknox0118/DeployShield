@@ -1,0 +1,11 @@
+services:
+  api:
+    image: nginx:1.27-alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    user: "10001:10001"
+    ports:
+      - "127.0.0.1:8443:8443"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "256M"

@@ -170,4 +170,12 @@ public class Project extends BaseEntity {
     public void setStatus(ProjectStatus status) {
         this.status = status;
     }
+
+    public void updateScanSeveritySummary(Instant latestScanAt, int criticalCount, int highCount, int mediumCount, int lowCount) {
+        this.latestScanAt = latestScanAt;
+        this.criticalCount = Math.max(0, criticalCount);
+        this.highCount = Math.max(0, highCount);
+        this.mediumCount = Math.max(0, mediumCount);
+        this.lowCount = Math.max(0, lowCount);
+    }
 }

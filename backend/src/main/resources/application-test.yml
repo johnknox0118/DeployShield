@@ -17,3 +17,9 @@ deployshield:
       same-site: Lax
   storage:
     root: ${TEST_STORAGE_ROOT:./target/test-storage}
+  scanner:
+    max-concurrent-scans: 2
+    max-queue-size: 10
+    timeout-seconds: 120
+    trivy:
+      cache-dir: ${TEST_TRIVY_CACHE_DIR:../storage/scanner-cache/trivy}

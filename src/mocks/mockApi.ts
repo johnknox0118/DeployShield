@@ -1,6 +1,7 @@
 import type { DeployShieldApi } from "@/services/adapters/api";
 import type * as T from "@/types";
 import * as d from "./data";
+import { DEMO_SCAN_STAGES } from "@/features/scans/scanStages";
 
 const delay = <R,>(v: R, ms = 250): Promise<R> => new Promise((r) => setTimeout(() => r(structuredClone(v)), ms));
 const state = {
@@ -85,14 +86,14 @@ export const MockDeployShieldApi: DeployShieldApi = {
         if (closed) return;
         if (ctl.cancelled) { emit({ type: "SCAN_CANCELLED", message: "Mock scan cancelled" }); clearInterval(timer); return; }
         if (!started) { started = true; emit({ type: "SCAN_STARTED", message: "Mock scan output: started" }); }
-        const stage = d.STAGES[i];
+        const stage = DEMO_SCAN_STAGES[i];
         if (p === 0) emit({ type: "STAGE_STARTED", stage, message: `Mock scan output: ${stage} started` });
         p += 50; emit({ type: "STAGE_PROGRESS", stage, progress: p, message: `Mock scan output: ${stage} ${p}%` });
         if (stage === "Vulnerability scan" && p === 50) emit({ type: "FINDING_DISCOVERED", findingId: "F-1001", message: "Mock finding: F-1001 (example)" });
         if (stage === "Secret scan" && p === 50) emit({ type: "FINDING_DISCOVERED", findingId: "F-1003", message: "Mock finding: F-1003 (example)" });
         if (p >= 100) {
           emit({ type: "STAGE_COMPLETED", stage, message: `Mock scan output: ${stage} completed` }); i++; p = 0;
-          if (i >= d.STAGES.length) {
+          if (i >= DEMO_SCAN_STAGES.length) {
             emit({ type: "SCAN_COMPLETED", message: "Demo scan result ready (mock data)" }); clearInterval(timer);
             const s = state.scans.find((x) => x.id === id); if (s) { s.status = "COMPLETED"; s.findings = 12; }
           }
@@ -100,6 +101,7 @@ export const MockDeployShieldApi: DeployShieldApi = {
       }, 350);
       return { close: () => { closed = true; clearInterval(timer); }, label: "Mock stream" };
     },
+    health: () => delay(["Vulnerability worker", "Misconfiguration worker", "Secret worker", "SBOM generator"].map((name) => ({ name, status: "Not connected" as const }))),
   },
   findings: {
     list: () => delay(state.findings), get: (id) => delay(state.findings.find((f) => f.id === id)),

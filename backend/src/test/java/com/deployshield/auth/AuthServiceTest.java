@@ -74,10 +74,10 @@ class AuthServiceTest {
 
     @Test
     void registerHashesPasswordAssignsDeveloperRoleAndSetsDemoFalse() throws Exception {
-        Organization org = new Organization("Default", "default");
+        Organization org = new Organization("Dev User Workspace", "org-1234567890abcdef");
         setEntityId(org, UUID.randomUUID());
         when(userRepository.existsByEmailIgnoreCase("dev@example.com")).thenReturn(false);
-        when(organizationService.getOrCreateDefaultOrganization()).thenReturn(org);
+        when(organizationService.createTenantOrganizationForUser("Dev User")).thenReturn(org);
         when(userRepository.save(any(User.class))).thenAnswer(inv -> {
             User u = inv.getArgument(0);
             setEntityId(u, UUID.randomUUID());

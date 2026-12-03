@@ -17,6 +17,7 @@ import com.deployshield.common.BaseEntity;
 import com.deployshield.common.ConflictException;
 import com.deployshield.common.ResourceNotFoundException;
 import com.deployshield.organization.Organization;
+import com.deployshield.scanner.ScannerHealthService;
 import com.deployshield.user.Role;
 import com.deployshield.user.User;
 import com.deployshield.user.UserRepository;
@@ -38,6 +39,8 @@ class AdminServiceTest {
     @Mock
     private AuditEventRepository auditEventRepository;
     @Mock
+    private ScannerHealthService scannerHealthService;
+    @Mock
     private AuditService auditService;
     @Mock
     private PlatformTransactionManager transactionManager;
@@ -50,7 +53,7 @@ class AdminServiceTest {
     @BeforeEach
     void setUp() throws Exception {
         lenient().when(transactionManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
-        adminService = new AdminService(userRepository, auditEventRepository, auditService, transactionManager);
+        adminService = new AdminService(userRepository, auditEventRepository, scannerHealthService, auditService, transactionManager);
 
         org = new Organization("Org A", "org-a");
         setId(org, UUID.randomUUID());

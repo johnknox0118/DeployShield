@@ -15,5 +15,5 @@ export default defineConfig({
   },
   build: { chunkSizeWarningLimit: 1000, rollupOptions: { output: { manualChunks(id) { if (id.includes("node_modules/cytoscape")) return "cytoscape"; if (id.includes("node_modules/recharts") || id.includes("node_modules/d3-")) return "charts"; if (id.includes("node_modules/motion") || id.includes("node_modules/framer-motion")) return "motion"; } } } },
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },
-  test: { exclude: ["e2e/**", "node_modules/**"], globals: true, environment: "jsdom", setupFiles: ["src/tests/setup.ts"] },
+  test: { exclude: ["e2e/**", "e2e-backend/**", "node_modules/**"], globals: true, environment: "jsdom", setupFiles: ["src/tests/setup.ts"] },
 });

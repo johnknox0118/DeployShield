@@ -9,6 +9,7 @@ const SEV: Record<Severity, { cls: string; icon: string }> = {
   MEDIUM: { cls: "bg-sev-medium/15 text-sev-medium border-sev-medium/40", icon: "●" },
   LOW: { cls: "bg-sev-low/15 text-sev-low border-sev-low/40", icon: "▼" },
   INFO: { cls: "bg-info/15 text-info border-info/40", icon: "i" },
+  UNKNOWN: { cls: "bg-elevated text-muted border-line", icon: "?" },
 };
 export function SeverityBadge({ severity }: { severity: Severity }) {
   const s = SEV[severity];

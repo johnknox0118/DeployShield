@@ -9,6 +9,7 @@ import com.deployshield.common.BadRequestException;
 import com.deployshield.common.ConflictException;
 import com.deployshield.common.ResourceNotFoundException;
 import com.deployshield.project.ProjectService;
+import com.deployshield.scanner.ScannerHealthService;
 import com.deployshield.user.Role;
 import com.deployshield.user.User;
 import com.deployshield.user.UserRepository;
@@ -32,17 +33,20 @@ public class AdminService {
 
     private final UserRepository userRepository;
     private final AuditEventRepository auditEventRepository;
+    private final ScannerHealthService scannerHealthService;
     private final AuditService auditService;
     private final TransactionTemplate transactionTemplate;
 
     public AdminService(
             UserRepository userRepository,
             AuditEventRepository auditEventRepository,
+            ScannerHealthService scannerHealthService,
             AuditService auditService,
             PlatformTransactionManager transactionManager
     ) {
         this.userRepository = userRepository;
         this.auditEventRepository = auditEventRepository;
+        this.scannerHealthService = scannerHealthService;
         this.auditService = auditService;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
@@ -216,11 +220,10 @@ public class AdminService {
     }
 
     public List<ScannerHealthDto> getScannerHealth() {
-        return List.of(
-                new ScannerHealthDto("Vulnerability worker", "Not connected", null, null),
-                new ScannerHealthDto("Misconfiguration worker", "Not connected", null, null),
-                new ScannerHealthDto("Secret worker", "Not connected", null, null),
-                new ScannerHealthDto("SBOM generator", "Not connected", null, null)
-        );
+        return scannerHealthService.evaluateAndPersistHealth();
+    }
+
+    public List<ScannerHealthDto> updateScannerDatabases(DeployShieldPrincipal principal, String clientIp) {
+        return scannerHealthService.triggerDatabaseUpdate(principal, clientIp);
     }
 }

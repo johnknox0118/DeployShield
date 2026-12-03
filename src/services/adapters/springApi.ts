@@ -30,10 +30,11 @@ export const SpringDeployShieldApi: DeployShieldApi = {
     connectRepository: (projectId, repositoryUrl) => http(`/projects/${encodeURIComponent(projectId)}/repository`, { method: "POST", body: JSON.stringify({ repositoryUrl }) }),
   },
   scans: {
-    list: () => http("/scans"), get: (id) => http(`/scans/${id}`),
+    list: () => http("/scans"), get: (id) => http(`/scans/${encodeURIComponent(id)}`),
     start: (req) => http("/scans", { method: "POST", body: JSON.stringify(req) }),
-    cancel: (id) => http(`/scans/${id}/cancel`, { method: "POST" }),
+    cancel: (id) => http(`/scans/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
     events: (id, cb) => openScanEvents(id, cb),
+    health: () => http("/scans/health"),
   },
   findings: {
     list: () => http("/findings"), get: (id) => http(`/findings/${id}`),
@@ -64,5 +65,6 @@ export const SpringDeployShieldApi: DeployShieldApi = {
       return http(`/admin/audit${q ? `?${q}` : ""}`);
     },
     scannerHealth: () => http("/admin/scanner-health"),
+    updateScannerDb: () => http("/admin/scanner-health/update-db", { method: "POST" }),
   },
 };

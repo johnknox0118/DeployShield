@@ -100,8 +100,8 @@ public class AuthService {
                 throw new ConflictException("EMAIL_IN_USE", "An account with this email already exists.");
             }
 
-            Organization organization = organizationService.getOrCreateDefaultOrganization();
-            // Public registration always assigns least-privilege Developer role server-side.
+            Organization organization = organizationService.createTenantOrganizationForUser(req.name());
+            // Public registration creates an isolated organization and assigns least-privilege Developer role.
             return userRepository.save(new User(
                     organization,
                     req.name().trim(),

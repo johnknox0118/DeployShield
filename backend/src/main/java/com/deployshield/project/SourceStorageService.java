@@ -41,6 +41,9 @@ public class SourceStorageService {
     private final Path rootDir;
     private final Path temporaryDir;
     private final Path sourcesDir;
+    private final Path scanWorkDir;
+    private final Path sbomsDir;
+    private final Path defaultTrivyCacheDir;
     private final Semaphore importSemaphore;
 
     public SourceStorageService(StorageProperties storageProperties) {
@@ -48,6 +51,9 @@ public class SourceStorageService {
         this.rootDir = Path.of(storageProperties.root()).toAbsolutePath().normalize();
         this.temporaryDir = this.rootDir.resolve("temporary").normalize();
         this.sourcesDir = this.rootDir.resolve("sources").normalize();
+        this.scanWorkDir = this.rootDir.resolve("scan-work").normalize();
+        this.sbomsDir = this.rootDir.resolve("sboms").normalize();
+        this.defaultTrivyCacheDir = this.rootDir.resolve("scanner-cache").resolve("trivy").normalize();
         this.importSemaphore = new Semaphore(storageProperties.maxConcurrentImports(), true);
     }
 
@@ -55,6 +61,9 @@ public class SourceStorageService {
     void initDirectories() throws IOException {
         Files.createDirectories(temporaryDir);
         Files.createDirectories(sourcesDir);
+        Files.createDirectories(scanWorkDir);
+        Files.createDirectories(sbomsDir);
+        Files.createDirectories(defaultTrivyCacheDir);
     }
 
     public void acquireImportSlot() {
@@ -77,6 +86,51 @@ public class SourceStorageService {
         }
         Files.createDirectories(dir);
         return dir;
+    }
+
+    public Path allocateScanWorkDir(UUID scanId) throws IOException {
+        Path dir = scanWorkDir.resolve(scanId.toString()).normalize();
+        if (!dir.startsWith(scanWorkDir) || dir.equals(scanWorkDir)) {
+            throw new BadRequestException("INVALID_STORAGE_PATH", "Invalid scan workspace identifier.");
+        }
+        Files.createDirectories(dir);
+        return dir;
+    }
+
+    public Path resolveDefaultTrivyCacheDir() {
+        return defaultTrivyCacheDir;
+    }
+
+    public String toRunnerRelativeSourcePath(Path sourceDir) {
+        Path norm = sourceDir.toAbsolutePath().normalize();
+        if (!norm.startsWith(sourcesDir)) {
+            throw new BadRequestException("INVALID_STORAGE_PATH", "Source directory must reside within managed sources root.");
+        }
+        return rootDir.relativize(norm).toString().replace('\\', '/');
+    }
+
+    public String toRunnerRelativeWorkPath(Path workDir) {
+        Path norm = workDir.toAbsolutePath().normalize();
+        if (!norm.startsWith(scanWorkDir)) {
+            throw new BadRequestException("INVALID_STORAGE_PATH", "Work directory must reside within managed scan-work root.");
+        }
+        return rootDir.relativize(norm).toString().replace('\\', '/');
+    }
+
+    public Path resolveSbomFile(UUID organizationId, UUID projectId, UUID scanId) {
+        Path dir = sbomsDir
+                .resolve(organizationId.toString())
+                .resolve(projectId.toString())
+                .resolve(scanId.toString())
+                .normalize();
+        if (!dir.startsWith(sbomsDir)) {
+            throw new BadRequestException("INVALID_STORAGE_PATH", "Invalid SBOM storage identifier.");
+        }
+        return dir.resolve("sbom.cdx.json").normalize();
+    }
+
+    public String buildSbomStorageKey(UUID organizationId, UUID projectId, UUID scanId) {
+        return organizationId + "/" + projectId + "/" + scanId + "/sbom.cdx.json";
     }
 
     public Path allocateSourceDir(UUID organizationId, UUID projectId, UUID sourceId) throws IOException {
@@ -131,6 +185,13 @@ public class SourceStorageService {
                 .normalize();
         if (projectDir.startsWith(sourcesDir)) {
             deleteDirectoryQuietly(projectDir);
+        }
+        Path sbomProjectDir = sbomsDir
+                .resolve(organizationId.toString())
+                .resolve(projectId.toString())
+                .normalize();
+        if (sbomProjectDir.startsWith(sbomsDir)) {
+            deleteDirectoryQuietly(sbomProjectDir);
         }
     }
 

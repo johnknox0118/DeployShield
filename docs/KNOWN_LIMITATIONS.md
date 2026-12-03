@@ -1,18 +1,14 @@
 # Known limitations and deferred features
 
-## Deferred by design (Phase 3–5 backend engines; shown disabled or clearly labelled)
-- Local folder and container image sources ("Coming after backend support"); no real scan executes in backend mode yet (`Scan available in Phase 3`).
-- Vulnerability/misconfiguration/secret scanning (Trivy), live SSE `/scans/{id}/events`, findings persistence, CycloneDX SBOM export, contextual risk scoring, security graph generation, policy gate evaluation, report export/generation, and CI/CD token generation.
-- Scanner versions/last-update (all scanners report "Not connected" until Phase 3).
-- Private Git credentials and SSH Git URLs (only public `https://` allowlisted providers are supported in Phase 2).
-- Policy create/delete, remediation task persistence, risk acceptance workflows, comments/collaboration, compliance frameworks, custom dashboard layout, graph query builder (stretch features).
-- What-if remediation is a client-side illustration; the contextual score is illustrative until the backend computes it.
+## Deferred by design (Phase 4–5 backend engines; shown disabled or clearly labelled)
+- Local folder and container image sources ("Coming after backend support").
+- Contextual risk scoring, security graph generation, remediation simulation/planning persistence, policy gate evaluation, report export/generation, and CI/CD token generation belong to Phases 4 and 5. In Phase 3, `contextScore` remains unset and findings reflect raw scanner or rule severities.
+- Zero-finding scan outcomes indicate no matched detections under the configured static rules and offline vulnerability database snapshot and do not certify an artifact risk-free.
+- Private Git credentials and SSH Git URLs remain excluded pending dedicated credential vaulting.
+- Dependency notes: `npm audit --omit=dev` now reports **0 production vulnerabilities** after upgrading `react-router-dom` (`7.18.7`) and `zod` (`4.6.7`). Six `devDependencies`-only advisories (`vitest`, `tinypool`, `vite`, `esbuild`) affect local test/build tooling only and are not included in production bundles.
 
-## Not verified in this validation
-- Spring Boot adapter was tested only against mocked `fetch`/`EventSource`, never a real server (none exists yet). CORS/CSRF/cookie behaviour must be verified during backend integration.
-- Real GPU performance of the 3D hero (tested on software WebGL only); Firefox, Safari, mobile browsers, real touch input.
-- Assistive-technology testing (NVDA/JAWS/VoiceOver). Keyboard behaviour and ARIA relationships are covered by automated tests only.
-- Contrast was computed on solid token pairs; text over translucent glass + ambient gradient was not measured per pixel (AA margins are ≥ 5.1:1 on tokens, so the effect should be small).
+- **Backend dependency note**: After upgrading `spring-boot-starter-parent` to `3.5.16` and pinning maintained transitive patches (Tomcat `10.1.62`, Jackson `2.21.9`, pgjdbc `42.7.15`, `commons-lang3` `3.20.0`, `log4j2` `2.25.6`, JGit `7.8.1.202611041320-r`), offline Trivy `0.77.0` BOM scan retains only 2 Spring Framework `6.2.19` advisories (`CVE-2026-47884` on `XsltView` and `CVE-2026-47890` on SSE HTML view fragments) whose upstream fix exists only in Spring Framework `7.0.9` (Spring Boot `4.x`). Neither component is enabled in DeployShield.
+- **Not verified in this validation**: Real GPU performance of the 3D hero (tested on software WebGL only); Firefox, Safari, mobile browsers, real touch input; assistive-technology testing beyond automated ARIA checks.
 
 ## Known gaps / debt
 - Graph has no mini-map; SBOM tree and remediation/policy pages are lists/cards but not specially restructured for phones (they pass the no-overflow audit).

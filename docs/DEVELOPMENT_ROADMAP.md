@@ -17,12 +17,11 @@
 - Implemented `/api/v1/admin/users`, role/status updates, `/api/v1/admin/audit` filtering, `/api/v1/admin/scanner-health` (`Not connected`), and explicit admin bootstrap
 - Resolved Phase 1 frontend integration issues (`MiscPages` `queryKey`, `RegisterPage` error handling, authenticated `ProjectProvider`, favicon 404) and connected Phase 2 UI workflows
 
-## Phase 3: Sandboxed Scanners, SSE Streaming, Findings & SBOM
-- Integrate Trivy (vulnerability, misconfiguration, secret, CycloneDX SBOM) via isolated CLI/worker execution (no Docker socket exposure, no `docker build`)
-- Implement `POST /api/v1/scans`, `GET /api/v1/scans`, `GET /api/v1/scans/{id}`, `POST /api/v1/scans/{id}/cancel`
-- Implement real `GET /api/v1/scans/{id}/events` SSE stream (`SseEmitter`) with cookie auth and terminal event closure
-- Persist normalized `findings` and `sbom_components`; expose `/findings` (`GET`, `PATCH`) and `/projects/{id}/sbom`
-- Implement real `/api/v1/admin/scanner-health` reporting actual Trivy availability & version
+## Phase 3: Sandboxed Scanners, SSE Streaming, Findings & SBOM (Completed)
+- Integrated pinned `aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36` inside isolated `--network=none --read-only --cap-drop=ALL --user 65532:65532` containers with separated offline DB cache updates (`ScannerDbUpdateService`)
+- Built `StaticRuleScanner` (Dockerfile multi-stage, Docker Compose, multi-doc Kubernetes with `SafeYamlParser`) and `FindingNormalizerAndDeduplicator` with deterministic SHA-256 fingerprinting and secret redaction (`SecretRedactor`)
+- Implemented `POST /api/v1/scans`, `GET /api/v1/scans`, `GET /api/v1/scans/{id}`, `GET /api/v1/scans/health`, `POST /api/v1/scans/{id}/cancel`, `GET /api/v1/scans/{id}/events` (`SseEmitter` + `Last-Event-ID` replay), `/findings`, `/projects/{id}/sbom`, and live `/admin/scanner-health`
+- Upgraded frontend production dependencies (`react-router-dom` 7.18.7, `zod` 4.6.7, `@hookform/resolvers` 7.0.10) eliminating all `npm audit --omit=dev` advisories, upgraded Eclipse JGit to `7.8.1.202611041320-r` (`CVE-2025-4949` remediated), and wired Phase 3 real scanner UI + Playwright backend-mode E2E suite
 
 ## Phase 4: Context-Aware Risk Intelligence, Security Graph & Remediation
 - Build Security Graph construction (`nodes` & `edges`) linking internet/endpoints, services, containers, dependencies, secrets, identities, databases, and findings

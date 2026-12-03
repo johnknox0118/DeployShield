@@ -24,20 +24,20 @@ public class SbomComponent extends BaseEntity {
     @JoinColumn(name = "scan_id", nullable = false)
     private Scan scan;
 
-    @Column(name = "name", nullable = false, length = 180)
+    @Column(name = "name", nullable = false, length = 255)
     private String name;
 
-    @Column(name = "version", nullable = false, length = 80)
+    @Column(name = "version", nullable = false, length = 120)
     private String version;
 
-    @Column(name = "ecosystem", nullable = false, length = 40)
+    @Column(name = "ecosystem", nullable = false, length = 64)
     private String ecosystem;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "dependency_type", nullable = false, length = 16)
     private DependencyType dependencyType;
 
-    @Column(name = "license", nullable = false, length = 80)
+    @Column(name = "license", nullable = false, length = 255)
     private String license;
 
     @Column(name = "vulnerabilities_count", nullable = false)
@@ -46,9 +46,73 @@ public class SbomComponent extends BaseEntity {
     @Column(name = "fix_status", nullable = false, length = 32)
     private String fixStatus;
 
-    @Column(name = "parent_component", length = 180)
+    @Column(name = "parent_component", length = 255)
     private String parentComponent;
 
     protected SbomComponent() {
+    }
+
+    public SbomComponent(
+            Project project,
+            Scan scan,
+            String name,
+            String version,
+            String ecosystem,
+            DependencyType dependencyType,
+            String license,
+            int vulnerabilitiesCount,
+            String fixStatus,
+            String parentComponent
+    ) {
+        this.project = project;
+        this.scan = scan;
+        this.name = name;
+        this.version = version;
+        this.ecosystem = ecosystem;
+        this.dependencyType = dependencyType;
+        this.license = license;
+        this.vulnerabilitiesCount = vulnerabilitiesCount;
+        this.fixStatus = fixStatus;
+        this.parentComponent = parentComponent;
+    }
+
+    public Project getProject() {
+        return project;
+    }
+
+    public Scan getScan() {
+        return scan;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getVersion() {
+        return version;
+    }
+
+    public String getEcosystem() {
+        return ecosystem;
+    }
+
+    public DependencyType getDependencyType() {
+        return dependencyType;
+    }
+
+    public String getLicense() {
+        return license;
+    }
+
+    public int getVulnerabilitiesCount() {
+        return vulnerabilitiesCount;
+    }
+
+    public String getFixStatus() {
+        return fixStatus;
+    }
+
+    public String getParentComponent() {
+        return parentComponent;
     }
 }

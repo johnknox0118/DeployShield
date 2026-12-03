@@ -82,8 +82,13 @@ export function AdminPage({ section }: { section: "users" | "roles" | "scanner-h
     onSuccess: () => { setAdminErr(undefined); qc.invalidateQueries({ queryKey: ["admin-users"] }); },
     onError: (e) => setAdminErr((e as Error).message),
   });
+  const dbUpdateMut = useMutation({
+    mutationFn: () => (api.admin.updateScannerDb ? api.admin.updateScannerDb() : api.admin.scannerHealth()),
+    onSuccess: () => { setAdminErr(undefined); qc.invalidateQueries({ queryKey: ["admin-scanner-health"] }); qc.invalidateQueries({ queryKey: ["scan-worker-health"] }); },
+    onError: (e) => setAdminErr((e as Error).message),
+  });
   if (!can("admin:view")) return <p role="alert" className="text-danger">Administrator role required (UX guard; backend enforces).</p>;
-  return <><PageHeader title={section.replace("-", " ")} /><DemoBanner>Demo admin area — mock data.</DemoBanner>
+  return <><PageHeader title={section.replace("-", " ")} actions={section === "scanner-health" && !isDemoMode() && <button className="btn btn-primary" disabled={dbUpdateMut.isPending} onClick={() => dbUpdateMut.mutate()}>{dbUpdateMut.isPending ? "Updating DB cache…" : "Update vulnerability DB"}</button>} /><DemoBanner>Demo admin area — mock data.</DemoBanner>
     {adminErr && <p role="alert" className="mb-3 rounded-lg border border-danger/40 bg-danger/10 p-2 text-[13px] text-danger">{adminErr}</p>}
     {section === "users" && <QueryState q={users}>{(u) => <DataTable caption="Users" rows={u} rowKey={(x) => x.id} columns={[
       { key: "n", header: "Name", render: (x) => x.name },
@@ -100,7 +105,15 @@ export function AdminPage({ section }: { section: "users" | "roles" | "scanner-h
       ) },
     ]} />}</QueryState>}
     {section === "roles" && <div className="grid gap-3 md:grid-cols-2">{Object.entries(ROLE_PERMISSIONS).map(([r, p]) => <Card key={r}><h2 className="font-medium">{r}</h2><ul className="mono mt-2 text-muted">{p.map((x) => <li key={x}>{x}</li>)}</ul></Card>)}</div>}
-    {section === "scanner-health" && <QueryState q={health}>{(h) => <DataTable caption="Scanner health" rows={h} rowKey={(x) => x.name} columns={[{ key: "n", header: "Scanner", render: (x) => x.name }, { key: "s", header: "Status", render: (x) => x.status }, { key: "v", header: "Version", render: (x) => x.version ?? "—" }, { key: "u", header: "Last update", render: (x) => x.updatedAt ?? "—" }]} />}</QueryState>}
+    {section === "scanner-health" && <QueryState q={health}>{(h) => <DataTable caption="Scanner health" rows={h} rowKey={(x) => x.name} columns={[
+      { key: "n", header: "Scanner", render: (x) => x.name },
+      { key: "s", header: "Status", render: (x) => x.status },
+      { key: "v", header: "Version", render: (x) => x.version ?? "—" },
+      { key: "w", header: "Worker / Queue", render: (x) => x.workerStatus ? `${x.workerStatus} (Q:${x.queueSize ?? 0} / R:${x.runningCount ?? 0})` : "—" },
+      { key: "db", header: "DB / Rules", render: (x) => x.dbVersion ?? "—" },
+      { key: "u", header: "Last update", render: (x) => x.updatedAt ?? "—" },
+      { key: "err", header: "Notes", render: (x) => x.errorMessage ?? "—" },
+    ]} />}</QueryState>}
     {section === "system" && <Card><fieldset disabled className="space-y-2 opacity-70"><legend className="font-medium">System configuration (read-only)</legend><input className="input" aria-label="Retention days" value="Not available" readOnly /><p className="text-[12px] text-muted">Editable after backend implementation.</p></fieldset></Card>}</>;
 }
 export function AuditPage() {

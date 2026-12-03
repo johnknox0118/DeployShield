@@ -11,6 +11,9 @@ import { modeText } from "@/lib/demo/mode";
 import { Providers, queryClient } from "@/app/providers";
 import { AppShell } from "@/components/layout/AppShell";
 import { AdminPage, AuditPage } from "@/features/settings/MiscPages";
+import { ScanWizardPage } from "@/features/scans/ScanPages";
+import { FindingDetail } from "@/features/findings/FindingsPage";
+import { SeverityBadge } from "@/components/ui";
 import { RegisterPage } from "@/features/auth/AuthPages";
 import { useProject } from "@/app/providers";
 import { useBackendStatus } from "@/hooks/useBackendStatus";
@@ -182,5 +185,76 @@ describe("Phase 2 Spring adapter contract", () => {
     const fAudit = stubFetch(jsonRes([]));
     await SpringDeployShieldApi.admin.audit({ action: "PROJECT_CREATED", result: "Success" });
     expect((fAudit.mock.calls[0] as unknown as [string])[0]).toMatch(/\/admin\/audit\?action=PROJECT_CREATED&result=Success$/);
+  });
+});
+
+describe("Phase 3 scanner, findings, and SBOM contracts", () => {
+  it("supports scans.health, findings.update, and admin.updateScannerDb endpoints", async () => {
+    const fHealth = stubFetch(jsonRes([{ name: "Trivy Filesystem Scanner", status: "Connected", version: "0.77.0" }]));
+    await SpringDeployShieldApi.scans.health!();
+    expect((fHealth.mock.calls[0] as unknown as [string])[0]).toMatch(/\/scans\/health$/);
+
+    const fUpdate = stubFetch(jsonRes({ id: "f1", projectId: "p1", scanId: "s1", title: "T", type: "VULNERABILITY", severity: "HIGH", source: "Trivy", status: "ACCEPTED", firstSeen: "2026-12-03", lastSeen: "2026-12-03" }));
+    await SpringDeployShieldApi.findings.update("f1", { status: "ACCEPTED" });
+    expect(init(fUpdate).method).toBe("PATCH");
+
+    const fDb = stubFetch(jsonRes([{ name: "Trivy Filesystem Scanner", status: "Connected" }]));
+    await SpringDeployShieldApi.admin.updateScannerDb!();
+    expect((fDb.mock.calls[0] as unknown as [string])[0]).toMatch(/\/admin\/scanner-health\/update-db$/);
+    expect(init(fDb).method).toBe("POST");
+  });
+
+  it("supports UNKNOWN severity badge and displays Phase 4 notice in backend FindingDetail", () => {
+    setMode("backend");
+    vi.spyOn(api.auth, "me").mockResolvedValue({ id: "u1", name: "Analyst", email: "a@example.com", role: "Security Analyst", demo: false });
+    vi.spyOn(api.projects, "list").mockResolvedValue([]);
+    render(
+      <Providers>
+        <MemoryRouter>
+          <SeverityBadge severity="UNKNOWN" />
+          <FindingDetail
+            f={{
+              id: "f1",
+              projectId: "p1",
+              scanId: "s1",
+              title: "Detected issue",
+              type: "MISCONFIGURATION",
+              severity: "MEDIUM",
+              source: "Trivy 0.77.0",
+              status: "OPEN",
+              firstSeen: "2026-12-03T00:00:00Z",
+              lastSeen: "2026-12-03T00:00:00Z",
+              evidence: "Sample evidence (redacted)",
+            }}
+          />
+        </MemoryRouter>
+      </Providers>
+    );
+    expect(screen.getByText("Unknown")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remediation Plan (Phase 4)" })).toBeDisabled();
+  });
+
+  it("blocks ScanWizardPage submission when scanner worker is unavailable", async () => {
+    setMode("backend");
+    vi.spyOn(api.auth, "me").mockResolvedValue({ id: "u1", name: "Dev", email: "dev@example.com", role: "Developer", demo: false });
+    vi.spyOn(api.projects, "list").mockResolvedValue([{
+      id: "p1", name: "api", environment: "Production", repoType: "ZIP", technology: "Docker",
+      riskScore: 0, critical: 0, high: 0, medium: 0, low: 0, gate: "PASS", updatedAt: "2026-12-03", status: "Active",
+    }]);
+    vi.spyOn(api.projects, "sources").mockResolvedValue([{
+      id: "src1", projectId: "p1", type: "ZIP", label: "app.zip", status: "READY", createdAt: "2026-12-03T00:00:00Z", fileCount: 3,
+    }]);
+    vi.spyOn(api.scans, "health").mockResolvedValue([{
+      name: "Trivy Filesystem Scanner", status: "Not connected", errorMessage: "DB unavailable",
+    }]);
+
+    render(<Providers><MemoryRouter><ScanWizardPage /></MemoryRouter></Providers>);
+    const srcBtn = await screen.findByRole("button", { name: /ZIP: app\.zip/ });
+    fireEvent.click(srcBtn);
+    for (let i = 0; i < 4; i++) {
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    }
+    expect(await screen.findByText(/DB unavailable/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start security scan" })).toBeDisabled();
   });
 });

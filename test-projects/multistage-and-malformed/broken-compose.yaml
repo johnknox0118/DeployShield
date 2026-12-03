@@ -1,0 +1,6 @@
+services:
+  broken:
+    image: nginx:1.27
+    ports: [unclosed
+    invalid_indent:
+   bad: true

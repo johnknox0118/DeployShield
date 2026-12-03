@@ -49,13 +49,15 @@ erDiagram
     GRAPH_NODES ||--o{ GRAPH_EDGES : connects
 ```
 
-## 4. Tables, Constraints, and Indexes (`V1__initial_schema.sql` + `V2__phase2_project_sources_and_inventory.sql`)
+## 4. Tables, Constraints, and Indexes (`V1` + `V2` + `V3__phase3_scanner_findings_sbom.sql`)
 
-Phase 2 added `V2__phase2_project_sources_and_inventory.sql` without modifying `V1`:
-- `projects`: added `description VARCHAR(500)`.
-- `project_sources`: added `created_by_user_id`, `original_filename`, `repository_url`, `commit_sha`, `file_count`, `extracted_size_bytes`, `storage_key`, `lifecycle_state` (`PENDING|PROCESSING|READY|FAILED|DELETING`), `failure_reason`, and `idx_project_sources_lifecycle`.
-- `source_files`: new table storing static file inventory (`id`, `source_id`, `project_id`, `relative_path`, `file_name`, `file_extension`, `category`, `size_bytes`, `sha256_digest`, `uq_source_files_source_path`, `idx_source_files_source_cat`).
-- `audit_events`: added `target_resource_id`, `correlation_id`, `metadata_json`, and `idx_audit_org_action_result`.
+Phase 2 added `V2__phase2_project_sources_and_inventory.sql` without modifying `V1`.
+Phase 3 added `V3__phase3_scanner_findings_sbom.sql` without modifying `V1` or `V2`:
+- `scans`: added `organization_id`, `lifecycle_state` (`QUEUED|RUNNING|COMPLETED|FAILED|CANCELLED|TIMED_OUT`), `current_stage`, `progress_percent`, `queued_at`, `execution_started_at`, `duration_ms`, `scanner_version`, `db_version`, `db_updated_at`, `source_sha256`, `critical_count`, `high_count`, `medium_count`, `low_count`, `info_count`, `error_code`, `error_message`, `cancel_requested`, `heartbeat_at`, plus indexes (`idx_scans_org_started`, `idx_scans_lifecycle_heartbeat`, `idx_scans_source_lifecycle`).
+- `findings`: extended severity check constraint to include `UNKNOWN`, widened `resource`/`installed_version`/`fixed_version`, added `organization_id`, `source_id`, `scanner_name`, `scanner_version`, `rule_id`, `original_severity`, `fingerprint`, `reference_urls_json`, `confidence_note`, `remediation`, and indexes (`idx_findings_org_sev_status`, `idx_findings_scan_fingerprint`).
+- `scan_events`: monotonic `sequence_num` event store supporting authenticated SSE `Last-Event-ID` replay.
+- `sbom_artifacts` & widened `sbom_components`: CycloneDX metadata (`format`, `spec_version`, `component_count`, `sha256_digest`, `scanner_version`, `storage_key`) and extracted component rows.
+- `scanner_status`: persistent health and cache timestamps per scanner worker.
 
 | Table | Purpose | Key Constraints | Primary Indexes |
 |---|---|---|---|

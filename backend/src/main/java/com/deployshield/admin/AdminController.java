@@ -17,6 +17,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -100,9 +101,18 @@ public class AdminController {
     }
 
     @GetMapping("/scanner-health")
-    @Operation(summary = "Report scanner integration status (Not connected until Phase 3)")
+    @Operation(summary = "Report live scanner worker, DB cache, and queue health")
     public ResponseEntity<List<ScannerHealthDto>> scannerHealth() {
         return ResponseEntity.ok(adminService.getScannerHealth());
+    }
+
+    @PostMapping("/scanner-health/update-db")
+    @Operation(summary = "Trigger controlled vulnerability DB and checks cache update")
+    public ResponseEntity<List<ScannerHealthDto>> updateScannerDb(
+            @AuthenticationPrincipal DeployShieldPrincipal principal,
+            HttpServletRequest request
+    ) {
+        return ResponseEntity.ok(adminService.updateScannerDatabases(principal, request.getRemoteAddr()));
     }
 
     private static AuditResult parseAuditResult(String raw) {

@@ -15,7 +15,14 @@ export interface ProjectsApi {
   /** POST /projects/{id}/repository (JSON { repositoryUrl }) */ connectRepository(projectId: string, repositoryUrl: string): Promise<T.ProjectSourceResponse>;
 }
 export interface HealthApi { /** GET /health */ check(): Promise<T.HealthResponse> }
-export interface ScansApi { list(): Promise<T.ScanSummary[]>; get(id: string): Promise<T.ScanSummary | undefined>; start(req: T.ScanRequest): Promise<{ scanId: string }>; cancel(id: string): Promise<void>; events(id: string, onEvent: (e: T.ScanEvent) => void): { close(): void; label: string } }
+export interface ScansApi {
+  list(): Promise<T.ScanSummary[]>;
+  get(id: string): Promise<T.ScanSummary | undefined>;
+  start(req: T.ScanRequest): Promise<{ scanId: string }>;
+  cancel(id: string): Promise<void>;
+  events(id: string, onEvent: (e: T.ScanEvent) => void): { close(): void; label: string };
+  health(): Promise<T.ScannerHealthItem[]>;
+}
 export interface FindingsApi { list(): Promise<T.Finding[]>; get(id: string): Promise<T.Finding | undefined>; update(id: string, patch: Partial<Pick<T.Finding, "status">>): Promise<T.Finding> }
 export interface SbomApi { get(projectId: string): Promise<T.Sbom> }
 export interface RiskApi { get(projectId: string): Promise<T.RiskFactors[]>; graph(projectId: string): Promise<T.SecurityGraph>; dashboard(): Promise<T.DashboardData>; history(projectId: string): Promise<T.VersionEntry[]> }
@@ -28,7 +35,8 @@ export interface AdminApi {
   updateUserRole(userId: string, role: T.Role): Promise<T.AdminUser>;
   updateUserStatus(userId: string, active: boolean): Promise<T.AdminUser>;
   audit(filters?: { action?: string; result?: string; actor?: string }): Promise<T.AuditEvent[]>;
-  scannerHealth(): Promise<{ name: string; status: "Not connected" | "Connected"; version?: string; updatedAt?: string }[]>;
+  scannerHealth(): Promise<T.ScannerHealthItem[]>;
+  updateScannerDb?(): Promise<T.ScannerHealthItem[]>;
 }
 
 export interface DeployShieldApi {

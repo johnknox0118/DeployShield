@@ -1,4 +1,4 @@
-export type Severity = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "INFO";
+export type Severity = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "INFO" | "UNKNOWN";
 export type FindingType = "VULNERABILITY" | "MISCONFIGURATION" | "SECRET" | "LICENSE" | "POLICY";
 export type FindingStatus = "OPEN" | "ACCEPTED" | "RESOLVED" | "FALSE_POSITIVE";
 export type Environment = "Development" | "Testing" | "Production";
@@ -7,18 +7,30 @@ export type GateResult = "PASS" | "WARN" | "FAIL";
 
 export interface Finding {
   id: string; projectId: string; scanId: string; title: string; description?: string;
-  type: FindingType; severity: Severity; source: string; resource?: string; filePath?: string;
+  type: FindingType; severity: Severity; originalSeverity?: string; source: string;
+  scannerName?: string; scannerVersion?: string; ruleId?: string;
+  resource?: string; filePath?: string;
   lineStart?: number; lineEnd?: number; cve?: string; policyId?: string; packageName?: string;
   installedVersion?: string; fixedVersion?: string; contextScore?: number; status: FindingStatus;
   fixAvailable?: boolean; firstSeen: string; lastSeen: string;
-  environment?: Environment; evidence?: string; factors?: string[]; relatedNodes?: string[];
+  environment?: Environment; evidence?: string; remediation?: string;
+  referenceUrls?: string[]; confidenceNote?: string;
+  factors?: string[]; relatedNodes?: string[];
 }
 export interface Project {
   id: string; name: string; description?: string; environment: Environment; repoType: "ZIP" | "Local" | "Git" | "Container";
   technology: string; latestScan?: string; riskScore: number; critical: number; high: number; medium: number; low: number;
   gate: GateResult; updatedAt: string; status: "Active" | "Archived"; sourceCount?: number;
 }
-export interface ScanSummary { id: string; projectId: string; projectName: string; status: "COMPLETED" | "RUNNING" | "FAILED" | "CANCELLED"; startedAt: string; findings: number; scanners: string[]; environment: Environment }
+export interface ScanSummary {
+  id: string; projectId: string; projectName: string; sourceId?: string; sourceLabel?: string;
+  status: "COMPLETED" | "RUNNING" | "FAILED" | "CANCELLED";
+  lifecycleState?: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED" | "CANCELLED" | "TIMED_OUT";
+  currentStage?: string; progress?: number; startedAt: string; completedAt?: string; durationMs?: number;
+  findings: number; criticalCount?: number; highCount?: number; mediumCount?: number; lowCount?: number; infoCount?: number;
+  scanners: string[]; environment: Environment; policyProfile?: string;
+  scannerVersion?: string; dbVersion?: string; errorCode?: string; errorMessage?: string;
+}
 export type SourceType = "ZIP" | "GIT";
 export type SourceFileCategory = "CONTAINER" | "DEPENDENCY" | "CI_CD" | "IAC" | "ENV_CONFIG" | "SBOM" | "OTHER";
 export interface SourceFileItem {
@@ -44,7 +56,13 @@ export interface ScanEvent {
   stage?: string; progress?: number; message?: string; findingId?: string;
 }
 export interface SbomComponent { name: string; version: string; ecosystem: string; dependencyType: "direct" | "transitive"; license: string; vulnerabilities: number; fixStatus: "Fix available" | "No fix" | "Not affected"; parent?: string }
-export interface Sbom { components: SbomComponent[]; format: "CycloneDX" }
+export interface Sbom { components: SbomComponent[]; format: "CycloneDX"; specVersion?: string; generatedAt?: string; componentCount?: number; sha256Digest?: string; scanId?: string; scannerVersion?: string }
+export interface ScannerHealthItem {
+  name: string; status: "Not connected" | "Connected"; version?: string; updatedAt?: string;
+  available?: boolean; dbAvailable?: boolean; dbVersion?: string; dbUpdatedAt?: string;
+  cacheReady?: boolean; workerStatus?: string; queueSize?: number; runningCount?: number;
+  lastSuccessfulScanAt?: string; errorMessage?: string;
+}
 export interface GraphNode { id: string; label: string; type: "internet" | "endpoint" | "service" | "container" | "dependency" | "secret" | "identity" | "database" | "file" | "finding"; risk: "critical" | "high" | "medium" | "low" | "none"; detail?: string }
 export interface GraphEdge { id: string; source: string; target: string; type: "exposes" | "contains" | "depends_on" | "connects_to" | "uses_secret" | "has_permission" | "affected_by" }
 export interface SecurityGraph { nodes: GraphNode[]; edges: GraphEdge[] }

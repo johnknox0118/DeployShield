@@ -8,6 +8,8 @@ import com.deployshield.common.ConflictException;
 import com.deployshield.common.Environment;
 import com.deployshield.common.ResourceNotFoundException;
 import com.deployshield.deployment.GateResult;
+import com.deployshield.scanner.ScanLifecycleState;
+import com.deployshield.scanner.ScanRepository;
 import com.deployshield.user.User;
 import com.deployshield.user.UserRepository;
 import java.time.ZoneOffset;
@@ -31,6 +33,7 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final ProjectSourceRepository projectSourceRepository;
     private final SourceFileRepository sourceFileRepository;
+    private final ScanRepository scanRepository;
     private final UserRepository userRepository;
     private final SourceStorageService storageService;
     private final AuditService auditService;
@@ -40,6 +43,7 @@ public class ProjectService {
             ProjectRepository projectRepository,
             ProjectSourceRepository projectSourceRepository,
             SourceFileRepository sourceFileRepository,
+            ScanRepository scanRepository,
             UserRepository userRepository,
             SourceStorageService storageService,
             AuditService auditService,
@@ -48,6 +52,7 @@ public class ProjectService {
         this.projectRepository = projectRepository;
         this.projectSourceRepository = projectSourceRepository;
         this.sourceFileRepository = sourceFileRepository;
+        this.scanRepository = scanRepository;
         this.userRepository = userRepository;
         this.storageService = storageService;
         this.auditService = auditService;
@@ -210,6 +215,14 @@ public class ProjectService {
                         "Cannot delete project while a source import is in progress."
                 );
             }
+            if (scanRepository.existsByProjectIdAndLifecycleStateIn(
+                    projectId,
+                    List.of(ScanLifecycleState.QUEUED, ScanLifecycleState.RUNNING))) {
+                throw new ConflictException(
+                        "SCAN_IN_PROGRESS",
+                        "Cannot delete project while a security scan is queued or running."
+                );
+            }
             String name = project.getName();
             projectRepository.delete(project);
             projectRepository.flush();
@@ -279,6 +292,14 @@ public class ProjectService {
             }
             if (source.getLifecycleState() == SourceLifecycleState.DELETING) {
                 throw new ConflictException("SOURCE_DELETING", "Source deletion is already in progress.");
+            }
+            if (scanRepository.existsBySourceIdAndLifecycleStateIn(
+                    sourceId,
+                    List.of(ScanLifecycleState.QUEUED, ScanLifecycleState.RUNNING))) {
+                throw new ConflictException(
+                        "SCAN_IN_PROGRESS",
+                        "Cannot delete source while an active security scan is queued or running."
+                );
             }
             source.setLifecycleState(SourceLifecycleState.DELETING);
             projectSourceRepository.saveAndFlush(source);

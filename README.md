@@ -21,10 +21,10 @@ npx playwright install && npm run e2e
 ## Routes
 Public: `/ /features /docs /about /login /register /forgot-password`. App: `/app/*` (dashboard, projects, scans, findings, graph, risk, sbom, dependencies, remediation, policies, policy-gates, cicd, reports, notifications, history, audit, settings). Admin: `/admin/*` (Administrator only; demo login is Security Analyst — switch role in `DemoButton` to see admin).
 
-## Phase 2 Backend & Local Infrastructure
+## Phase 2 & Phase 3 Backend & Local Infrastructure
 - PostgreSQL 16 via Docker Compose: `cp .env.example .env` (set `POSTGRES_PASSWORD`), then `docker compose up -d --wait`.
-- Spring Boot backend (`backend/`): Java 21 + Maven Wrapper (`.\mvnw.cmd test`, `.\mvnw.cmd spring-boot:run`) implementing auth/CSRF/CORS, Flyway `V1`+`V2`, project CRUD, safe ZIP upload, SSRF-hardened public HTTPS Git import, static source file inventory, and admin governance (`/api/v1/admin/*`).
-- See [docs/PHASE_2_VALIDATION.md](docs/PHASE_2_VALIDATION.md), [docs/SOURCE_INGESTION_ARCHITECTURE.md](docs/SOURCE_INGESTION_ARCHITECTURE.md), and [docs/SECURE_STORAGE_DESIGN.md](docs/SECURE_STORAGE_DESIGN.md).
+- Spring Boot backend (`backend/`): Java 21 + Maven Wrapper (`.\mvnw.cmd test`, `.\mvnw.cmd spring-boot:run`) implementing auth/CSRF/CORS, Flyway `V1`+`V2`+`V3`, project CRUD, safe ZIP upload, SSRF-hardened public HTTPS Git import, static source file inventory, isolated Trivy `0.77.0` container filesystem scanner, built-in static rules (Dockerfile/Compose/K8s), secret redaction, CycloneDX SBOM generation, authenticated SSE progress streams (`/api/v1/scans/{id}/events`), findings triage (`/api/v1/findings/*`), and admin/scanner health governance (`/api/v1/admin/*`).
+- See [docs/PHASE_3_VALIDATION.md](docs/PHASE_3_VALIDATION.md), [docs/SCANNER_ARCHITECTURE.md](docs/SCANNER_ARCHITECTURE.md), [docs/SCANNER_SECURITY_MODEL.md](docs/SCANNER_SECURITY_MODEL.md), [docs/CUSTOM_RULE_CATALOG.md](docs/CUSTOM_RULE_CATALOG.md), and [docs/FINDING_NORMALIZATION.md](docs/FINDING_NORMALIZATION.md).
 
 
 ## Premium UI upgrade (Cyber Glass)
