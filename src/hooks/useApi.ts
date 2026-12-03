@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/services/adapters";
-import { useProject } from "@/app/providers";
+import { useAuth, useProject } from "@/app/providers";
 
-export const useProjects = () => useQuery({ queryKey: ["projects"], queryFn: () => api.projects.list() });
+export const useProjects = () => {
+  const { user, mode } = useAuth();
+  return useQuery({ queryKey: ["projects", user?.id ?? "anon"], queryFn: () => api.projects.list(), enabled: mode === "demo" || !!user });
+};
 export const useFindings = () => useQuery({ queryKey: ["findings"], queryFn: () => api.findings.list() });
 export const useDashboard = () => useQuery({ queryKey: ["dashboard"], queryFn: () => api.risk.dashboard() });
 export const useScans = () => useQuery({ queryKey: ["scans"], queryFn: () => api.scans.list() });

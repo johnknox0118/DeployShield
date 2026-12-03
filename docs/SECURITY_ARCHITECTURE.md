@@ -46,12 +46,12 @@
 
 - `AuditService` records security events (`AUTH_LOGIN`, `AUTH_REGISTER`, `AUTH_LOGOUT`, and `ACCESS_DENIED` / failed logins) in `audit_events` using `Propagation.REQUIRES_NEW` so denied attempts persist even when a transaction rolls back.
 
-## 8. Untrusted Source & Scanner Isolation Rules (Phase 2/3 Guardrails)
+## 8. Untrusted Source & Scanner Isolation Rules (Phase 2 Implemented + Phase 3 Guardrails)
 
-- Uploaded ZIP archives must never be executed or extracted with unsafe paths (zip-slip/zip-bomb bounds required in Phase 2).
-- Uploaded `Dockerfile`s must never be automatically built (`docker build`).
-- The web application must never mount or expose `/var/run/docker.sock`.
-- Repository URLs must pass strict `https://` allow-list and SSRF/private-IP blocking before any `git clone` in an isolated worker.
+- **ZIP Uploads (`ZipSourceIngestionService`)**: Streaming extraction with Apache Commons Compress `ZipFile` verifying actual read bytes (max 50 MB compressed, 250 MB extracted, 25 MB/file, 5,000 files, max depth 20, compression ratio guard, 60s timeout), rejecting ZIP Slip (`..`), absolute/drive/UNC paths, Unix symlinks, encrypted entries, case-colliding duplicate paths, Windows reserved filenames, and nested archives.
+- **Public HTTPS Git Imports (`GitSourceIngestionService`)**: Shallow JGit `depth=1` clone with `GitUrlAndSsrfValidator` + `SsrfGuardedHttpConnectionFactory` enforcing exact host allowlist (`github.com`, `gitlab.com`), `https://` port 443 only, no embedded credentials, no proxies, disabled automatic redirects with validated 3xx Location targets, and connection-time DNS resolution + IP pinning blocking loopback, RFC1918, link-local/IMDS (`169.254.169.254`), CGNAT, ULA, and IPv4-mapped IPv6 addresses.
+- **Non-execution & Storage Isolation (`SourceStorageService`)**: Extracted files reside under UUID-keyed `storage/sources/{orgId}/{projectId}/{sourceId}/` outside web roots; no uploaded `Dockerfile` is built, no code is executed, and `/var/run/docker.sock` is never mounted.
+- **Explicit Admin Bootstrap (`AdminBootstrapRunner`)**: Opt-in via `DEPLOYSHIELD_BOOTSTRAP_ADMIN_EMAIL` and `DEPLOYSHIELD_BOOTSTRAP_ADMIN_PASSWORD` (>= 12 chars); no default admin password exists. Self-demotion, self-disable, cross-org administration, and demoting/disabling the last active administrator are blocked server-side.
 
 ## 9. Frontend Dependency Security Review (`npm audit --omit=dev`)
 

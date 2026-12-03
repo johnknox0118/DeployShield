@@ -61,3 +61,31 @@ deployshield:
     cookie:
       secure: ${DS_COOKIE_SECURE:false}
       same-site: ${DS_COOKIE_SAMESITE:Lax}
+  storage:
+    root: ${DEPLOYSHIELD_STORAGE_ROOT:./storage}
+    max-total-bytes: ${DEPLOYSHIELD_STORAGE_MAX_BYTES:2147483648}
+    max-concurrent-imports: ${DEPLOYSHIELD_MAX_CONCURRENT_IMPORTS:4}
+    temp-retention-minutes: ${DEPLOYSHIELD_TEMP_RETENTION_MINUTES:30}
+  ingestion:
+    zip:
+      max-compressed-bytes: ${DEPLOYSHIELD_ZIP_MAX_BYTES:52428800}
+      max-extracted-bytes: ${DEPLOYSHIELD_ZIP_MAX_EXTRACTED_BYTES:262144000}
+      max-file-count: ${DEPLOYSHIELD_ZIP_MAX_FILES:5000}
+      max-depth: ${DEPLOYSHIELD_ZIP_MAX_DEPTH:20}
+      max-single-file-bytes: ${DEPLOYSHIELD_ZIP_MAX_SINGLE_FILE_BYTES:26214400}
+      max-compression-ratio: ${DEPLOYSHIELD_ZIP_MAX_RATIO:100}
+      timeout-seconds: ${DEPLOYSHIELD_ZIP_TIMEOUT_SECONDS:60}
+    git:
+      enabled: ${DEPLOYSHIELD_GIT_IMPORT_ENABLED:true}
+      allowed-hosts: ${DEPLOYSHIELD_GIT_ALLOWED_HOSTS:github.com,gitlab.com}
+      max-extracted-bytes: ${DEPLOYSHIELD_GIT_MAX_EXTRACTED_BYTES:262144000}
+      max-file-count: ${DEPLOYSHIELD_GIT_MAX_FILES:5000}
+      max-depth: ${DEPLOYSHIELD_GIT_MAX_DIR_DEPTH:20}
+      max-single-file-bytes: ${DEPLOYSHIELD_GIT_MAX_SINGLE_FILE_BYTES:26214400}
+      timeout-seconds: ${DEPLOYSHIELD_GIT_TIMEOUT_SECONDS:60}
+      max-redirects: ${DEPLOYSHIELD_GIT_MAX_REDIRECTS:2}
+  admin:
+    bootstrap:
+      email: ${DEPLOYSHIELD_BOOTSTRAP_ADMIN_EMAIL:}
+      password: ${DEPLOYSHIELD_BOOTSTRAP_ADMIN_PASSWORD:}
+      name: ${DEPLOYSHIELD_BOOTSTRAP_ADMIN_NAME:System Administrator}

@@ -158,3 +158,29 @@ describe("Phase 1 frontend integration fixes", () => {
     expect(listSpy).not.toHaveBeenCalled();
   });
 });
+
+describe("Phase 2 Spring adapter contract", () => {
+  it("supports project update, delete, sources, file inventory, and admin user governance", async () => {
+    const f = stubFetch(jsonRes({ id: "p1", name: "svc", environment: "Production", repoType: "ZIP", technology: "Java", riskScore: 0, critical: 0, high: 0, medium: 0, low: 0, gate: "PASS", updatedAt: "2026-12-02", status: "Archived" }));
+    await SpringDeployShieldApi.projects.update("p1", { status: "Archived" });
+    expect((f.mock.calls[0] as unknown as [string, RequestInit])[0]).toMatch(/\/projects\/p1$/);
+    expect(init(f).method).toBe("PATCH");
+
+    const fDel = stubFetch(new Response(null, { status: 204 }));
+    await SpringDeployShieldApi.projects.remove("p1");
+    expect(init(fDel).method).toBe("DELETE");
+
+    const fFiles = stubFetch(jsonRes([]));
+    await SpringDeployShieldApi.projects.sourceFiles("p1", "s1", "CONTAINER");
+    expect((fFiles.mock.calls[0] as unknown as [string])[0]).toMatch(/\/projects\/p1\/sources\/s1\/files\?category=CONTAINER$/);
+
+    const fRole = stubFetch(jsonRes({ id: "u1", name: "A", email: "a@b.c", role: "Reviewer", active: true }));
+    await SpringDeployShieldApi.admin.updateUserRole("u1", "Reviewer");
+    expect((fRole.mock.calls[0] as unknown as [string])[0]).toMatch(/\/admin\/users\/u1\/role$/);
+    expect(init(fRole).method).toBe("PATCH");
+
+    const fAudit = stubFetch(jsonRes([]));
+    await SpringDeployShieldApi.admin.audit({ action: "PROJECT_CREATED", result: "Success" });
+    expect((fAudit.mock.calls[0] as unknown as [string])[0]).toMatch(/\/admin\/audit\?action=PROJECT_CREATED&result=Success$/);
+  });
+});

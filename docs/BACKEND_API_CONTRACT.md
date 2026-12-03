@@ -23,13 +23,19 @@ Preferred: `HttpOnly; Secure; SameSite=Lax|Strict` session/cookie. No token is e
 ## Projects and sources
 | Method | Path | Body | Response |
 |---|---|---|---|
-| GET | `/projects` | – | `Project[]` |
-| POST | `/projects` | `{name, environment, repoType:"ZIP"\|"Git"\|"Local"\|"Container", technology}` | `Project` |
+| GET | `/projects` | – (`?search&environment&gate&status&page&size`) | `Project[]` (+ `X-Total-Count`) |
+| POST | `/projects` | `{name, description?, environment, repoType:"ZIP"\|"Local"\|"Git"\|"Container", technology}` | `Project` |
 | GET | `/projects/{id}` | – | `Project` |
+| PATCH | `/projects/{id}` | `{name?, description?, environment?, technology?, status?}` | `Project` |
+| DELETE | `/projects/{id}` | – | 204 |
+| GET | `/projects/{id}/sources` | – | `ProjectSource[]` |
+| GET | `/projects/{id}/sources/{sourceId}` | – | `ProjectSource` |
+| GET | `/projects/{id}/sources/{sourceId}/files` | – (`?category`) | `SourceFileItem[]` |
+| DELETE | `/projects/{id}/sources/{sourceId}` | – | 204 |
 | POST | `/projects/{id}/uploads` | `multipart/form-data`, part **`file`** (.zip) | `ProjectSourceResponse` |
 | POST | `/projects/{id}/repository` | `{ "repositoryUrl": "https://…" }` | `ProjectSourceResponse` |
 
-`ProjectSourceResponse = { source: { id, projectId, type:"ZIP"|"GIT", label, sizeBytes?, status:"RECEIVED"|"READY"|"REJECTED", createdAt }, message? }`. The backend must validate size/type/content (zip-slip, zip bombs), enforce the HTTPS allow-list for repositories, and never execute uploaded content. Local folder and container image are **not offered** by the UI yet.
+`ProjectSourceResponse = { source: { id, projectId, type:"ZIP"|"GIT", label, sizeBytes?, status:"RECEIVED"|"READY"|"REJECTED", createdAt, originalFilename?, repositoryUrl?, commitSha?, fileCount?, extractedSizeBytes?, lifecycleState?, failureReason?, sha256Digest? }, message? }`. The backend validates size/type/content (zip-slip, zip bombs, symlinks, reserved/colliding paths), enforces the HTTPS allow-list and connection-time SSRF protections for repositories, and never executes uploaded content. Local folder and container image are **not offered** by the UI yet.
 
 ## Scans
 - `POST /scans` `{ projectId, sourceId, scanners: string[], environment, policyProfile }` → `{ scanId }` (UI only sends sources it received from the endpoints above).
@@ -56,7 +62,7 @@ The what-if simulation is **computed client-side** from `RemediationAction.score
 - `POST /policy-gates/evaluate` `{ projectId, environment }` → `GateEvaluation { result: "PASS"|"WARN"|"FAIL", environment, projectId, latestScan, rules: [{policyId,name,passed,blocking,evidence}], explanation }`.
 - `GET /reports` → `ReportItem[]`; `POST /reports` `{ name, format:"PDF"|"JSON"|"CSV", projectId }` → `ReportItem`. Export/download is disabled in the UI until implemented.
 - `GET /notifications` → `NotificationItem[]`; `PATCH /notifications/{id}/read` → 204.
-- Admin (**require ADMIN server-side**): `GET /admin/users` → `AdminUser[]`; `GET /admin/audit` → `AuditEvent[]`; `GET /admin/scanner-health` → `[{ name, status:"Connected"|"Not connected", version?, updatedAt? }]` (version/updatedAt shown only if present).
+- Admin (**require ADMIN server-side**): `GET /admin/users` → `AdminUser[]`; `GET /admin/users/{id}` → `AdminUser`; `PATCH /admin/users/{id}/role` `{ role }` → `AdminUser`; `PATCH /admin/users/{id}/status` `{ active }` → `AdminUser`; `GET /admin/audit` (`?action&result&actor&page&size`) → `AuditEvent[]`; `GET /admin/scanner-health` → `[{ name, status:"Connected"|"Not connected", version?, updatedAt? }]` (version/updatedAt shown only if present).
 
 ## Error format
 Any non-2xx: `{ "code": "ERROR_CODE", "message": "Human-readable", "fieldErrors": { "field": "message" } }`. The client keeps only string `message` (≤ 300 chars), `code` and string-valued `fieldErrors`; everything else (including stack traces) is dropped. Non-JSON error bodies fall back to `"<status> <statusText>"`. Backend text is always rendered as escaped text (no `dangerouslySetInnerHTML` anywhere).

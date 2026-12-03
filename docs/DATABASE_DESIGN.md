@@ -49,7 +49,13 @@ erDiagram
     GRAPH_NODES ||--o{ GRAPH_EDGES : connects
 ```
 
-## 4. Tables, Constraints, and Indexes (`V1__initial_schema.sql`)
+## 4. Tables, Constraints, and Indexes (`V1__initial_schema.sql` + `V2__phase2_project_sources_and_inventory.sql`)
+
+Phase 2 added `V2__phase2_project_sources_and_inventory.sql` without modifying `V1`:
+- `projects`: added `description VARCHAR(500)`.
+- `project_sources`: added `created_by_user_id`, `original_filename`, `repository_url`, `commit_sha`, `file_count`, `extracted_size_bytes`, `storage_key`, `lifecycle_state` (`PENDING|PROCESSING|READY|FAILED|DELETING`), `failure_reason`, and `idx_project_sources_lifecycle`.
+- `source_files`: new table storing static file inventory (`id`, `source_id`, `project_id`, `relative_path`, `file_name`, `file_extension`, `category`, `size_bytes`, `sha256_digest`, `uq_source_files_source_path`, `idx_source_files_source_cat`).
+- `audit_events`: added `target_resource_id`, `correlation_id`, `metadata_json`, and `idx_audit_org_action_result`.
 
 | Table | Purpose | Key Constraints | Primary Indexes |
 |---|---|---|---|

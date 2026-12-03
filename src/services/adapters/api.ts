@@ -1,9 +1,19 @@
 import type * as T from "@/types";
 
 export interface AuthApi { login(email: string, password: string): Promise<T.AuthUser>; register(name: string, email: string, password: string): Promise<T.AuthUser>; me(): Promise<T.AuthUser | null>; demoLogin(role: T.Role): Promise<T.AuthUser>; logout(): Promise<void> }
-export interface ProjectsApi { list(): Promise<T.Project[]>; get(id: string): Promise<T.Project | undefined>; create(p: { name: string; environment: T.Environment; repoType: T.Project["repoType"]; technology: string }): Promise<T.Project>;
+export interface ProjectsApi {
+  list(): Promise<T.Project[]>;
+  get(id: string): Promise<T.Project | undefined>;
+  create(p: { name: string; description?: string; environment: T.Environment; repoType: T.Project["repoType"]; technology: string }): Promise<T.Project>;
+  update(id: string, patch: { name?: string; description?: string; environment?: T.Environment; technology?: string; status?: T.Project["status"] }): Promise<T.Project>;
+  remove(id: string): Promise<void>;
+  sources(projectId: string): Promise<T.ProjectSource[]>;
+  source(projectId: string, sourceId: string): Promise<T.ProjectSource>;
+  sourceFiles(projectId: string, sourceId: string, category?: T.SourceFileCategory): Promise<T.SourceFileItem[]>;
+  deleteSource(projectId: string, sourceId: string): Promise<void>;
   /** POST /projects/{id}/uploads (multipart/form-data, field "file") */ uploadZip(projectId: string, file: File): Promise<T.ProjectSourceResponse>;
-  /** POST /projects/{id}/repository (JSON { repositoryUrl }) */ connectRepository(projectId: string, repositoryUrl: string): Promise<T.ProjectSourceResponse> }
+  /** POST /projects/{id}/repository (JSON { repositoryUrl }) */ connectRepository(projectId: string, repositoryUrl: string): Promise<T.ProjectSourceResponse>;
+}
 export interface HealthApi { /** GET /health */ check(): Promise<T.HealthResponse> }
 export interface ScansApi { list(): Promise<T.ScanSummary[]>; get(id: string): Promise<T.ScanSummary | undefined>; start(req: T.ScanRequest): Promise<{ scanId: string }>; cancel(id: string): Promise<void>; events(id: string, onEvent: (e: T.ScanEvent) => void): { close(): void; label: string } }
 export interface FindingsApi { list(): Promise<T.Finding[]>; get(id: string): Promise<T.Finding | undefined>; update(id: string, patch: Partial<Pick<T.Finding, "status">>): Promise<T.Finding> }
@@ -13,7 +23,13 @@ export interface RemediationApi { list(projectId: string): Promise<T.Remediation
 export interface PoliciesApi { list(): Promise<T.Policy[]>; save(p: T.Policy): Promise<T.Policy>; evaluate(projectId: string, env: T.Environment): Promise<T.GateEvaluation> }
 export interface ReportsApi { list(): Promise<T.ReportItem[]>; create(r: Omit<T.ReportItem, "id" | "createdAt">): Promise<T.ReportItem> }
 export interface NotificationsApi { list(): Promise<T.NotificationItem[]>; markRead(id: string): Promise<void> }
-export interface AdminApi { users(): Promise<T.AdminUser[]>; audit(): Promise<T.AuditEvent[]>; scannerHealth(): Promise<{ name: string; status: "Not connected" | "Connected"; version?: string; updatedAt?: string }[]> }
+export interface AdminApi {
+  users(): Promise<T.AdminUser[]>;
+  updateUserRole(userId: string, role: T.Role): Promise<T.AdminUser>;
+  updateUserStatus(userId: string, active: boolean): Promise<T.AdminUser>;
+  audit(filters?: { action?: string; result?: string; actor?: string }): Promise<T.AuditEvent[]>;
+  scannerHealth(): Promise<{ name: string; status: "Not connected" | "Connected"; version?: string; updatedAt?: string }[]>;
+}
 
 export interface DeployShieldApi {
   mode: "demo" | "backend";

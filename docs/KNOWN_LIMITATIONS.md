@@ -1,9 +1,10 @@
 # Known limitations and deferred features
 
-## Deferred by design (backend-dependent; shown disabled or clearly labelled)
-- Local folder and container image sources ("Coming after backend support"); no scan can start without a ZIP/Git source.
-- CycloneDX export, report export/generation (buttons disabled), CI/CD token generation and live integrations, editable system configuration.
-- Scanner versions/last-update (only shown if the backend returns them); all scanners show "Not connected" in demo.
+## Deferred by design (Phase 3–5 backend engines; shown disabled or clearly labelled)
+- Local folder and container image sources ("Coming after backend support"); no real scan executes in backend mode yet (`Scan available in Phase 3`).
+- Vulnerability/misconfiguration/secret scanning (Trivy), live SSE `/scans/{id}/events`, findings persistence, CycloneDX SBOM export, contextual risk scoring, security graph generation, policy gate evaluation, report export/generation, and CI/CD token generation.
+- Scanner versions/last-update (all scanners report "Not connected" until Phase 3).
+- Private Git credentials and SSH Git URLs (only public `https://` allowlisted providers are supported in Phase 2).
 - Policy create/delete, remediation task persistence, risk acceptance workflows, comments/collaboration, compliance frameworks, custom dashboard layout, graph query builder (stretch features).
 - What-if remediation is a client-side illustration; the contextual score is illustrative until the backend computes it.
 

@@ -15,10 +15,19 @@ export const SpringDeployShieldApi: DeployShieldApi = {
     logout: () => http("/auth/logout", { method: "POST" }),
   },
   projects: {
-    list: () => http("/projects"), get: (id) => http(`/projects/${id}`),
+    list: () => http("/projects"), get: (id) => http(`/projects/${encodeURIComponent(id)}`),
     create: (p) => http("/projects", { method: "POST", body: JSON.stringify(p) }),
-    uploadZip: (projectId, file) => { const fd = new FormData(); fd.append("file", file, file.name); return http(`/projects/${projectId}/uploads`, { method: "POST", body: fd }); },
-    connectRepository: (projectId, repositoryUrl) => http(`/projects/${projectId}/repository`, { method: "POST", body: JSON.stringify({ repositoryUrl }) }),
+    update: (id, patch) => http(`/projects/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) }),
+    remove: (id) => http(`/projects/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    sources: (projectId) => http(`/projects/${encodeURIComponent(projectId)}/sources`),
+    source: (projectId, sourceId) => http(`/projects/${encodeURIComponent(projectId)}/sources/${encodeURIComponent(sourceId)}`),
+    sourceFiles: (projectId, sourceId, category) => {
+      const q = category ? `?category=${encodeURIComponent(category)}` : "";
+      return http(`/projects/${encodeURIComponent(projectId)}/sources/${encodeURIComponent(sourceId)}/files${q}`);
+    },
+    deleteSource: (projectId, sourceId) => http(`/projects/${encodeURIComponent(projectId)}/sources/${encodeURIComponent(sourceId)}`, { method: "DELETE" }),
+    uploadZip: (projectId, file) => { const fd = new FormData(); fd.append("file", file, file.name); return http(`/projects/${encodeURIComponent(projectId)}/uploads`, { method: "POST", body: fd }); },
+    connectRepository: (projectId, repositoryUrl) => http(`/projects/${encodeURIComponent(projectId)}/repository`, { method: "POST", body: JSON.stringify({ repositoryUrl }) }),
   },
   scans: {
     list: () => http("/scans"), get: (id) => http(`/scans/${id}`),
@@ -42,5 +51,18 @@ export const SpringDeployShieldApi: DeployShieldApi = {
   },
   reports: { list: () => http("/reports"), create: (r) => http("/reports", { method: "POST", body: JSON.stringify(r) }) },
   notifications: { list: () => http("/notifications"), markRead: (id) => http(`/notifications/${id}/read`, { method: "PATCH" }) },
-  admin: { users: () => http("/admin/users"), audit: () => http("/admin/audit"), scannerHealth: () => http("/admin/scanner-health") },
+  admin: {
+    users: () => http("/admin/users"),
+    updateUserRole: (userId, role) => http(`/admin/users/${encodeURIComponent(userId)}/role`, { method: "PATCH", body: JSON.stringify({ role }) }),
+    updateUserStatus: (userId, active) => http(`/admin/users/${encodeURIComponent(userId)}/status`, { method: "PATCH", body: JSON.stringify({ active }) }),
+    audit: (filters) => {
+      const p = new URLSearchParams();
+      if (filters?.action) p.set("action", filters.action);
+      if (filters?.result) p.set("result", filters.result);
+      if (filters?.actor) p.set("actor", filters.actor);
+      const q = p.toString();
+      return http(`/admin/audit${q ? `?${q}` : ""}`);
+    },
+    scannerHealth: () => http("/admin/scanner-health"),
+  },
 };

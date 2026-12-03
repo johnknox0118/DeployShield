@@ -7,6 +7,8 @@ const state = {
   projects: [...d.projects], findings: [...d.findings], policies: [...d.policies], notifications: [...d.notifications],
   reports: [{ id: "REP-1", name: "Weekly summary (mock)", format: "PDF", createdAt: "2026-11-27", projectId: "p1" }] as T.ReportItem[],
   scans: [...d.scans], user: null as T.AuthUser | null,
+  sources: [] as T.ProjectSource[],
+  users: [...d.users],
 };
 // Demo session survives a page refresh. Stores ONLY the fictional demo user (no token/secret), in sessionStorage, mock adapter only.
 const KEY = "ds-demo-user";
@@ -29,12 +31,42 @@ export const MockDeployShieldApi: DeployShieldApi = {
   projects: {
     list: () => delay(state.projects), get: (id) => delay(state.projects.find((p) => p.id === id)),
     create: async (p) => {
-      const np: T.Project = { id: `p${++seq}`, ...p, riskScore: 0, critical: 0, high: 0, medium: 0, low: 0, gate: "PASS", updatedAt: new Date().toISOString().slice(0, 10), status: "Active" };
+      const np: T.Project = { id: `p${++seq}`, ...p, riskScore: 0, critical: 0, high: 0, medium: 0, low: 0, gate: "PASS", updatedAt: new Date().toISOString().slice(0, 10), status: "Active", sourceCount: 0 };
       state.projects.unshift(np); return delay(np);
     },
+    update: async (id, patch) => {
+      const p = state.projects.find((x) => x.id === id);
+      if (!p) throw new Error("Project not found (mock)");
+      Object.assign(p, patch, { updatedAt: new Date().toISOString().slice(0, 10) });
+      return delay(p, 150);
+    },
+    remove: async (id) => {
+      state.projects = state.projects.filter((x) => x.id !== id);
+      state.sources = state.sources.filter((s) => s.projectId !== id);
+      return delay(undefined, 150);
+    },
+    sources: (projectId) => delay(state.sources.filter((s) => s.projectId === projectId), 150),
+    source: async (projectId, sourceId) => {
+      const s = state.sources.find((x) => x.projectId === projectId && x.id === sourceId);
+      if (!s) throw new Error("Source not found (mock)");
+      return delay(s, 100);
+    },
+    sourceFiles: async () => delay([], 100),
+    deleteSource: async (projectId, sourceId) => {
+      state.sources = state.sources.filter((s) => !(s.projectId === projectId && s.id === sourceId));
+      return delay(undefined, 100);
+    },
     // Mock sources: nothing is uploaded or read. Metadata only, clearly flagged `mock: true`.
-    uploadZip: async (projectId, file) => delay({ source: { id: `src-${++seq}`, projectId, type: "ZIP", label: file.name, sizeBytes: file.size, status: "READY", createdAt: new Date().toISOString(), mock: true }, message: "Mock source: file contents were not read or uploaded." }, 200),
-    connectRepository: async (projectId, repositoryUrl) => delay({ source: { id: `src-${++seq}`, projectId, type: "GIT", label: repositoryUrl, status: "READY", createdAt: new Date().toISOString(), mock: true }, message: "Mock source: repository was not contacted." }, 200),
+    uploadZip: async (projectId, file) => {
+      const src: T.ProjectSource = { id: `src-${++seq}`, projectId, type: "ZIP", label: file.name, sizeBytes: file.size, status: "READY", createdAt: new Date().toISOString(), mock: true };
+      state.sources.unshift(src);
+      return delay({ source: src, message: "Mock source: file contents were not read or uploaded." }, 200);
+    },
+    connectRepository: async (projectId, repositoryUrl) => {
+      const src: T.ProjectSource = { id: `src-${++seq}`, projectId, type: "GIT", label: repositoryUrl, status: "READY", createdAt: new Date().toISOString(), mock: true };
+      state.sources.unshift(src);
+      return delay({ source: src, message: "Mock source: repository was not contacted." }, 200);
+    },
   },
   scans: {
     list: () => delay(state.scans), get: (id) => delay(state.scans.find((s) => s.id === id)),
@@ -97,5 +129,28 @@ export const MockDeployShieldApi: DeployShieldApi = {
     create: async (r) => { const n: T.ReportItem = { ...r, id: `REP-${++seq}`, createdAt: new Date().toISOString().slice(0, 10) }; state.reports.unshift(n); return delay(n); },
   },
   notifications: { list: () => delay(state.notifications), markRead: async (id) => { const n = state.notifications.find((x) => x.id === id); if (n) n.read = true; } },
-  admin: { users: () => delay(d.users), audit: () => delay(d.audit), scannerHealth: () => delay(["Vulnerability worker", "Misconfiguration worker", "Secret worker", "SBOM generator"].map((name) => ({ name, status: "Not connected" as const }))) },
+  admin: {
+    users: () => delay(state.users),
+    updateUserRole: async (userId, role) => {
+      const u = state.users.find((x) => x.id === userId);
+      if (!u) throw new Error("User not found (mock)");
+      u.role = role;
+      return delay(u, 100);
+    },
+    updateUserStatus: async (userId, active) => {
+      const u = state.users.find((x) => x.id === userId);
+      if (!u) throw new Error("User not found (mock)");
+      u.active = active;
+      return delay(u, 100);
+    },
+    audit: (filters) => {
+      const rows = d.audit.filter((a) =>
+        (!filters?.action || a.action.toLowerCase().includes(filters.action.toLowerCase())) &&
+        (!filters?.actor || a.actor.toLowerCase().includes(filters.actor.toLowerCase())) &&
+        (!filters?.result || a.result.toLowerCase() === filters.result.toLowerCase())
+      );
+      return delay(rows);
+    },
+    scannerHealth: () => delay(["Vulnerability worker", "Misconfiguration worker", "Secret worker", "SBOM generator"].map((name) => ({ name, status: "Not connected" as const }))),
+  },
 };

@@ -21,8 +21,10 @@ npx playwright install && npm run e2e
 ## Routes
 Public: `/ /features /docs /about /login /register /forgot-password`. App: `/app/*` (dashboard, projects, scans, findings, graph, risk, sbom, dependencies, remediation, policies, policy-gates, cicd, reports, notifications, history, audit, settings). Admin: `/admin/*` (Administrator only; demo login is Security Analyst — switch role in `DemoButton` to see admin).
 
-## Next steps
-Depth work on stretch features (custom dashboard, graph query builder, compliance frameworks), card layouts for mobile tables, and wiring `SpringDeployShieldApi` once the Java backend exists.
+## Phase 2 Backend & Local Infrastructure
+- PostgreSQL 16 via Docker Compose: `cp .env.example .env` (set `POSTGRES_PASSWORD`), then `docker compose up -d --wait`.
+- Spring Boot backend (`backend/`): Java 21 + Maven Wrapper (`.\mvnw.cmd test`, `.\mvnw.cmd spring-boot:run`) implementing auth/CSRF/CORS, Flyway `V1`+`V2`, project CRUD, safe ZIP upload, SSRF-hardened public HTTPS Git import, static source file inventory, and admin governance (`/api/v1/admin/*`).
+- See [docs/PHASE_2_VALIDATION.md](docs/PHASE_2_VALIDATION.md), [docs/SOURCE_INGESTION_ARCHITECTURE.md](docs/SOURCE_INGESTION_ARCHITECTURE.md), and [docs/SECURE_STORAGE_DESIGN.md](docs/SECURE_STORAGE_DESIGN.md).
 
 
 ## Premium UI upgrade (Cyber Glass)

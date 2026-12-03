@@ -35,11 +35,17 @@ Stack traces and internal fields are stripped by `src/services/http/client.ts` a
 | 3 | `POST` | `/auth/register` | Public | None | `{ name, email, password }` | `201` `AuthUser` (server assigns `Developer`, `demo: false`) + `Set-Cookie: DS_SESSION` | **Implemented** |
 | 4 | `GET` | `/auth/me` | Cookie | Authenticated | — | `200` `AuthUser`; `401` (`UNAUTHENTICATED`) treated by frontend as signed out (`null`) | **Implemented** |
 | 5 | `POST` | `/auth/logout` | Cookie | Authenticated | — | `204 No Content`, clears session cookie | **Implemented** |
-| 6 | `GET` | `/projects` | Cookie | Authenticated (org-scoped) | — | `200` `Project[]` | Planned (Phase 2) |
-| 7 | `POST` | `/projects` | Cookie | `Developer`, `Security Analyst`, `Administrator` (`project:create`) | `{ name, environment, repoType: "ZIP"\|"Local"\|"Git"\|"Container", technology }` | `201` `Project` | Planned (Phase 2) |
-| 8 | `GET` | `/projects/{id}` | Cookie | Authenticated + org ownership | Path `id` | `200` `Project` | Planned (Phase 2) |
-| 9 | `POST` | `/projects/{id}/uploads` | Cookie | `Developer`, `Security Analyst`, `Administrator` + org ownership | `multipart/form-data`, part `file` (`.zip`) | `200`/`201` `ProjectSourceResponse` | Planned (Phase 2) |
-| 10 | `POST` | `/projects/{id}/repository` | Cookie | `Developer`, `Security Analyst`, `Administrator` + org ownership | `{ repositoryUrl }` (`https://` allow-list) | `200`/`201` `ProjectSourceResponse` | Planned (Phase 2) |
+| 6 | `GET` | `/projects` | Cookie | Authenticated (org-scoped) | Query `search`, `environment`, `gate`, `status`, `page`, `size` | `200` `Project[]` + `X-Total-Count` | **Implemented (Phase 2)** |
+| 7 | `POST` | `/projects` | Cookie | `Developer`, `Security Analyst`, `Administrator` (`project:create`) | `{ name, description?, environment, repoType, technology }` | `201` `Project` | **Implemented (Phase 2)** |
+| 8 | `GET` | `/projects/{id}` | Cookie | Authenticated + org ownership | Path `id` | `200` `Project` | **Implemented (Phase 2)** |
+| 8b | `PATCH` | `/projects/{id}` | Cookie | `Developer`+ + org ownership | `{ name?, description?, environment?, technology?, status? }` | `200` `Project` | **Implemented (Phase 2)** |
+| 8c | `DELETE` | `/projects/{id}` | Cookie | `Security Analyst`, `Administrator` + org ownership | Path `id` | `204 No Content` | **Implemented (Phase 2)** |
+| 8d | `GET` | `/projects/{id}/sources` | Cookie | Authenticated + org ownership | Path `id` | `200` `ProjectSource[]` | **Implemented (Phase 2)** |
+| 8e | `GET` | `/projects/{id}/sources/{sourceId}` | Cookie | Authenticated + org ownership | Path `id`, `sourceId` | `200` `ProjectSource` | **Implemented (Phase 2)** |
+| 8f | `GET` | `/projects/{id}/sources/{sourceId}/files` | Cookie | Authenticated + org ownership | Query `category?` | `200` `SourceFileItem[]` | **Implemented (Phase 2)** |
+| 8g | `DELETE` | `/projects/{id}/sources/{sourceId}` | Cookie | `Developer`+ + org ownership | Path `id`, `sourceId` | `204 No Content` | **Implemented (Phase 2)** |
+| 9 | `POST` | `/projects/{id}/uploads` | Cookie | `Developer`, `Security Analyst`, `Administrator` + org ownership | `multipart/form-data`, part `file` (`.zip`) | `201` `ProjectSourceResponse` | **Implemented (Phase 2)** |
+| 10 | `POST` | `/projects/{id}/repository` | Cookie | `Developer`, `Security Analyst`, `Administrator` + org ownership | `{ repositoryUrl }` (`https://` allow-list + SSRF guard) | `201` `ProjectSourceResponse` | **Implemented (Phase 2)** |
 | 11 | `GET` | `/scans` | Cookie | Authenticated (org-scoped) | — | `200` `ScanSummary[]` | Planned (Phase 3) |
 | 12 | `GET` | `/scans/{id}` | Cookie | Authenticated + project ownership | Path `id` | `200` `ScanSummary` | Planned (Phase 3) |
 | 13 | `POST` | `/scans` | Cookie | `Developer`, `Security Analyst`, `Administrator` (`scan:start`) + project ownership | `{ projectId, sourceId, scanners[], environment, policyProfile }` | `201`/`202` `{ scanId }` | Planned (Phase 3) |
@@ -61,9 +67,12 @@ Stack traces and internal fields are stripped by `src/services/http/client.ts` a
 | 29 | `POST` | `/reports` | Cookie | `Security Analyst`, `Administrator` (`report:create`) + project ownership | `{ name, format: "PDF"\|"JSON"\|"CSV", projectId }` | `201` `ReportItem` | Planned (Phase 5) |
 | 30 | `GET` | `/notifications` | Cookie | Authenticated (user/org-scoped) | — | `200` `NotificationItem[]` | Planned (Phase 5) |
 | 31 | `PATCH` | `/notifications/{id}/read` | Cookie | Authenticated (recipient ownership) | Path `id` | `204 No Content` | Planned (Phase 5) |
-| 32 | `GET` | `/admin/users` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | — | `200` `AdminUser[]` | Planned (Phase 2/5) |
-| 33 | `GET` | `/admin/audit` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | — | `200` `AuditEvent[]` | Planned (Phase 2/5) |
-| 34 | `GET` | `/admin/scanner-health` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | — | `200` `[{ name, status, version?, updatedAt? }]` | Planned (Phase 3/5) |
+| 32 | `GET` | `/admin/users` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | Query `search?`, `role?`, `active?` | `200` `AdminUser[]` | **Implemented (Phase 2)** |
+| 32b | `GET` | `/admin/users/{userId}` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | Path `userId` | `200` `AdminUser` | **Implemented (Phase 2)** |
+| 32c | `PATCH` | `/admin/users/{userId}/role` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | `{ role }` | `200` `AdminUser` | **Implemented (Phase 2)** |
+| 32d | `PATCH` | `/admin/users/{userId}/status` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | `{ active }` | `200` `AdminUser` | **Implemented (Phase 2)** |
+| 33 | `GET` | `/admin/audit` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | Query `action?`, `result?`, `actor?`, `page?`, `size?` | `200` `AuditEvent[]` + `X-Total-Count` | **Implemented (Phase 2)** |
+| 34 | `GET` | `/admin/scanner-health` | Cookie | `Administrator` (`ROLE_ADMINISTRATOR`) | — | `200` `[{ name, status: "Not connected" }]` | **Implemented (Phase 2 baseline; live worker status in Phase 3)** |
 
 ## 3. Contract Inconsistencies & Observations (Preserved Without Silent Changes)
 

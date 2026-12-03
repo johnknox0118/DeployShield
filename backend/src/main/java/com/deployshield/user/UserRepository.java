@@ -1,5 +1,6 @@
 package com.deployshield.user;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,4 +13,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmailWithOrganization(@Param("email") String email);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    List<User> findAllByOrganizationIdOrderByCreatedAtAsc(UUID organizationId);
+
+    Optional<User> findByIdAndOrganizationId(UUID id, UUID organizationId);
+
+    long countByOrganizationIdAndRoleAndActiveTrue(UUID organizationId, Role role);
 }

@@ -30,6 +30,9 @@ public class Project extends BaseEntity {
     @Column(name = "name", nullable = false, length = 80)
     private String name;
 
+    @Column(name = "description", length = 500)
+    private String description;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "environment", nullable = false, length = 24)
     private Environment environment;
@@ -74,6 +77,7 @@ public class Project extends BaseEntity {
             Organization organization,
             User createdBy,
             String name,
+            String description,
             Environment environment,
             RepoType repoType,
             String technology
@@ -81,6 +85,7 @@ public class Project extends BaseEntity {
         this.organization = organization;
         this.createdBy = createdBy;
         this.name = name;
+        this.description = description;
         this.environment = environment;
         this.repoType = repoType;
         this.technology = technology;
@@ -98,8 +103,24 @@ public class Project extends BaseEntity {
         return name;
     }
 
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
     public Environment getEnvironment() {
         return environment;
+    }
+
+    public void setEnvironment(Environment environment) {
+        this.environment = environment;
     }
 
     public RepoType getRepoType() {
@@ -108,6 +129,10 @@ public class Project extends BaseEntity {
 
     public String getTechnology() {
         return technology;
+    }
+
+    public void setTechnology(String technology) {
+        this.technology = technology;
     }
 
     public Instant getLatestScanAt() {
@@ -140,5 +165,9 @@ public class Project extends BaseEntity {
 
     public ProjectStatus getStatus() {
         return status;
+    }
+
+    public void setStatus(ProjectStatus status) {
+        this.status = status;
     }
 }

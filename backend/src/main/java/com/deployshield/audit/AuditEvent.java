@@ -22,6 +22,9 @@ public class AuditEvent extends BaseEntity {
     @Column(name = "actor_user_id")
     private UUID actorUserId;
 
+    @Column(name = "target_resource_id")
+    private UUID targetResourceId;
+
     @Column(name = "actor_email", nullable = false, length = 254)
     private String actorEmail;
 
@@ -41,6 +44,12 @@ public class AuditEvent extends BaseEntity {
     @Column(name = "source_ip", length = 64)
     private String sourceIp;
 
+    @Column(name = "correlation_id", length = 64)
+    private String correlationId;
+
+    @Column(name = "metadata_json", columnDefinition = "TEXT")
+    private String metadataJson;
+
     protected AuditEvent() {
     }
 
@@ -48,22 +57,28 @@ public class AuditEvent extends BaseEntity {
             Instant occurredAt,
             UUID organizationId,
             UUID actorUserId,
+            UUID targetResourceId,
             String actorEmail,
             String action,
             String resource,
             String projectName,
             AuditResult result,
-            String sourceIp
+            String sourceIp,
+            String correlationId,
+            String metadataJson
     ) {
         this.occurredAt = occurredAt;
         this.organizationId = organizationId;
         this.actorUserId = actorUserId;
+        this.targetResourceId = targetResourceId;
         this.actorEmail = actorEmail;
         this.action = action;
         this.resource = resource;
         this.projectName = projectName;
         this.result = result;
         this.sourceIp = sourceIp;
+        this.correlationId = correlationId;
+        this.metadataJson = metadataJson;
     }
 
     public Instant getOccurredAt() {
@@ -76,6 +91,10 @@ public class AuditEvent extends BaseEntity {
 
     public UUID getActorUserId() {
         return actorUserId;
+    }
+
+    public UUID getTargetResourceId() {
+        return targetResourceId;
     }
 
     public String getActorEmail() {
@@ -100,5 +119,13 @@ public class AuditEvent extends BaseEntity {
 
     public String getSourceIp() {
         return sourceIp;
+    }
+
+    public String getCorrelationId() {
+        return correlationId;
+    }
+
+    public String getMetadataJson() {
+        return metadataJson;
     }
 }

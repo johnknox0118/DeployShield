@@ -9,12 +9,13 @@
 - Real `GET /api/v1/health` DB readiness endpoint + Vite dev proxy configuration
 - Docker Compose local PostgreSQL infrastructure & Phase 1 documentation
 
-## Phase 2: Project, Source Intake & Admin Governance
-- Implement `/api/v1/projects` (`GET`, `POST`, `GET /{id}`) with organization scoping
-- Implement safe ZIP upload (`POST /projects/{id}/uploads`) with size limits, magic-byte validation, zip-slip protection, and non-executable storage
-- Implement Git HTTPS repository intake (`POST /projects/{id}/repository`) with domain allow-list and SSRF private-network blocking
-- Implement `/api/v1/admin/users` and `/api/v1/admin/audit` (`ROLE_ADMINISTRATOR`)
-- Resolve frontend contract findings documented in `docs/API_INVENTORY.md` (query key collision on `/admin/scanner-health`, `RegisterPage` error handling, authenticated `ProjectProvider` gating)
+## Phase 2: Project, Source Intake & Admin Governance (Completed)
+- Implemented `/api/v1/projects` (`GET`, `POST`, `GET /{id}`, `PATCH /{id}`, `DELETE /{id}`) with organization scoping and RBAC
+- Implemented safe ZIP upload (`POST /projects/{id}/uploads`) with streaming byte/count/depth/ratio limits, symlink & zip-slip protection, and non-executable UUID storage
+- Implemented SSRF-hardened public HTTPS Git intake (`POST /projects/{id}/repository`) with JGit shallow clone, host allowlist, and connection-time IP pinning
+- Implemented static source file inventory (`source_files` + `GET /projects/{id}/sources/{sourceId}/files`)
+- Implemented `/api/v1/admin/users`, role/status updates, `/api/v1/admin/audit` filtering, `/api/v1/admin/scanner-health` (`Not connected`), and explicit admin bootstrap
+- Resolved Phase 1 frontend integration issues (`MiscPages` `queryKey`, `RegisterPage` error handling, authenticated `ProjectProvider`, favicon 404) and connected Phase 2 UI workflows
 
 ## Phase 3: Sandboxed Scanners, SSE Streaming, Findings & SBOM
 - Integrate Trivy (vulnerability, misconfiguration, secret, CycloneDX SBOM) via isolated CLI/worker execution (no Docker socket exposure, no `docker build`)

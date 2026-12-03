@@ -14,14 +14,26 @@ export interface Finding {
   environment?: Environment; evidence?: string; factors?: string[]; relatedNodes?: string[];
 }
 export interface Project {
-  id: string; name: string; environment: Environment; repoType: "ZIP" | "Local" | "Git" | "Container";
+  id: string; name: string; description?: string; environment: Environment; repoType: "ZIP" | "Local" | "Git" | "Container";
   technology: string; latestScan?: string; riskScore: number; critical: number; high: number; medium: number; low: number;
-  gate: GateResult; updatedAt: string; status: "Active" | "Archived";
+  gate: GateResult; updatedAt: string; status: "Active" | "Archived"; sourceCount?: number;
 }
 export interface ScanSummary { id: string; projectId: string; projectName: string; status: "COMPLETED" | "RUNNING" | "FAILED" | "CANCELLED"; startedAt: string; findings: number; scanners: string[]; environment: Environment }
 export type SourceType = "ZIP" | "GIT";
+export type SourceFileCategory = "CONTAINER" | "DEPENDENCY" | "CI_CD" | "IAC" | "ENV_CONFIG" | "SBOM" | "OTHER";
+export interface SourceFileItem {
+  id: string; sourceId: string; relativePath: string; fileName: string; fileExtension?: string;
+  category: SourceFileCategory; sizeBytes: number; sha256Digest: string;
+}
 /** A scan source attached to a project. Returned by the backend after upload / repository connection. */
-export interface ProjectSource { id: string; projectId: string; type: SourceType; /** ZIP file name or repository URL */ label: string; sizeBytes?: number; status: "RECEIVED" | "READY" | "REJECTED"; createdAt: string; /** true only for mock-adapter sources */ mock?: boolean }
+export interface ProjectSource {
+  id: string; projectId: string; type: SourceType; /** ZIP file name or repository URL */ label: string;
+  sizeBytes?: number; status: "RECEIVED" | "READY" | "REJECTED"; createdAt: string;
+  originalFilename?: string; repositoryUrl?: string; commitSha?: string; fileCount?: number;
+  extractedSizeBytes?: number; lifecycleState?: "PENDING" | "PROCESSING" | "READY" | "FAILED" | "DELETING";
+  failureReason?: string; sha256Digest?: string;
+  /** true only for mock-adapter sources */ mock?: boolean;
+}
 export interface ProjectSourceResponse { source: ProjectSource; message?: string }
 export interface ScanRequest { projectId: string; sourceId: string; scanners: string[]; environment: Environment; policyProfile: string }
 export type BackendStatus = "demo" | "checking" | "connected" | "unavailable";

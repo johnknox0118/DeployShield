@@ -3,10 +3,11 @@ import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/services/adapters";
 import { useAuth, useProject, useTheme } from "@/app/providers";
-import { Card, CheckboxField, DataTable, ResponsiveData, TabPanel, DemoBanner, EmptyState, FormField, PageHeader, QueryState, SelectField, SeverityBadge, Tabs } from "@/components/ui";
+import { Card, CheckboxField, DataTable, ResponsiveData, TabPanel, DemoBanner, EmptyState, FormField, PageHeader, QueryState, SearchInput, SelectField, SeverityBadge, Tabs } from "@/components/ui";
 import { STATUS_LABEL, useBackendStatus } from "@/hooks/useBackendStatus";
 import { ROLE_PERMISSIONS } from "@/app/permissions";
 import { isDemoMode, modeText } from "@/lib/demo/mode";
+import type { Role } from "@/types";
 
 const YAML = `# TEMPLATE ONLY — not an active integration
 name: deployshield-gate
@@ -66,12 +67,38 @@ export function SettingsPage() {
 }
 
 export function AdminPage({ section }: { section: "users" | "roles" | "scanner-health" | "system" }) {
-  const { can } = useAuth();
-  const users = useQuery({ queryKey: ["admin-users"], queryFn: () => api.admin.users(), enabled: section === "users" });
-  const health = useQuery({ queryKey: ["admin-scanner-health"], queryFn: () => api.admin.scannerHealth(), enabled: section === "scanner-health" });
+  const { can, user: currentUser } = useAuth();
+  const qc = useQueryClient();
+  const [adminErr, setAdminErr] = useState<string>();
+  const users = useQuery({ queryKey: ["admin-users"], queryFn: () => api.admin.users(), enabled: section === "users" && can("admin:view") });
+  const health = useQuery({ queryKey: ["admin-scanner-health"], queryFn: () => api.admin.scannerHealth(), enabled: section === "scanner-health" && can("admin:view") });
+  const roleMut = useMutation({
+    mutationFn: ({ id, role }: { id: string; role: Role }) => api.admin.updateUserRole(id, role),
+    onSuccess: () => { setAdminErr(undefined); qc.invalidateQueries({ queryKey: ["admin-users"] }); },
+    onError: (e) => setAdminErr((e as Error).message),
+  });
+  const statusMut = useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) => api.admin.updateUserStatus(id, active),
+    onSuccess: () => { setAdminErr(undefined); qc.invalidateQueries({ queryKey: ["admin-users"] }); },
+    onError: (e) => setAdminErr((e as Error).message),
+  });
   if (!can("admin:view")) return <p role="alert" className="text-danger">Administrator role required (UX guard; backend enforces).</p>;
   return <><PageHeader title={section.replace("-", " ")} /><DemoBanner>Demo admin area — mock data.</DemoBanner>
-    {section === "users" && <QueryState q={users}>{(u) => <DataTable caption="Users" rows={u} rowKey={(x) => x.id} columns={[{ key: "n", header: "Name", render: (x) => x.name }, { key: "e", header: "Email", render: (x) => x.email }, { key: "r", header: "Role", render: (x) => x.role }, { key: "a", header: "Status", render: (x) => (x.active ? "Active" : "Disabled") }]} />}</QueryState>}
+    {adminErr && <p role="alert" className="mb-3 rounded-lg border border-danger/40 bg-danger/10 p-2 text-[13px] text-danger">{adminErr}</p>}
+    {section === "users" && <QueryState q={users}>{(u) => <DataTable caption="Users" rows={u} rowKey={(x) => x.id} columns={[
+      { key: "n", header: "Name", render: (x) => x.name },
+      { key: "e", header: "Email", render: (x) => x.email },
+      { key: "r", header: "Role", render: (x) => (
+        <select aria-label={`Role for ${x.email}`} className="input h-8 w-40" value={x.role} disabled={roleMut.isPending || x.id === currentUser?.id} onChange={(e) => roleMut.mutate({ id: x.id, role: e.target.value as Role })}>
+          {(["Developer", "Security Analyst", "Reviewer", "Administrator"] as Role[]).map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
+      ) },
+      { key: "a", header: "Status", render: (x) => (
+        <button className="btn h-8" disabled={statusMut.isPending || x.id === currentUser?.id} onClick={() => statusMut.mutate({ id: x.id, active: !x.active })}>
+          {x.active ? "Active" : "Disabled"}
+        </button>
+      ) },
+    ]} />}</QueryState>}
     {section === "roles" && <div className="grid gap-3 md:grid-cols-2">{Object.entries(ROLE_PERMISSIONS).map(([r, p]) => <Card key={r}><h2 className="font-medium">{r}</h2><ul className="mono mt-2 text-muted">{p.map((x) => <li key={x}>{x}</li>)}</ul></Card>)}</div>}
     {section === "scanner-health" && <QueryState q={health}>{(h) => <DataTable caption="Scanner health" rows={h} rowKey={(x) => x.name} columns={[{ key: "n", header: "Scanner", render: (x) => x.name }, { key: "s", header: "Status", render: (x) => x.status }, { key: "v", header: "Version", render: (x) => x.version ?? "—" }, { key: "u", header: "Last update", render: (x) => x.updatedAt ?? "—" }]} />}</QueryState>}
     {section === "system" && <Card><fieldset disabled className="space-y-2 opacity-70"><legend className="font-medium">System configuration (read-only)</legend><input className="input" aria-label="Retention days" value="Not available" readOnly /><p className="text-[12px] text-muted">Editable after backend implementation.</p></fieldset></Card>}</>;
@@ -79,8 +106,19 @@ export function AdminPage({ section }: { section: "users" | "roles" | "scanner-h
 export function AuditPage() {
   const { can } = useAuth();
   const allowed = can("admin:view");
+  const [action, setAction] = useState(""); const [actor, setActor] = useState(""); const [result, setResult] = useState("All");
   // Admin/system audit log. Frontend guard is UX only; the backend must enforce RBAC on GET /admin/audit.
-  const q = useQuery({ queryKey: ["audit"], queryFn: () => api.admin.audit(), enabled: allowed });
+  const q = useQuery({
+    queryKey: ["audit", action, actor, result],
+    queryFn: () => api.admin.audit({ action: action || undefined, actor: actor || undefined, result: result === "All" ? undefined : result }),
+    enabled: allowed,
+  });
   if (!allowed) return <p role="alert" className="text-danger">Administrator role required to view the system audit log.</p>;
-  return <><PageHeader title="System audit" /><DemoBanner>Demo audit records — mock data.</DemoBanner><QueryState q={q} isEmpty={(a) => !a.length}>{(a) => <ResponsiveData caption="Audit events" rows={a} rowKey={(x) => x.id} cardTitle={(x) => x.action} columns={[{ key: "t", header: "Time", sort: (x) => x.time, render: (x) => x.time }, { key: "a", header: "Actor", render: (x) => x.actor }, { key: "ac", header: "Action", render: (x) => x.action }, { key: "r", header: "Resource", render: (x) => x.resource }, { key: "p", header: "Project", render: (x) => x.project }, { key: "s", header: "Result", render: (x) => x.result }]} />}</QueryState></>;
+  return <><PageHeader title="System audit" /><DemoBanner>Demo audit records — mock data.</DemoBanner>
+    <div className="mb-3 flex flex-wrap items-end gap-2">
+      <SearchInput label="Filter action" value={action} onChange={setAction} />
+      <SearchInput label="Filter actor" value={actor} onChange={setActor} />
+      <div className="w-36"><SelectField id="aud-res" label="Result" value={result} onChange={setResult} options={["All", "Success", "Denied"]} /></div>
+    </div>
+    <QueryState q={q} isEmpty={(a) => !a.length}>{(a) => <ResponsiveData caption="Audit events" rows={a} rowKey={(x) => x.id} cardTitle={(x) => x.action} columns={[{ key: "t", header: "Time", sort: (x) => x.time, render: (x) => x.time }, { key: "a", header: "Actor", render: (x) => x.actor }, { key: "ac", header: "Action", render: (x) => x.action }, { key: "r", header: "Resource", render: (x) => x.resource }, { key: "p", header: "Project", render: (x) => x.project }, { key: "s", header: "Result", render: (x) => x.result }]} />}</QueryState></>;
 }

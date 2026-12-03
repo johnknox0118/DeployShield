@@ -26,12 +26,18 @@ export const useAuth = () => useContext(AuthCtx);
 
 function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setUserState] = useState<AuthUser | null>(null);
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.auth.me() });
-  useEffect(() => { if (me.data) setUser(me.data); }, [me.data]);
+  useEffect(() => { if (me.data) setUserState(me.data); }, [me.data]);
+  const setUser = (next: AuthUser | null) => {
+    void qc.cancelQueries({ queryKey: ["me"] });
+    qc.setQueryData(["me"], next);
+    if (next?.id !== user?.id) qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "health" && q.queryKey[0] !== "me" });
+    setUserState(next);
+  };
   const value = useMemo<AuthState>(() => ({
     user, loading: me.isLoading || (!!me.data && !user), setUser, mode: api.mode,
-    logout: async () => { try { await api.auth.logout(); } finally { setUser(null); qc.clear(); } },
+    logout: async () => { try { await api.auth.logout(); } finally { setUserState(null); qc.clear(); } },
     can: (p) => can(user?.role, p),
   }), [user, me.isLoading, qc]);
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
@@ -42,11 +48,12 @@ export const useProject = () => useContext(ProjectCtx);
 function ProjectProvider({ children }: { children: ReactNode }) {
   const { user, mode } = useAuth();
   const [projectId, setProjectId] = useState(() => (mode === "demo" ? "p1" : ""));
-  const { data } = useQuery({ queryKey: ["projects"], queryFn: () => api.projects.list(), enabled: mode === "demo" || !!user });
+  const { data } = useQuery({ queryKey: ["projects", user?.id ?? "anon"], queryFn: () => api.projects.list(), enabled: mode === "demo" || !!user });
   useEffect(() => {
-    if (!data?.length) return;
+    if (!user && mode === "backend") { setProjectId(""); return; }
+    if (!data?.length) { if (mode === "backend") setProjectId(""); return; }
     if (!data.some((p) => p.id === projectId)) setProjectId(data[0].id);
-  }, [data, projectId]);
+  }, [data, projectId, user, mode]);
   return <ProjectCtx.Provider value={{ projectId, setProjectId, projects: data ?? [] }}>{children}</ProjectCtx.Provider>;
 }
 
