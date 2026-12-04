@@ -65,3 +65,8 @@ If the Playwright CDN is blocked, point `PW_CHROMIUM_PATH` at any Chromium binar
 ## Phase 5 Contextual Risk Intelligence Highlights
 - Implemented **DCRS v1.0** deterministic contextual risk prioritization engine (`com.deployshield.risk`), persisting immutable evaluation runs, finding risk assessments (`[lowerBound, upperBound]` uncertainty intervals + evidence coverage %), factor breakdowns, static deployment evidence, and authorized asset contexts in PostgreSQL (`Flyway V5`).
 - Reproducible Phase 5 validation & benchmark report: `docs/PHASE_5_VALIDATION.md`, baseline comparison: `docs/BASELINE_COMPARISON_REPORT.md`.
+
+## Phase 6 Evidence-Based Security Relationship Graph & Path Intelligence
+- Implemented **`srg-v1.0` / `pp-v1.0`** (`com.deployshield.graph`, `Flyway V6`) uniting static deployment topology (`Dockerfile`, Compose, Kubernetes), CycloneDX SBOM attribution, and DCRS assessments into immutable PostgreSQL graph snapshots with JGraphT bounded traversal (`MAX_DEPTH=7`, `MAX_PATHS=50`, `MAX_TIME_MS=1500`).
+- Added live `BackendSecurityGraphView.tsx`, Cytoscape dashed uncertainty styling, Potential Path Explorer, Node/Edge Evidence Drawers, immutable snapshot comparison, and Dashboard Graph Analytics cards.
+- Validation, evaluation & scale reports: [docs/PHASE_6_VALIDATION.md](docs/PHASE_6_VALIDATION.md), [docs/SECURITY_GRAPH_ARCHITECTURE.md](docs/SECURITY_GRAPH_ARCHITECTURE.md), [docs/GRAPH_RESEARCH_EVALUATION.md](docs/GRAPH_RESEARCH_EVALUATION.md), and [docs/GRAPH_PERFORMANCE_REPORT.md](docs/GRAPH_PERFORMANCE_REPORT.md).

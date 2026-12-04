@@ -1,0 +1,21 @@
+services:
+  edge-proxy:
+    image: nginx:1.25-alpine
+    ports:
+      - "8080:8080"
+    depends_on:
+      - app-core
+    networks:
+      - dmz
+  app-core:
+    build: .
+    image: custom/app-core:1.0
+    privileged: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - dmz
+      - internal
+networks:
+  dmz: {}
+  internal: {}

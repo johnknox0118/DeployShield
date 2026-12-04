@@ -82,7 +82,7 @@ export interface ScannerHealthItem {
   lastSuccessfulScanAt?: string; errorMessage?: string;
 }
 export interface GraphNode { id: string; label: string; type: "internet" | "endpoint" | "service" | "container" | "dependency" | "secret" | "identity" | "database" | "file" | "finding"; risk: "critical" | "high" | "medium" | "low" | "none"; detail?: string }
-export interface GraphEdge { id: string; source: string; target: string; type: "exposes" | "contains" | "depends_on" | "connects_to" | "uses_secret" | "has_permission" | "affected_by" }
+export interface GraphEdge { id: string; source: string; target: string; type: string; certainty?: string }
 export interface SecurityGraph { nodes: GraphNode[]; edges: GraphEdge[] }
 export interface RiskFactors { findingId: string; title: string; baseRisk: number; contextualRisk: number; exposure: number; privilege: number; sensitivity: number; environment: number; fixAvailability: number; policyImportance: number; explanation: string }
 export interface RemediationAction { id: string; findingId: string; title: string; severity: Severity; recommendation: string; scoreDelta: number; effort: "Low" | "Medium" | "High"; policy: string; verification: string; state: "prioritized" | "planned" | "completed" }
@@ -616,4 +616,199 @@ export interface RiskAnalyticsData {
   demotedBelowScannerSeverityCount: number;
   averageEvidenceCoverage: number;
   projectSummaries: ProjectRiskSummary[];
+}
+
+export interface SecurityGraphNodeItem {
+  id: string;
+  stableKey: string;
+  nodeType: string;
+  legacyType: GraphNode["type"];
+  label: string;
+  sourceReference?: string;
+  evidenceState: string;
+  riskLevel: string;
+  findingId?: string;
+  assessmentId?: string;
+  originalSeverity?: string;
+  contextualRiskScore?: number;
+  lowerBoundScore?: number;
+  upperBoundScore?: number;
+  evidenceCoveragePercent?: number;
+  profileVersionLabel?: string;
+  dcrsAlgorithmVersion?: string;
+  assessedAt?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface SecurityGraphEdgeItem {
+  id: string;
+  source: string;
+  target: string;
+  relationshipType: string;
+  traversable: boolean;
+  evidenceReference?: string;
+  evidenceCertainty: string;
+  evidenceTimestamp: string;
+  derivationMethod: string;
+  algorithmVersion: string;
+  explanation: string;
+}
+
+export interface GraphEvidenceItem {
+  id: string;
+  nodeId?: string;
+  edgeId?: string;
+  sourceFile?: string;
+  lineStart?: number;
+  evidenceKind: string;
+  certainty: string;
+  summary: string;
+  recordedAt: string;
+}
+
+export interface PotentialSecurityPathStep {
+  stepOrder: number;
+  nodeId: string;
+  nodeLabel: string;
+  nodeType: string;
+  edgeId?: string;
+  relationshipType?: string;
+  edgeCertainty?: string;
+  stepSummary: string;
+}
+
+export interface PotentialSecurityPath {
+  id: string;
+  snapshotId: string;
+  projectId: string;
+  scanId: string;
+  title: string;
+  startNodeId: string;
+  targetNodeId: string;
+  hopCount: number;
+  priorityScore: number;
+  priorityTier: string;
+  maxUniqueFindingDcrs?: number;
+  uniqueFindingCount: number;
+  kevFindingCount: number;
+  hasExposureEvidence: boolean;
+  hasPrivilegeEvidence: boolean;
+  assetCriticalityTier?: string;
+  relationshipCoveragePercent: number;
+  overallCertainty: string;
+  missingContext: string[];
+  limitationsNote: string;
+  explanation: string;
+  priorityRationale: string;
+  pathAlgorithmVersion: string;
+  steps: PotentialSecurityPathStep[];
+}
+
+export interface SecurityGraphSnapshotSummary {
+  id: string | null;
+  runId: string | null;
+  projectId: string;
+  scanId: string | null;
+  riskRunId?: string;
+  sourceRevision?: string;
+  triggerType: string;
+  status: string;
+  completenessStatus: string;
+  evidenceCoveragePercent: number;
+  nodeCount: number;
+  edgeCount: number;
+  potentialPathCount: number;
+  ambiguousEdgeCount: number;
+  truncatedTraversal: boolean;
+  missingContextSummary: string[];
+  failureReason?: string;
+  algorithmVersion: string;
+  pathAlgorithmVersion: string;
+  durationMs?: number;
+  generatedAt: string | null;
+}
+
+export interface SecurityGraphSnapshotResponse {
+  snapshot: SecurityGraphSnapshotSummary;
+  nodes: SecurityGraphNodeItem[];
+  edges: SecurityGraphEdgeItem[];
+  paths: PotentialSecurityPath[];
+  nodesTruncated: boolean;
+  totalNodesInSnapshot: number;
+  totalEdgesInSnapshot: number;
+}
+
+export interface GraphNodeDetailResponse {
+  node: SecurityGraphNodeItem;
+  incomingEdges: SecurityGraphEdgeItem[];
+  outgoingEdges: SecurityGraphEdgeItem[];
+  evidence: GraphEvidenceItem[];
+}
+
+export interface GraphEdgeDetailResponse {
+  edge: SecurityGraphEdgeItem;
+  sourceNode?: SecurityGraphNodeItem;
+  targetNode?: SecurityGraphNodeItem;
+  evidence: GraphEvidenceItem[];
+}
+
+export interface GraphComparisonResponse {
+  baselineSnapshot: SecurityGraphSnapshotSummary;
+  targetSnapshot: SecurityGraphSnapshotSummary;
+  comparisonWarning: boolean;
+  comparisonWarningMessage?: string;
+  addedNodesCount: number;
+  removedNodesCount: number;
+  changedNodesCount: number;
+  addedEdgesCount: number;
+  removedEdgesCount: number;
+  changedEdgesCount: number;
+  newPathsCount: number;
+  removedPathsCount: number;
+  interpretationNote: string;
+  nodeChanges: {
+    stableKey: string;
+    nodeType: string;
+    label: string;
+    changeType: string;
+    previousRiskLevel?: string;
+    currentRiskLevel?: string;
+    previousDcrs?: number;
+    currentDcrs?: number;
+  }[];
+  edgeChanges: {
+    canonicalKey: string;
+    relationshipType: string;
+    changeType: string;
+    previousCertainty?: string;
+    currentCertainty?: string;
+    explanation: string;
+  }[];
+  pathChanges: {
+    canonicalPathKey: string;
+    title: string;
+    changeType: string;
+    previousPriority?: number;
+    currentPriority?: number;
+  }[];
+}
+
+export interface GraphAnalyticsData {
+  projectId?: string;
+  latestSnapshotId?: string;
+  completenessStatus: string;
+  totalSnapshots: number;
+  totalNodes: number;
+  totalEdges: number;
+  potentialPathCount: number;
+  highPriorityPathCount: number;
+  exposureNodeCount: number;
+  vulnerableComponentCount: number;
+  privilegedContextCount: number;
+  ambiguousRelationshipCount: number;
+  averageEvidenceCoverage: number;
+  nodeTypeDistribution: Record<string, number>;
+  relationshipTypeDistribution: Record<string, number>;
+  highestPriorityPath?: PotentialSecurityPath;
+  recentSnapshots: SecurityGraphSnapshotSummary[];
 }

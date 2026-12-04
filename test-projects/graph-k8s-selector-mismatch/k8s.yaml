@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-frontend
+  labels:
+    app: web
+spec:
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.25.0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: internal-worker
+  labels:
+    app: worker
+spec:
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      containers:
+        - name: worker
+          image: busybox:1.36.1
+          securityContext:
+            runAsUser: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-svc
+spec:
+  type: LoadBalancer
+  selector:
+    app: web
+  ports:
+    - port: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orphan-svc
+spec:
+  type: ClusterIP
+  selector:
+    app: non-existent-app
+  ports:
+    - port: 9000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: public-web-ingress
+spec:
+  rules:
+    - host: portal.example.com
+      http:
+        paths:
+          - path: /
+            backend:
+              service:
+                name: web-svc

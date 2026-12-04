@@ -127,3 +127,12 @@ Inspection of the frontend v2.2 source revealed the following contract nuances a
 - `GET /projects/{projectId}/asset-context`, `PUT /projects/{projectId}/asset-context`, `GET /projects/{projectId}/asset-context/history`
 - `GET /risk/profiles`, `POST /admin/risk-profiles`, `POST /admin/risk-profiles/{profileId}/activate`
 - `GET /risk/analytics`
+
+## Phase 6 Security Relationship Graph Endpoints (`GraphController`, `/api/v1`)
+- `GET /projects/{projectId}/security-graph`, `GET /projects/{projectId}/graph`, `GET /scans/{scanId}/security-graph`
+- `GET /projects/{projectId}/security-graphs`, `GET /security-graphs/{graphId}`
+- `GET /security-graphs/{graphId}/nodes/{nodeId}`, `GET /security-graphs/{graphId}/edges/{edgeId}`
+- `GET /security-graphs/{graphId}/paths`, `GET /security-graphs/{graphId}/paths/{pathId}`
+- `GET /projects/{projectId}/security-graphs/compare`
+- `GET /projects/{projectId}/security-graph/analytics`, `GET /security-graph/analytics`
+- `POST /projects/{projectId}/security-graph/regenerate` (`DEVELOPER`, `SECURITY_ANALYST`, `ADMINISTRATOR`)

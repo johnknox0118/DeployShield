@@ -7,6 +7,7 @@ import com.deployshield.finding.FindingNormalizerAndDeduplicator;
 import com.deployshield.finding.FindingRepository;
 import com.deployshield.finding.NormalizedFindingCandidate;
 import com.deployshield.finding.Severity;
+import com.deployshield.graph.SecurityGraphService;
 import com.deployshield.intelligence.VulnerabilityEnrichmentService;
 import com.deployshield.intelligence.VulnerabilityIntelligenceService;
 import com.deployshield.project.Project;
@@ -38,6 +39,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -65,6 +67,7 @@ public class ScanWorker {
     private final ScanCancellationService cancellationService;
     private final AuditService auditService;
     private final RiskAssessmentService riskAssessmentService;
+    private final SecurityGraphService securityGraphService;
     private final TransactionTemplate txTemplate;
 
     public ScanWorker(
@@ -88,6 +91,38 @@ public class ScanWorker {
             RiskAssessmentService riskAssessmentService,
             PlatformTransactionManager transactionManager
     ) {
+        this(
+                scanRepository, projectRepository, projectSourceRepository, sourceFileRepository,
+                storageService, scannerAdapter, staticRuleScanner, normalizer, findingRepository,
+                sbomService, sbomArtifactRepository, sbomComponentRepository,
+                intelligenceService, enrichmentService, eventService, cancellationService,
+                auditService, riskAssessmentService, null, transactionManager
+        );
+    }
+
+    @Autowired
+    public ScanWorker(
+            ScanRepository scanRepository,
+            ProjectRepository projectRepository,
+            ProjectSourceRepository projectSourceRepository,
+            SourceFileRepository sourceFileRepository,
+            SourceStorageService storageService,
+            ScannerAdapter scannerAdapter,
+            StaticRuleScanner staticRuleScanner,
+            FindingNormalizerAndDeduplicator normalizer,
+            FindingRepository findingRepository,
+            SbomService sbomService,
+            SbomArtifactRepository sbomArtifactRepository,
+            SbomComponentRepository sbomComponentRepository,
+            VulnerabilityIntelligenceService intelligenceService,
+            VulnerabilityEnrichmentService enrichmentService,
+            ScanEventService eventService,
+            ScanCancellationService cancellationService,
+            AuditService auditService,
+            RiskAssessmentService riskAssessmentService,
+            SecurityGraphService securityGraphService,
+            PlatformTransactionManager transactionManager
+    ) {
         this.scanRepository = scanRepository;
         this.projectRepository = projectRepository;
         this.projectSourceRepository = projectSourceRepository;
@@ -106,6 +141,7 @@ public class ScanWorker {
         this.cancellationService = cancellationService;
         this.auditService = auditService;
         this.riskAssessmentService = riskAssessmentService;
+        this.securityGraphService = securityGraphService;
         this.txTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -244,6 +280,28 @@ public class ScanWorker {
                     eventService.emit(scanId, ctx.organizationId(), ScanEventType.STAGE_COMPLETED,
                             "Contextual risk scoring", 99,
                             "Scan findings saved; contextual risk scoring deferred due to non-fatal context evaluation issue.", null);
+                }
+            }
+
+            if (securityGraphService != null) {
+                updateProgress(scanId, "Security relationship graph", 99);
+                eventService.emit(scanId, ctx.organizationId(), ScanEventType.STAGE_STARTED,
+                        "Security relationship graph", 99,
+                        "Constructing evidence-backed security relationship graph and potential path analysis.", null);
+                try {
+                    var graphResp = securityGraphService.generateForScan(
+                            ctx.organizationId(), ctx.projectId(), ctx.scanId(), ctx.sourceId(),
+                            "INITIAL_SCAN", ctx.triggeredByEmail());
+                    eventService.emit(scanId, ctx.organizationId(), ScanEventType.STAGE_COMPLETED,
+                            "Security relationship graph", 99,
+                            "Generated security graph (" + graphResp.totalNodesInSnapshot() + " nodes, "
+                                    + graphResp.totalEdgesInSnapshot() + " edges, "
+                                    + graphResp.paths().size() + " potential paths).", null);
+                } catch (Exception graphEx) {
+                    log.warn("Non-fatal Phase 6 security graph generation failure for scan {}: {}", scanId, graphEx.getMessage());
+                    eventService.emit(scanId, ctx.organizationId(), ScanEventType.STAGE_COMPLETED,
+                            "Security relationship graph", 99,
+                            "Scan findings saved; security relationship graph generation deferred due to non-fatal issue.", null);
                 }
             }
 

@@ -1,0 +1,71 @@
+{
+  "evaluationScope" : "SYNTHETIC_CONTROLLED_PHASE6",
+  "caveat" : "Metrics are measured against 6 controlled reference fixtures authored for deterministic graph topology verification; not real production telemetry.",
+  "scenarioCount" : 6,
+  "nodeRecall" : 1.0,
+  "edgePrecision" : 1.0,
+  "edgeRecall" : 1.0,
+  "edgeF1" : 1.0,
+  "relationshipTypeAgreementRate" : 1.0,
+  "unsupportedRelationshipFabricationRate" : 0.0,
+  "forbiddenEdgeViolations" : 0,
+  "pathRelevanceAtK" : 1.0,
+  "ambiguousRelationshipHandlingMatched" : 4,
+  "completenessClassificationAccuracy" : 1.0,
+  "totalEvaluationTimeMs" : 99.36,
+  "scenarios" : [ {
+    "scenarioId" : "GSCN-01",
+    "nodesConstructed" : 16,
+    "edgesConstructed" : 14,
+    "potentialPathsFound" : 5,
+    "completenessStatus" : "PARTIAL",
+    "expectedNodesMatched" : "6/6",
+    "expectedEdgesMatched" : "3/3",
+    "latencyMs" : 59.31
+  }, {
+    "scenarioId" : "GSCN-02",
+    "nodesConstructed" : 20,
+    "edgesConstructed" : 21,
+    "potentialPathsFound" : 14,
+    "completenessStatus" : "COMPLETE_WITHIN_SUPPORTED_SCOPE",
+    "expectedNodesMatched" : "5/5",
+    "expectedEdgesMatched" : "4/4",
+    "latencyMs" : 19.65
+  }, {
+    "scenarioId" : "GSCN-03",
+    "nodesConstructed" : 11,
+    "edgesConstructed" : 11,
+    "potentialPathsFound" : 4,
+    "completenessStatus" : "PARTIAL",
+    "expectedNodesMatched" : "3/3",
+    "expectedEdgesMatched" : "2/2",
+    "latencyMs" : 6.48
+  }, {
+    "scenarioId" : "GSCN-04",
+    "nodesConstructed" : 16,
+    "edgesConstructed" : 15,
+    "potentialPathsFound" : 0,
+    "completenessStatus" : "COMPLETE_WITHIN_SUPPORTED_SCOPE",
+    "expectedNodesMatched" : "0/0",
+    "expectedEdgesMatched" : "0/0",
+    "latencyMs" : 4.91
+  }, {
+    "scenarioId" : "GSCN-05",
+    "nodesConstructed" : 14,
+    "edgesConstructed" : 12,
+    "potentialPathsFound" : 5,
+    "completenessStatus" : "PARTIAL",
+    "expectedNodesMatched" : "1/1",
+    "expectedEdgesMatched" : "1/1",
+    "latencyMs" : 8.19
+  }, {
+    "scenarioId" : "GSCN-06",
+    "nodesConstructed" : 2,
+    "edgesConstructed" : 1,
+    "potentialPathsFound" : 0,
+    "completenessStatus" : "INSUFFICIENT_CONTEXT",
+    "expectedNodesMatched" : "0/0",
+    "expectedEdgesMatched" : "0/0",
+    "latencyMs" : 0.83
+  } ]
+}

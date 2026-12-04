@@ -7,6 +7,7 @@ import com.deployshield.common.BadRequestException;
 import com.deployshield.common.ResourceNotFoundException;
 import com.deployshield.finding.Finding;
 import com.deployshield.finding.FindingRepository;
+import com.deployshield.graph.SecurityGraphService;
 import com.deployshield.intelligence.IntelligenceProviderStatusEntity;
 import com.deployshield.intelligence.IntelligenceProviderStatusRepository;
 import com.deployshield.intelligence.KevCatalogEntryEntity;
@@ -36,6 +37,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +50,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class RiskAssessmentService {
+
+    private static final Logger log = LoggerFactory.getLogger(RiskAssessmentService.class);
 
     private final RiskEvaluationRunRepository runRepository;
     private final FindingRiskAssessmentRepository assessmentRepository;
@@ -69,6 +76,7 @@ public class RiskAssessmentService {
     private final RiskAggregationService aggregationService;
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
+    private final SecurityGraphService securityGraphService;
 
     public RiskAssessmentService(
             RiskEvaluationRunRepository runRepository,
@@ -95,6 +103,43 @@ public class RiskAssessmentService {
             AuditService auditService,
             ObjectMapper objectMapper
     ) {
+        this(
+                runRepository, assessmentRepository, factorAssessmentRepository, summaryRepository,
+                evidenceRepository, correlationRepository, findingRepository, projectRepository,
+                scanRepository, sbomComponentRepository, metadataRepository, kevRepository,
+                providerStatusRepository, profileService, assetContextService, staticContextExtractor,
+                correlationService, dependencyGraphService, factorExtractor, contextualRiskEngine,
+                aggregationService, auditService, objectMapper, null
+        );
+    }
+
+    @Autowired
+    public RiskAssessmentService(
+            RiskEvaluationRunRepository runRepository,
+            FindingRiskAssessmentRepository assessmentRepository,
+            RiskFactorAssessmentRepository factorAssessmentRepository,
+            ProjectRiskSummaryRepository summaryRepository,
+            DeploymentEvidenceRepository evidenceRepository,
+            FindingContextCorrelationRepository correlationRepository,
+            FindingRepository findingRepository,
+            ProjectRepository projectRepository,
+            ScanRepository scanRepository,
+            SbomComponentRepository sbomComponentRepository,
+            VulnerabilityMetadataRepository metadataRepository,
+            KevCatalogEntryRepository kevRepository,
+            IntelligenceProviderStatusRepository providerStatusRepository,
+            RiskProfileService profileService,
+            AssetContextService assetContextService,
+            StaticDeploymentContextExtractor staticContextExtractor,
+            ContextCorrelationService correlationService,
+            DependencyGraphService dependencyGraphService,
+            RiskFactorExtractor factorExtractor,
+            ContextualRiskEngine contextualRiskEngine,
+            RiskAggregationService aggregationService,
+            AuditService auditService,
+            ObjectMapper objectMapper,
+            @Lazy SecurityGraphService securityGraphService
+    ) {
         this.runRepository = runRepository;
         this.assessmentRepository = assessmentRepository;
         this.factorAssessmentRepository = factorAssessmentRepository;
@@ -118,6 +163,7 @@ public class RiskAssessmentService {
         this.aggregationService = aggregationService;
         this.auditService = auditService;
         this.objectMapper = objectMapper;
+        this.securityGraphService = securityGraphService;
     }
 
     @Transactional
@@ -350,6 +396,22 @@ public class RiskAssessmentService {
                 clientIp,
                 Map.of("scanId", latestCompleted.getId().toString(), "projectRiskIndex", dto.projectRiskIndex())
         );
+
+        if (securityGraphService != null) {
+            try {
+                securityGraphService.generateForScan(
+                        principal.getOrganizationId(),
+                        projectId,
+                        latestCompleted.getId(),
+                        latestCompleted.getSource() != null ? latestCompleted.getSource().getId() : null,
+                        "RISK_REASSESS",
+                        principal.getEmail()
+                );
+            } catch (Exception ex) {
+                log.warn("Non-fatal security graph regeneration after risk reassessment for project {}: {}",
+                        projectId, ex.getMessage());
+            }
+        }
 
         return dto;
     }

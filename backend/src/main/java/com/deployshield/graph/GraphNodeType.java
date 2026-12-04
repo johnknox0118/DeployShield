@@ -1,27 +1,32 @@
 package com.deployshield.graph;
 
-import com.fasterxml.jackson.annotation.JsonValue;
-
 public enum GraphNodeType {
-    INTERNET("internet"),
-    ENDPOINT("endpoint"),
-    SERVICE("service"),
-    CONTAINER("container"),
-    DEPENDENCY("dependency"),
-    SECRET("secret"),
-    IDENTITY("identity"),
-    DATABASE("database"),
-    FILE("file"),
-    FINDING("finding");
+    PROJECT("Project"),
+    SOURCE_REVISION("Source Revision"),
+    DEPLOYMENT_WORKLOAD("Deployment Workload"),
+    CONTAINER("Container"),
+    CONTAINER_IMAGE("Container Image"),
+    SERVICE("Service"),
+    INGRESS("Ingress"),
+    NETWORK_BOUNDARY("Network Boundary"),
+    SOFTWARE_COMPONENT("Software Component"),
+    VULNERABILITY("Vulnerability"),
+    CONFIGURATION_FINDING("Configuration Finding"),
+    SECRET_FINDING("Secret Finding"),
+    SECURITY_CONTROL("Security Control"),
+    PRIVILEGE_CONTEXT("Privilege Context"),
+    HOST_RESOURCE("Host Resource"),
+    ASSET_CONTEXT("Asset Context"),
+    POTENTIAL_EXPOSURE("Potential Exposure"),
+    UNKNOWN_CONTEXT("Unknown Context");
 
-    private final String label;
+    private final String displayName;
 
-    GraphNodeType(String label) {
-        this.label = label;
+    GraphNodeType(String displayName) {
+        this.displayName = displayName;
     }
 
-    @JsonValue
-    public String getLabel() {
-        return label;
+    public String getDisplayName() {
+        return displayName;
     }
 }

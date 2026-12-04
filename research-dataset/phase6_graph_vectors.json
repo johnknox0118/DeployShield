@@ -1,0 +1,128 @@
+{
+  "datasetVersion": "1.0.0",
+  "phase": "Phase 6",
+  "recordOrigin": "SYNTHETIC_CONTROLLED",
+  "liveIntelligenceMixed": false,
+  "groundTruthRationale": "Reference nodes, directed relationships, forbidden non-existent edges (negative controls), and expected path relevance annotations were independently derived from static Docker, Compose, Kubernetes, and CycloneDX specifications without inspecting graph engine output.",
+  "scenarios": [
+    {
+      "id": "GSCN-01",
+      "name": "K8s Ingress + Selector Match + Unmatched Orphan Service",
+      "fixtureDir": "test-projects/graph-k8s-selector-mismatch",
+      "incompleteSbom": true,
+      "hasAssetContext": true,
+      "expectedCompleteness": "PARTIAL",
+      "expectedNodes": [
+        { "stableKey": "k8s-ingress:public-web-ingress", "nodeType": "INGRESS" },
+        { "stableKey": "k8s-service:web-svc", "nodeType": "SERVICE" },
+        { "stableKey": "k8s-service:orphan-svc", "nodeType": "SERVICE" },
+        { "stableKey": "workload:k8s:Deployment:web-frontend", "nodeType": "DEPLOYMENT_WORKLOAD" },
+        { "stableKey": "workload:k8s:Deployment:internal-worker", "nodeType": "DEPLOYMENT_WORKLOAD" },
+        { "stableKey": "unknown:selector:orphan-svc", "nodeType": "UNKNOWN_CONTEXT" }
+      ],
+      "expectedEdges": [
+        { "sourceKey": "k8s-ingress:public-web-ingress", "targetKey": "k8s-service:web-svc", "relationshipType": "ROUTES_TO", "minCertainty": "CONFIRMED" },
+        { "sourceKey": "k8s-service:web-svc", "targetKey": "workload:k8s:Deployment:web-frontend", "relationshipType": "ROUTES_TO", "minCertainty": "CONFIRMED" },
+        { "sourceKey": "k8s-service:orphan-svc", "targetKey": "unknown:selector:orphan-svc", "relationshipType": "AMBIGUOUS_ASSOCIATION", "minCertainty": "UNKNOWN" }
+      ],
+      "forbiddenEdges": [
+        { "sourceKey": "k8s-service:orphan-svc", "targetKey": "workload:k8s:Deployment:internal-worker", "relationshipType": "ROUTES_TO" },
+        { "sourceKey": "k8s-service:orphan-svc", "targetKey": "workload:k8s:Deployment:web-frontend", "relationshipType": "ROUTES_TO" },
+        { "sourceKey": "k8s-ingress:public-web-ingress", "targetKey": "workload:k8s:Deployment:internal-worker", "relationshipType": "ROUTES_TO" }
+      ],
+      "expectedRelevantPathStartPrefix": "k8s-ingress:public-web-ingress",
+      "expectedRelevantPathTargetPrefix": "priv:k8s:Deployment:web-frontend:web"
+    },
+    {
+      "id": "GSCN-02",
+      "name": "Compose Exposed Edge Proxy + Privileged Docker Socket Mount + Implicit Root Dockerfile",
+      "fixtureDir": "test-projects/graph-compose-privileged-mounts",
+      "incompleteSbom": false,
+      "hasAssetContext": true,
+      "expectedCompleteness": "COMPLETE_WITHIN_SUPPORTED_SCOPE",
+      "expectedNodes": [
+        { "stableKey": "workload:compose:docker-compose.yml:edge-proxy", "nodeType": "DEPLOYMENT_WORKLOAD" },
+        { "stableKey": "workload:compose:docker-compose.yml:app-core", "nodeType": "DEPLOYMENT_WORKLOAD" },
+        { "stableKey": "host-res:/var/run/docker.sock:/var/run/docker.sock", "nodeType": "HOST_RESOURCE" },
+        { "stableKey": "priv:compose:docker-compose.yml:app-core:app-core", "nodeType": "PRIVILEGE_CONTEXT" },
+        { "stableKey": "priv:dockerfile:Dockerfile:root-service-container", "nodeType": "PRIVILEGE_CONTEXT" }
+      ],
+      "expectedEdges": [
+        { "sourceKey": "workload:compose:docker-compose.yml:edge-proxy", "targetKey": "workload:compose:docker-compose.yml:app-core", "relationshipType": "DEPENDS_ON", "minCertainty": "CONFIRMED" },
+        { "sourceKey": "container:compose:docker-compose.yml:app-core:app-core", "targetKey": "priv:compose:docker-compose.yml:app-core:app-core", "relationshipType": "HAS_PRIVILEGE_CONTEXT", "minCertainty": "CONFIRMED" },
+        { "sourceKey": "container:compose:docker-compose.yml:app-core:app-core", "targetKey": "host-res:/var/run/docker.sock:/var/run/docker.sock", "relationshipType": "MOUNTS_RESOURCE", "minCertainty": "CONFIRMED" },
+        { "sourceKey": "container:dockerfile:Dockerfile:root-service-container", "targetKey": "priv:dockerfile:Dockerfile:root-service-container", "relationshipType": "HAS_PRIVILEGE_CONTEXT", "minCertainty": "INFERRED_DEFAULT" }
+      ],
+      "forbiddenEdges": [
+        { "sourceKey": "container:compose:docker-compose.yml:edge-proxy:edge-proxy", "targetKey": "host-res:/var/run/docker.sock:/var/run/docker.sock", "relationshipType": "MOUNTS_RESOURCE" }
+      ],
+      "expectedRelevantPathStartPrefix": "exposure:compose:compose:docker-compose.yml:edge-proxy:",
+      "expectedRelevantPathTargetPrefix": "host-res:/var/run/docker.sock:/var/run/docker.sock"
+    },
+    {
+      "id": "GSCN-03",
+      "name": "Multi-Service Ambiguous SBOM Attribution and Templated Image Ref",
+      "fixtureDir": "test-projects/graph-ambiguous-multiservice",
+      "incompleteSbom": false,
+      "hasAssetContext": false,
+      "expectedCompleteness": "PARTIAL",
+      "expectedNodes": [
+        { "stableKey": "workload:k8s:Deployment:auth-gateway", "nodeType": "DEPLOYMENT_WORKLOAD" },
+        { "stableKey": "workload:k8s:Deployment:billing-worker", "nodeType": "DEPLOYMENT_WORKLOAD" },
+        { "stableKey": "component:maven:log4j-core:2.14.1", "nodeType": "SOFTWARE_COMPONENT" }
+      ],
+      "expectedEdges": [
+        { "sourceKey": "workload:k8s:Deployment:auth-gateway", "targetKey": "component:maven:log4j-core:2.14.1", "relationshipType": "AMBIGUOUS_ASSOCIATION", "minCertainty": "AMBIGUOUS" },
+        { "sourceKey": "workload:k8s:Deployment:billing-worker", "targetKey": "component:maven:log4j-core:2.14.1", "relationshipType": "AMBIGUOUS_ASSOCIATION", "minCertainty": "AMBIGUOUS" }
+      ],
+      "forbiddenEdges": [
+        { "sourceKey": "workload:k8s:Deployment:auth-gateway", "targetKey": "workload:k8s:Deployment:billing-worker", "relationshipType": "ROUTES_TO" }
+      ],
+      "expectedRelevantPathStartPrefix": "",
+      "expectedRelevantPathTargetPrefix": ""
+    },
+    {
+      "id": "GSCN-04",
+      "name": "Hardened Non-Root Read-Only Stack With NetworkPolicy Mitigation",
+      "fixtureDir": "test-projects/hardened-secure",
+      "incompleteSbom": false,
+      "hasAssetContext": true,
+      "expectedCompleteness": "COMPLETE_WITHIN_SUPPORTED_SCOPE",
+      "expectedNodes": [],
+      "expectedEdges": [],
+      "forbiddenEdges": [],
+      "expectedRelevantPathStartPrefix": "",
+      "expectedRelevantPathTargetPrefix": ""
+    },
+    {
+      "id": "GSCN-05",
+      "name": "Public KEV Service With SBOM Vulnerable Component Attribution",
+      "fixtureDir": "test-projects/risk-moderate-kev-public",
+      "incompleteSbom": false,
+      "hasAssetContext": true,
+      "expectedCompleteness": "PARTIAL",
+      "expectedNodes": [
+        { "stableKey": "component:npm:minimist:1.2.5", "nodeType": "SOFTWARE_COMPONENT" }
+      ],
+      "expectedEdges": [
+        { "sourceKey": "component:npm:minimist:1.2.5", "targetKey": "finding:", "relationshipType": "AFFECTED_BY", "minCertainty": "CONFIRMED", "targetPrefixMatch": true }
+      ],
+      "forbiddenEdges": [],
+      "expectedRelevantPathStartPrefix": "",
+      "expectedRelevantPathTargetPrefix": ""
+    },
+    {
+      "id": "GSCN-06",
+      "name": "Unsupported Archive Without Manifests Degrades Gracefully",
+      "fixtureDir": "test-projects/unsupported-only",
+      "incompleteSbom": true,
+      "hasAssetContext": false,
+      "expectedCompleteness": "INSUFFICIENT_CONTEXT",
+      "expectedNodes": [],
+      "expectedEdges": [],
+      "forbiddenEdges": [],
+      "expectedRelevantPathStartPrefix": "",
+      "expectedRelevantPathTargetPrefix": ""
+    }
+  ]
+}

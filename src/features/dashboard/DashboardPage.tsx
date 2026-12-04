@@ -22,6 +22,11 @@ export function DashboardPage() {
     queryFn: () => (api.analytics ? api.analytics.get() : Promise.reject(new Error("Analytics adapter missing"))),
     enabled: !demo,
   });
+  const graphAnalyticsQ = useQuery({
+    queryKey: ["security-graph-org-analytics"],
+    queryFn: () => api.securityGraph!.orgAnalytics(),
+    enabled: !demo && !!api.securityGraph,
+  });
 
   if (!demo) {
     return (
@@ -86,7 +91,7 @@ export function DashboardPage() {
                   </Card>
                 </div>
 
-                <div className="grid gap-3 lg:grid-cols-3">
+                <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-4">
                   <Card>
                     <h2 className="mb-2 font-medium">Fix &amp; Dependency Composition</h2>
                     <dl className="grid grid-cols-[150px_1fr] gap-1 text-[13px]">
@@ -106,6 +111,26 @@ export function DashboardPage() {
                       </dl>
                     ) : (
                       <p className="text-[13px] text-muted">Compare two completed scans on Scan History to compute revision diffs.</p>
+                    )}
+                  </Card>
+                  <Card>
+                    <div className="mb-2 flex items-center justify-between">
+                      <h2 className="font-medium">Security Graph &amp; Paths</h2>
+                      <Link className="text-[12px] text-brand" to="/app/graph">Explore Graph</Link>
+                    </div>
+                    {graphAnalyticsQ.data && graphAnalyticsQ.data.totalSnapshots > 0 ? (
+                      <dl className="grid grid-cols-[160px_1fr] gap-1 text-[13px]">
+                        <dt className="text-muted">Nodes / Directed Edges</dt>
+                        <dd className="mono">{graphAnalyticsQ.data.totalNodes} / {graphAnalyticsQ.data.totalEdges}</dd>
+                        <dt className="text-muted">Potential / High Paths</dt>
+                        <dd className="mono">{graphAnalyticsQ.data.potentialPathCount} / {graphAnalyticsQ.data.highPriorityPathCount}</dd>
+                        <dt className="text-muted">Completeness</dt>
+                        <dd className="mono text-[11px]">{graphAnalyticsQ.data.completenessStatus}</dd>
+                        <dt className="text-muted">Highest Priority Path</dt>
+                        <dd className="truncate text-[12px]">{graphAnalyticsQ.data.highestPriorityPath?.title ?? "None"}</dd>
+                      </dl>
+                    ) : (
+                      <p className="text-[13px] text-muted">Completed scans automatically generate Phase 6 security relationship graphs and potential paths.</p>
                     )}
                   </Card>
                   <Card>

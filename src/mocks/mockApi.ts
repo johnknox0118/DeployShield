@@ -294,6 +294,55 @@ export const MockDeployShieldApi: DeployShieldApi = {
     dashboard: () => delay(d.dashboard),
     history: () => delay(d.history),
   },
+  securityGraph: {
+    getLatest: async (pid) => delay({
+      snapshot: {
+        id: null, runId: null, projectId: pid, scanId: null, triggerType: "DEMO", status: "COMPLETED",
+        completenessStatus: "INSUFFICIENT_CONTEXT", evidenceCoveragePercent: 0, nodeCount: d.graph.nodes.length,
+        edgeCount: d.graph.edges.length, potentialPathCount: 0, ambiguousEdgeCount: 0, truncatedTraversal: false,
+        missingContextSummary: ["Demo mode uses illustrative static topology"], algorithmVersion: "sg-v1.0",
+        pathAlgorithmVersion: "pp-v1.0", generatedAt: null,
+      },
+      nodes: [], edges: [], paths: [], nodesTruncated: false, totalNodesInSnapshot: 0, totalEdgesInSnapshot: 0,
+    }),
+    getByScan: async (_sid) => delay({
+      snapshot: {
+        id: null, runId: null, projectId: "demo", scanId: null, triggerType: "DEMO", status: "COMPLETED",
+        completenessStatus: "INSUFFICIENT_CONTEXT", evidenceCoveragePercent: 0, nodeCount: 0, edgeCount: 0,
+        potentialPathCount: 0, ambiguousEdgeCount: 0, truncatedTraversal: false, missingContextSummary: [],
+        algorithmVersion: "sg-v1.0", pathAlgorithmVersion: "pp-v1.0", generatedAt: null,
+      },
+      nodes: [], edges: [], paths: [], nodesTruncated: false, totalNodesInSnapshot: 0, totalEdgesInSnapshot: 0,
+    }),
+    listSnapshots: async () => delay([]),
+    getSnapshot: async (_gid) => delay({
+      snapshot: {
+        id: null, runId: null, projectId: "demo", scanId: null, triggerType: "DEMO", status: "COMPLETED",
+        completenessStatus: "INSUFFICIENT_CONTEXT", evidenceCoveragePercent: 0, nodeCount: 0, edgeCount: 0,
+        potentialPathCount: 0, ambiguousEdgeCount: 0, truncatedTraversal: false, missingContextSummary: [],
+        algorithmVersion: "sg-v1.0", pathAlgorithmVersion: "pp-v1.0", generatedAt: null,
+      },
+      nodes: [], edges: [], paths: [], nodesTruncated: false, totalNodesInSnapshot: 0, totalEdgesInSnapshot: 0,
+    }),
+    getNode: async () => { throw new Error("Demo mode"); },
+    getEdge: async () => { throw new Error("Demo mode"); },
+    listPaths: async () => delay([]),
+    getPath: async () => { throw new Error("Demo mode"); },
+    compare: async () => { throw new Error("Demo mode"); },
+    projectAnalytics: async (pid) => delay({
+      projectId: pid, completenessStatus: "INSUFFICIENT_CONTEXT", totalSnapshots: 0, totalNodes: 0,
+      totalEdges: 0, potentialPathCount: 0, highPriorityPathCount: 0, exposureNodeCount: 0,
+      vulnerableComponentCount: 0, privilegedContextCount: 0, ambiguousRelationshipCount: 0,
+      averageEvidenceCoverage: 0, nodeTypeDistribution: {}, relationshipTypeDistribution: {}, recentSnapshots: [],
+    }),
+    orgAnalytics: async () => delay({
+      completenessStatus: "INSUFFICIENT_CONTEXT", totalSnapshots: 0, totalNodes: 0, totalEdges: 0,
+      potentialPathCount: 0, highPriorityPathCount: 0, exposureNodeCount: 0, vulnerableComponentCount: 0,
+      privilegedContextCount: 0, ambiguousRelationshipCount: 0, averageEvidenceCoverage: 0,
+      nodeTypeDistribution: {}, relationshipTypeDistribution: {}, recentSnapshots: [],
+    }),
+    regenerate: async () => { throw new Error("Demo mode"); },
+  },
   remediation: { list: () => delay(d.remediation) },
   policies: {
     list: () => delay(state.policies),

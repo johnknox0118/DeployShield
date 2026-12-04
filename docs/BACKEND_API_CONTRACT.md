@@ -99,3 +99,13 @@ Project-level ownership/tenancy checks are the backend's responsibility.
 - `GET /projects/{projectId}/asset-context`, `PUT /projects/{projectId}/asset-context`, `GET /projects/{projectId}/asset-context/history` — Authorized asset criticality/sensitivity management and append-only audit history.
 - `GET /risk/profiles`, `POST /admin/risk-profiles` (`ADMINISTRATOR`), `POST /admin/risk-profiles/{profileId}/activate` (`ADMINISTRATOR`) — Immutable baseline + versioned organization profile management.
 - `GET /risk/analytics` — Organization-wide contextual shift and coverage metrics.
+
+## Phase 6 Security Relationship Graph & Path Endpoints (`/api/v1`)
+- `GET /projects/{projectId}/security-graph`, `GET /projects/{projectId}/graph` — Latest immutable Phase 6 security relationship graph snapshot (and legacy-compatible projection for `GraphCanvas`).
+- `GET /scans/{scanId}/security-graph` — Snapshot generated for a specific scan.
+- `GET /projects/{projectId}/security-graphs`, `GET /security-graphs/{graphId}` — Historical immutable graph snapshots & snapshot detail.
+- `GET /security-graphs/{graphId}/nodes/{nodeId}`, `GET /security-graphs/{graphId}/edges/{edgeId}` — Node/edge metadata, DCRS links, and provenance evidence.
+- `GET /security-graphs/{graphId}/paths`, `GET /security-graphs/{graphId}/paths/{pathId}` — Bounded potential security paths, step traces, `pp-v1.0` priority rationale, and limitations notes.
+- `GET /projects/{projectId}/security-graphs/compare` — Structural and path diff between two distinct immutable snapshots.
+- `GET /projects/{projectId}/security-graph/analytics`, `GET /security-graph/analytics` — Project and organization graph/path analytics.
+- `POST /projects/{projectId}/security-graph/regenerate` (`DEVELOPER`, `SECURITY_ANALYST`, `ADMINISTRATOR` + CSRF) — Regenerate an immutable snapshot from the latest completed scan.

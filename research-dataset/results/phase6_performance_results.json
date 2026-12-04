@@ -1,0 +1,36 @@
+{
+  "benchmarkType" : "SYNTHETIC_GRAPH_SCALE",
+  "runsPerTier" : 3,
+  "maxDepthBound" : 7,
+  "maxPathsBound" : 50,
+  "maxTimeMsBound" : 1500,
+  "tiers" : [ {
+    "nodeCount" : 100,
+    "edgeCount" : 125,
+    "medianBuildMs" : 3.88,
+    "medianTraversalMs" : 5.07,
+    "pathsIdentified" : 25,
+    "traversalBounded" : true
+  }, {
+    "nodeCount" : 500,
+    "edgeCount" : 605,
+    "medianBuildMs" : 7.19,
+    "medianTraversalMs" : 4.62,
+    "pathsIdentified" : 25,
+    "traversalBounded" : true
+  }, {
+    "nodeCount" : 1000,
+    "edgeCount" : 1205,
+    "medianBuildMs" : 9.38,
+    "medianTraversalMs" : 4.87,
+    "pathsIdentified" : 25,
+    "traversalBounded" : true
+  }, {
+    "nodeCount" : 5000,
+    "edgeCount" : 6005,
+    "medianBuildMs" : 28.16,
+    "medianTraversalMs" : 10.8,
+    "pathsIdentified" : 25,
+    "traversalBounded" : true
+  } ]
+}

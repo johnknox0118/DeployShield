@@ -63,6 +63,20 @@ export interface AnalyticsApi {
 export interface IntelligenceApi {
   providers(): Promise<T.IntelligenceHealthItem[]>;
 }
+export interface SecurityGraphApi {
+  getLatest(projectId: string, maxNodes?: number): Promise<T.SecurityGraphSnapshotResponse>;
+  getByScan(scanId: string, maxNodes?: number): Promise<T.SecurityGraphSnapshotResponse>;
+  listSnapshots(projectId: string): Promise<T.SecurityGraphSnapshotSummary[]>;
+  getSnapshot(graphId: string, maxNodes?: number): Promise<T.SecurityGraphSnapshotResponse>;
+  getNode(graphId: string, nodeId: string): Promise<T.GraphNodeDetailResponse>;
+  getEdge(graphId: string, edgeId: string): Promise<T.GraphEdgeDetailResponse>;
+  listPaths(graphId: string, params?: { minTier?: string; page?: number; size?: number }): Promise<T.PotentialSecurityPath[]>;
+  getPath(graphId: string, pathId: string): Promise<T.PotentialSecurityPath>;
+  compare(projectId: string, baselineGraphId: string, targetGraphId: string): Promise<T.GraphComparisonResponse>;
+  projectAnalytics(projectId: string): Promise<T.GraphAnalyticsData>;
+  orgAnalytics(): Promise<T.GraphAnalyticsData>;
+  regenerate(projectId: string): Promise<T.SecurityGraphSnapshotResponse>;
+}
 export interface RemediationApi { list(projectId: string): Promise<T.RemediationAction[]> }
 export interface PoliciesApi { list(): Promise<T.Policy[]>; save(p: T.Policy): Promise<T.Policy>; evaluate(projectId: string, env: T.Environment): Promise<T.GateEvaluation> }
 export interface ReportsApi { list(): Promise<T.ReportItem[]>; create(r: Omit<T.ReportItem, "id" | "createdAt">): Promise<T.ReportItem> }
@@ -84,6 +98,6 @@ export interface AdminApi {
 export interface DeployShieldApi {
   mode: "demo" | "backend";
   health: HealthApi; auth: AuthApi; projects: ProjectsApi; scans: ScansApi; findings: FindingsApi; sbom: SbomApi; risk: RiskApi;
-  analytics?: AnalyticsApi; intelligence?: IntelligenceApi;
+  analytics?: AnalyticsApi; intelligence?: IntelligenceApi; securityGraph?: SecurityGraphApi;
   remediation: RemediationApi; policies: PoliciesApi; reports: ReportsApi; notifications: NotificationsApi; admin: AdminApi;
 }

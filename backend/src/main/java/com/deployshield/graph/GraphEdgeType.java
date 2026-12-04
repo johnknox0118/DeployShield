@@ -1,24 +1,29 @@
 package com.deployshield.graph;
 
-import com.fasterxml.jackson.annotation.JsonValue;
-
 public enum GraphEdgeType {
-    EXPOSES("exposes"),
-    CONTAINS("contains"),
-    DEPENDS_ON("depends_on"),
-    CONNECTS_TO("connects_to"),
-    USES_SECRET("uses_secret"),
-    HAS_PERMISSION("has_permission"),
-    AFFECTED_BY("affected_by");
+    CONTAINS(false),
+    DECLARES(true),
+    DEPENDS_ON(true),
+    ASSOCIATED_WITH(true),
+    HAS_FINDING(true),
+    AFFECTED_BY(true),
+    EXPOSES_SERVICE(true),
+    ROUTES_TO(true),
+    HAS_PRIVILEGE_CONTEXT(true),
+    MOUNTS_RESOURCE(true),
+    DECLARES_CONTROL(false),
+    POTENTIALLY_MITIGATES(false),
+    HAS_ASSET_CONTEXT(false),
+    POTENTIALLY_REACHABLE(true),
+    AMBIGUOUS_ASSOCIATION(true);
 
-    private final String label;
+    private final boolean defaultTraversable;
 
-    GraphEdgeType(String label) {
-        this.label = label;
+    GraphEdgeType(boolean defaultTraversable) {
+        this.defaultTraversable = defaultTraversable;
     }
 
-    @JsonValue
-    public String getLabel() {
-        return label;
+    public boolean isDefaultTraversable() {
+        return defaultTraversable;
     }
 }

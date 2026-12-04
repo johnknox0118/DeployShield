@@ -106,3 +106,9 @@ Phase 4 also extends `findings` (`comparison_key`, `purl`, CVSS metadata, CWEs, 
 - `asset_contexts` & `asset_context_history` (owner-configured environment tier, criticality, sensitivity, and service tier with strict NULL/`UNKNOWN` semantics)
 - `deployment_evidence` & `finding_context_correlations` (static Dockerfile/Compose/K8s evidence & attribution confidence)
 - `risk_evaluation_runs`, `finding_risk_assessments`, `risk_factor_assessments`, and `project_risk_summaries` (immutable historical DCRS runs, bounds, coverage, and per-factor provenance)
+
+## Phase 6 Schema Extension (`V6__phase6_security_relationship_graph.sql`)
+- `graph_generation_runs` & `security_graph_snapshots` (immutable snapshot metadata, `completeness_status`, `evidence_coverage_percent`, `ambiguous_edge_count`, `truncated_traversal`, missing context JSON)
+- `security_graph_nodes` & `security_graph_edges` (deduplicated nodes by `stable_key` and directed edges by SHA-256 `canonical_key` with certainty, derivation method, and `Persistable<UUID>` batch inserts)
+- `security_graph_evidence` (line-level static file/BOM provenance records)
+- `potential_security_paths`, `potential_security_path_steps`, & `path_risk_assessments` (bounded JGraphT paths, ordered step traces, and `pp-v1.0` priority rationales)

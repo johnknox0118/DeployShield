@@ -5,6 +5,7 @@ import { Maximize2, RotateCcw, Scan, ZoomIn, ZoomOut } from "lucide-react";
 import { useProjectQuery } from "@/hooks/useApi";
 import { GraphCanvas, type GraphMode } from "@/components/graph/GraphCanvas";
 import { DataTable, DemoBanner, DemoTag, Drawer, PageHeader, QueryState, SearchInput, cx } from "@/components/ui";
+import { BackendSecurityGraphView } from "@/features/graph/BackendSecurityGraphView";
 import type { SecurityGraph } from "@/types";
 import { isDemoMode } from "@/lib/demo/mode";
 
@@ -16,6 +17,13 @@ function Toggle({ label, on, set }: { label: string; on: boolean; set: (v: boole
   return <button type="button" aria-pressed={on} onClick={() => set(!on)} className={cx("rounded-md border px-2 py-1 text-[12px]", on ? "border-brand bg-brand/10 text-brand" : "border-line text-muted")}>{label}</button>;
 }
 export function GraphPage() {
+  if (!isDemoMode()) {
+    return <BackendSecurityGraphView />;
+  }
+  return <DemoGraphPage />;
+}
+
+function DemoGraphPage() {
   const q = useProjectQuery("graph") as unknown as UseQueryResult<SecurityGraph>;
   const [sel, setSel] = useState<string | null>(null); const [focus, setFocus] = useState<string | null>(null); const [full, setFull] = useState(false);
   const [mode, setMode] = useState<GraphMode>("Topology"); const [search, setSearch] = useState(""); const [types, setTypes] = useState<string[]>(TYPES); const [risks, setRisks] = useState<string[]>(RISKS);

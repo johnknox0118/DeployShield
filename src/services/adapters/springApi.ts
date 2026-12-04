@@ -123,6 +123,28 @@ export const SpringDeployShieldApi: DeployShieldApi = {
   intelligence: {
     providers: () => http("/intelligence/providers"),
   },
+  securityGraph: {
+    getLatest: (pid, maxNodes = 500) => http(`/projects/${encodeURIComponent(pid)}/security-graph?maxNodes=${maxNodes}`),
+    getByScan: (sid, maxNodes = 500) => http(`/scans/${encodeURIComponent(sid)}/security-graph?maxNodes=${maxNodes}`),
+    listSnapshots: (pid) => http(`/projects/${encodeURIComponent(pid)}/security-graphs`),
+    getSnapshot: (gid, maxNodes = 500) => http(`/security-graphs/${encodeURIComponent(gid)}?maxNodes=${maxNodes}`),
+    getNode: (gid, nid) => http(`/security-graphs/${encodeURIComponent(gid)}/nodes/${encodeURIComponent(nid)}`),
+    getEdge: (gid, eid) => http(`/security-graphs/${encodeURIComponent(gid)}/edges/${encodeURIComponent(eid)}`),
+    listPaths: (gid, params) => {
+      const q = new URLSearchParams();
+      if (params?.minTier) q.set("minTier", params.minTier);
+      if (params?.page !== undefined) q.set("page", String(params.page));
+      if (params?.size !== undefined) q.set("size", String(params.size));
+      const qs = q.toString();
+      return http(`/security-graphs/${encodeURIComponent(gid)}/paths${qs ? `?${qs}` : ""}`);
+    },
+    getPath: (gid, pathId) => http(`/security-graphs/${encodeURIComponent(gid)}/paths/${encodeURIComponent(pathId)}`),
+    compare: (pid, baselineGraphId, targetGraphId) =>
+      http(`/projects/${encodeURIComponent(pid)}/security-graphs/compare?baselineGraphId=${encodeURIComponent(baselineGraphId)}&targetGraphId=${encodeURIComponent(targetGraphId)}`),
+    projectAnalytics: (pid) => http(`/projects/${encodeURIComponent(pid)}/security-graph/analytics`),
+    orgAnalytics: () => http("/security-graph/analytics"),
+    regenerate: (pid) => http(`/projects/${encodeURIComponent(pid)}/security-graph/regenerate`, { method: "POST" }),
+  },
   remediation: { list: (pid) => http(`/projects/${pid}/remediations`) },
   policies: {
     list: () => http("/policies"), save: (p) => http(`/policies/${p.id}`, { method: "PATCH", body: JSON.stringify(p) }),

@@ -36,5 +36,11 @@
 - Wired automatic risk scoring into `ScanWorker`, intelligence-sync reassessment in `IntelligenceSyncService`, REST APIs in `RiskController`, and Phase 5 UI dashboards/breakdowns/admin profiles
 - Verified with `RiskEngineUnitTest` (5/5), `ResearchEvaluationHarnessTest` (`phase5_risk_vectors.json`), `Phase5PostgresIntegrationTest`, Vitest (`phase5.test.tsx`), and live Playwright (`phase5-backend.spec.ts`)
 
-## Phase 6–7: Attack Relationship Graph, Remediation Simulation & Policy Gate Enforcement (Planned)
-- Attack path reachability modeling (`/projects/{id}/graph`), remediation simulation/planning (`/projects/{id}/remediations`), policy gate engine (`/policy-gates/evaluate`), report exports, notifications, and CI/CD webhooks
+## Phase 6: Evidence-Based Attack Relationship Graph & Security Path Intelligence (Completed)
+- Implemented `GraphTopologyExtractor`, `SecurityGraphBuilder` (`GraphNodeFactory`, `GraphEdgeFactory`), `PotentialPathAnalysisService` (`JGraphT` bounded DFS `MAX_DEPTH=7`, `MAX_PATHS=50`, `MAX_TIME_MS=1500`), `PathPriorityService` (`pp-v1.0` anchored on max unique finding DCRS), `PathExplanationService`, `GraphValidationService`, `GraphComparisonService`, `GraphAnalyticsService`, and `GraphController`
+- Added Flyway `V6__phase6_security_relationship_graph.sql` (8 normalized immutable snapshot, node, edge, evidence, path, step, and path-priority tables) with `Persistable<UUID>` batch persistence
+- Wired automatic non-fatal graph generation into `ScanWorker` (`INITIAL_SCAN`) and `RiskAssessmentService` (`RISK_REASSESS`) plus live Cytoscape dashed-uncertainty visualization, Potential Path Explorer, Node/Edge Evidence Drawers, snapshot comparison, and Dashboard Graph Analytics cards (`BackendSecurityGraphView.tsx`)
+- Validated with `SecurityGraphUnitTest` (`4/4`), `GraphResearchEvaluationTest` (`6` synthetic scenarios), `GraphPerformanceBenchmarkTest` (`100`–`5,000` nodes), `Phase6PostgresIntegrationTest`, Vitest (`phase6.test.tsx`), and live Playwright E2E (`phase6-backend.spec.ts`)
+
+## Phase 7: Remediation Simulation, Policy Gate Enforcement & Reporting (Planned)
+- Remediation optimization/planning (`/projects/{id}/remediations`), policy gate evaluation engine (`/policy-gates/evaluate`), report exports, notifications, and CI/CD webhooks
