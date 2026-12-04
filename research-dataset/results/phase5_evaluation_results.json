@@ -1,0 +1,288 @@
+{
+  "generatedAt" : "2026-12-04T12:41:31.056926600Z",
+  "recordOrigin" : "SYNTHETIC_CONTROLLED",
+  "scenarioCount" : 12,
+  "evaluationBatchDurationMs" : 69,
+  "baselineComparisons" : [ {
+    "strategy" : "RAW_SEVERITY",
+    "precisionAt5" : 0.8,
+    "recallAt5" : 0.667,
+    "ndcgAt5" : 0.691,
+    "ndcgAt10" : 0.848,
+    "spearmanRho" : 0.616,
+    "kendallTau" : 0.538,
+    "pairwiseAccuracy" : 0.769
+  }, {
+    "strategy" : "CVSS_ONLY",
+    "precisionAt5" : 0.6,
+    "recallAt5" : 0.5,
+    "ndcgAt5" : 0.662,
+    "ndcgAt10" : 0.846,
+    "spearmanRho" : 0.455,
+    "kendallTau" : 0.354,
+    "pairwiseAccuracy" : 0.677
+  }, {
+    "strategy" : "EPSS_KEV_ONLY",
+    "precisionAt5" : 1.0,
+    "recallAt5" : 0.833,
+    "ndcgAt5" : 0.964,
+    "ndcgAt10" : 0.966,
+    "spearmanRho" : 0.693,
+    "kendallTau" : 0.569,
+    "pairwiseAccuracy" : 0.785
+  }, {
+    "strategy" : "DCRS_V1_0",
+    "precisionAt5" : 1.0,
+    "recallAt5" : 0.833,
+    "ndcgAt5" : 0.949,
+    "ndcgAt10" : 0.98,
+    "spearmanRho" : 0.936,
+    "kendallTau" : 0.846,
+    "pairwiseAccuracy" : 0.923
+  }, {
+    "strategy" : "PROFILE_EXPLOIT_HEAVY",
+    "precisionAt5" : 0.8,
+    "recallAt5" : 0.667,
+    "ndcgAt5" : 0.85,
+    "ndcgAt10" : 0.963,
+    "spearmanRho" : 0.892,
+    "kendallTau" : 0.785,
+    "pairwiseAccuracy" : 0.892
+  }, {
+    "strategy" : "PROFILE_EXPOSURE_HEAVY",
+    "precisionAt5" : 1.0,
+    "recallAt5" : 0.833,
+    "ndcgAt5" : 0.985,
+    "ndcgAt10" : 0.985,
+    "spearmanRho" : 0.968,
+    "kendallTau" : 0.908,
+    "pairwiseAccuracy" : 0.954
+  } ],
+  "ablationRuns" : [ {
+    "strategy" : "WITHOUT_VULNERABILITY_SEVERITY",
+    "precisionAt5" : 1.0,
+    "recallAt5" : 0.833,
+    "ndcgAt5" : 0.94,
+    "ndcgAt10" : 0.97,
+    "spearmanRho" : 0.917,
+    "kendallTau" : 0.815,
+    "pairwiseAccuracy" : 0.908
+  }, {
+    "strategy" : "WITHOUT_EPSS_PROBABILITY",
+    "precisionAt5" : 1.0,
+    "recallAt5" : 0.833,
+    "ndcgAt5" : 0.949,
+    "ndcgAt10" : 0.98,
+    "spearmanRho" : 0.936,
+    "kendallTau" : 0.846,
+    "pairwiseAccuracy" : 0.923
+  }, {
+    "strategy" : "WITHOUT_KEV_EVIDENCE",
+    "precisionAt5" : 1.0,
+    "recallAt5" : 0.833,
+    "ndcgAt5" : 0.965,
+    "ndcgAt10" : 0.965,
+    "spearmanRho" : 0.968,
+    "kendallTau" : 0.877,
+    "pairwiseAccuracy" : 0.938
+  }, {
+    "strategy" : "WITHOUT_DEPLOYMENT_EXPOSURE",
+    "precisionAt5" : 0.8,
+    "recallAt5" : 0.667,
+    "ndcgAt5" : 0.85,
+    "ndcgAt10" : 0.963,
+    "spearmanRho" : 0.885,
+    "kendallTau" : 0.754,
+    "pairwiseAccuracy" : 0.877
+  }, {
+    "strategy" : "WITHOUT_CONTAINER_PRIVILEGE",
+    "precisionAt5" : 1.0,
+    "recallAt5" : 0.833,
+    "ndcgAt5" : 0.94,
+    "ndcgAt10" : 0.973,
+    "spearmanRho" : 0.936,
+    "kendallTau" : 0.846,
+    "pairwiseAccuracy" : 0.923
+  }, {
+    "strategy" : "WITHOUT_DEPENDENCY_CONTEXT",
+    "precisionAt5" : 1.0,
+    "recallAt5" : 0.833,
+    "ndcgAt5" : 0.949,
+    "ndcgAt10" : 0.98,
+    "spearmanRho" : 0.936,
+    "kendallTau" : 0.846,
+    "pairwiseAccuracy" : 0.923
+  }, {
+    "strategy" : "WITHOUT_ASSET_CRITICALITY",
+    "precisionAt5" : 1.0,
+    "recallAt5" : 0.833,
+    "ndcgAt5" : 0.949,
+    "ndcgAt10" : 0.98,
+    "spearmanRho" : 0.936,
+    "kendallTau" : 0.846,
+    "pairwiseAccuracy" : 0.923
+  }, {
+    "strategy" : "WITHOUT_SECURITY_CONTROL_WEAKNESS",
+    "precisionAt5" : 1.0,
+    "recallAt5" : 0.833,
+    "ndcgAt5" : 0.94,
+    "ndcgAt10" : 0.97,
+    "spearmanRho" : 0.917,
+    "kendallTau" : 0.815,
+    "pairwiseAccuracy" : 0.908
+  } ],
+  "missingEvidenceSensitivityCurve" : [ {
+    "droppedFactorsCount" : 0,
+    "averageEvidenceCoveragePercent" : 90.42,
+    "averageUncertaintyIntervalWidth" : 9.58,
+    "abstainedInsufficientContextCount" : 1
+  }, {
+    "droppedFactorsCount" : 2,
+    "averageEvidenceCoveragePercent" : 76.79,
+    "averageUncertaintyIntervalWidth" : 23.21,
+    "abstainedInsufficientContextCount" : 1
+  }, {
+    "droppedFactorsCount" : 4,
+    "averageEvidenceCoveragePercent" : 52.56,
+    "averageUncertaintyIntervalWidth" : 47.44,
+    "abstainedInsufficientContextCount" : 1
+  }, {
+    "droppedFactorsCount" : 6,
+    "averageEvidenceCoveragePercent" : 36.99,
+    "averageUncertaintyIntervalWidth" : 63.01,
+    "abstainedInsufficientContextCount" : 1
+  } ],
+  "dcrsScenarioOutcomes" : [ {
+    "dcrsScore" : 87.05,
+    "originalSeverity" : "MEDIUM",
+    "upperBound" : 87.05,
+    "name" : "Moderate CVSS + KEV + Public Ingress + Root Privileged Prod",
+    "goldRank" : 1,
+    "expectedClassification" : "CRITICAL",
+    "id" : "SCN-01",
+    "evidenceCoveragePercent" : 100.00,
+    "lowerBound" : 87.05,
+    "classification" : "CRITICAL"
+  }, {
+    "dcrsScore" : 95.84,
+    "originalSeverity" : "CRITICAL",
+    "upperBound" : 95.84,
+    "name" : "High CVSS + KEV + Public LoadBalancer + Root + Direct Dep",
+    "goldRank" : 1,
+    "expectedClassification" : "CRITICAL",
+    "id" : "SCN-02",
+    "evidenceCoveragePercent" : 100.00,
+    "lowerBound" : 95.84,
+    "classification" : "CRITICAL"
+  }, {
+    "dcrsScore" : 74.27,
+    "originalSeverity" : "HIGH",
+    "upperBound" : 74.27,
+    "name" : "Privileged Pod HostNetwork Public Prod + High CVSS (non-KEV)",
+    "goldRank" : 2,
+    "expectedClassification" : "HIGH",
+    "id" : "SCN-03",
+    "evidenceCoveragePercent" : 100.00,
+    "lowerBound" : 74.27,
+    "classification" : "HIGH"
+  }, {
+    "dcrsScore" : 65.67,
+    "originalSeverity" : "HIGH",
+    "upperBound" : 65.67,
+    "name" : "High Asset Tier Staging + Public Compose Port + High EPSS",
+    "goldRank" : 3,
+    "expectedClassification" : "HIGH",
+    "id" : "SCN-04",
+    "evidenceCoveragePercent" : 100.00,
+    "lowerBound" : 65.67,
+    "classification" : "HIGH"
+  }, {
+    "dcrsScore" : 83.18,
+    "originalSeverity" : "HIGH",
+    "upperBound" : 83.18,
+    "name" : "Public Exposed Container + Secret Config Leak + Prod",
+    "goldRank" : 4,
+    "expectedClassification" : "HIGH",
+    "id" : "SCN-05",
+    "evidenceCoveragePercent" : 100.00,
+    "lowerBound" : 83.18,
+    "classification" : "CRITICAL"
+  }, {
+    "dcrsScore" : 37.03,
+    "originalSeverity" : "CRITICAL",
+    "upperBound" : 37.03,
+    "name" : "High CVSS + Restricted Internal ClusterIP + Non-Root + NetworkPolicy",
+    "goldRank" : 10,
+    "expectedClassification" : "LOW",
+    "id" : "SCN-06",
+    "evidenceCoveragePercent" : 100.00,
+    "lowerBound" : 37.03,
+    "classification" : "LOW"
+  }, {
+    "dcrsScore" : 41.46,
+    "originalSeverity" : "MEDIUM",
+    "upperBound" : 41.46,
+    "name" : "Conflicting CVSS Intelligence + Internal Service + Transitive Dep",
+    "goldRank" : 9,
+    "expectedClassification" : "MEDIUM",
+    "id" : "SCN-07",
+    "evidenceCoveragePercent" : 100.00,
+    "lowerBound" : 41.46,
+    "classification" : "MEDIUM"
+  }, {
+    "dcrsScore" : 72.69,
+    "originalSeverity" : "HIGH",
+    "upperBound" : 76.79,
+    "name" : "Stale KEV + Partial Deployment Exposure + Prod",
+    "goldRank" : 5,
+    "expectedClassification" : "HIGH",
+    "id" : "SCN-08",
+    "evidenceCoveragePercent" : 85.00,
+    "lowerBound" : 61.79,
+    "classification" : "HIGH"
+  }, {
+    "dcrsScore" : 68.18,
+    "originalSeverity" : "HIGH",
+    "upperBound" : 68.18,
+    "name" : "Config-Only Privileged Container on Staging Host",
+    "goldRank" : 6,
+    "expectedClassification" : "HIGH",
+    "id" : "SCN-09",
+    "evidenceCoveragePercent" : 100.00,
+    "lowerBound" : 68.18,
+    "classification" : "HIGH"
+  }, {
+    "dcrsScore" : 48.71,
+    "originalSeverity" : "MEDIUM",
+    "upperBound" : 51.27,
+    "name" : "Ambiguous Multi-Service Correlation (Public vs Internal) + Incomplete Graph",
+    "goldRank" : 8,
+    "expectedClassification" : "MEDIUM",
+    "id" : "SCN-10",
+    "evidenceCoveragePercent" : 95.00,
+    "lowerBound" : 46.27,
+    "classification" : "MEDIUM"
+  }, {
+    "dcrsScore" : 18.78,
+    "originalSeverity" : "LOW",
+    "upperBound" : 18.78,
+    "name" : "Low CVSS + Non-Root + Internal Only + Dev Sandbox",
+    "goldRank" : 12,
+    "expectedClassification" : "MINIMAL",
+    "id" : "SCN-11",
+    "evidenceCoveragePercent" : 100.00,
+    "lowerBound" : 18.78,
+    "classification" : "MINIMAL"
+  }, {
+    "dcrsScore" : -1,
+    "originalSeverity" : "UNKNOWN",
+    "upperBound" : 100.00,
+    "name" : "Unknown Context Only (Unknown Severity, No EPSS/KEV/Manifest/Asset)",
+    "goldRank" : 11,
+    "expectedClassification" : "INSUFFICIENT_CONTEXT",
+    "id" : "SCN-12",
+    "evidenceCoveragePercent" : 5.00,
+    "lowerBound" : 5.00,
+    "classification" : "INSUFFICIENT_CONTEXT"
+  } ]
+}

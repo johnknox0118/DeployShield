@@ -45,6 +45,7 @@ export const SpringDeployShieldApi: DeployShieldApi = {
     list: () => http("/findings"), get: (id) => http(`/findings/${encodeURIComponent(id)}`),
     update: (id, patch) => http(`/findings/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) }),
     intelligence: (id) => http(`/findings/${encodeURIComponent(id)}/intelligence`),
+    risk: (id) => http(`/findings/${encodeURIComponent(id)}/risk`),
     history: (id) => http(`/findings/${encodeURIComponent(id)}/history`),
     review: (id, req) => http(`/findings/${encodeURIComponent(id)}/review`, { method: "POST", body: JSON.stringify(req) }),
   },
@@ -81,8 +82,34 @@ export const SpringDeployShieldApi: DeployShieldApi = {
     },
   },
   risk: {
-    get: (pid) => http(`/projects/${encodeURIComponent(pid)}/risk`), graph: (pid) => http(`/projects/${encodeURIComponent(pid)}/graph`),
-    dashboard: () => http("/dashboard"), history: (pid) => http(`/projects/${encodeURIComponent(pid)}/history`),
+    get: (pid) => http(`/projects/${encodeURIComponent(pid)}/risk`),
+    summary: (pid) => http(`/projects/${encodeURIComponent(pid)}/risk/summary`),
+    prioritized: (pid, params) => {
+      const q = new URLSearchParams();
+      if (params?.classification && params.classification !== "ALL") q.set("classification", params.classification);
+      if (params?.kevOnly) q.set("kevOnly", "true");
+      if (params?.unknownContextOnly) q.set("unknownContextOnly", "true");
+      if (params?.category && params.category !== "ALL") q.set("category", params.category);
+      if (params?.minCoverage !== undefined) q.set("minCoverage", String(params.minCoverage));
+      if (params?.sortBy) q.set("sortBy", params.sortBy);
+      if (params?.page !== undefined) q.set("page", String(params.page));
+      if (params?.size !== undefined) q.set("size", String(params.size));
+      const qs = q.toString();
+      return http(`/projects/${encodeURIComponent(pid)}/risk/prioritized${qs ? `?${qs}` : ""}`);
+    },
+    assessmentRuns: (pid) => http(`/projects/${encodeURIComponent(pid)}/risk/history`),
+    reassess: (pid, profileVersionId) => {
+      const qs = profileVersionId ? `?profileVersionId=${encodeURIComponent(profileVersionId)}` : "";
+      return http(`/projects/${encodeURIComponent(pid)}/risk/reassess${qs}`, { method: "POST" });
+    },
+    assetContext: (pid) => http(`/projects/${encodeURIComponent(pid)}/asset-context`),
+    updateAssetContext: (pid, req) => http(`/projects/${encodeURIComponent(pid)}/asset-context`, { method: "PUT", body: JSON.stringify(req) }),
+    assetContextHistory: (pid) => http(`/projects/${encodeURIComponent(pid)}/asset-context/history`),
+    profiles: () => http("/risk/profiles"),
+    analytics: () => http("/risk/analytics"),
+    graph: (pid) => http(`/projects/${encodeURIComponent(pid)}/graph`),
+    dashboard: () => http("/dashboard"),
+    history: (pid) => http(`/projects/${encodeURIComponent(pid)}/history`),
   },
   analytics: {
     get: (params) => {
@@ -123,5 +150,7 @@ export const SpringDeployShieldApi: DeployShieldApi = {
       const q = provider ? `?provider=${encodeURIComponent(provider)}` : "";
       return http(`/admin/intelligence/sync${q}`, { method: "POST" });
     },
+    createRiskProfile: (req) => http("/admin/risk-profiles", { method: "POST", body: JSON.stringify(req) }),
+    activateRiskProfile: (profileId) => http(`/admin/risk-profiles/${encodeURIComponent(profileId)}/activate`, { method: "POST" }),
   },
 };

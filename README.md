@@ -61,3 +61,7 @@ npm ci && npm run typecheck && npm test && npm run build
 npx playwright install chromium && npm run e2e     # 20 tests: flow (A–F), interactions, audit (routes/overflow/theme)
 ```
 If the Playwright CDN is blocked, point `PW_CHROMIUM_PATH` at any Chromium binary. See `docs/FRONTEND_VALIDATION.md`, `docs/BACKEND_API_CONTRACT.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/FRONTEND_FREEZE_REPORT.md`.
+
+## Phase 5 Contextual Risk Intelligence Highlights
+- Implemented **DCRS v1.0** deterministic contextual risk prioritization engine (`com.deployshield.risk`), persisting immutable evaluation runs, finding risk assessments (`[lowerBound, upperBound]` uncertainty intervals + evidence coverage %), factor breakdowns, static deployment evidence, and authorized asset contexts in PostgreSQL (`Flyway V5`).
+- Reproducible Phase 5 validation & benchmark report: `docs/PHASE_5_VALIDATION.md`, baseline comparison: `docs/BASELINE_COMPARISON_REPORT.md`.

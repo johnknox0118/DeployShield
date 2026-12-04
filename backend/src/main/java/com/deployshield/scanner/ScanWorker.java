@@ -17,6 +17,7 @@ import com.deployshield.project.SourceFile;
 import com.deployshield.project.SourceFileRepository;
 import com.deployshield.project.SourceLifecycleState;
 import com.deployshield.project.SourceStorageService;
+import com.deployshield.risk.RiskAssessmentService;
 import com.deployshield.sbom.SbomArtifact;
 import com.deployshield.sbom.SbomArtifactRepository;
 import com.deployshield.sbom.SbomComponent;
@@ -63,6 +64,7 @@ public class ScanWorker {
     private final ScanEventService eventService;
     private final ScanCancellationService cancellationService;
     private final AuditService auditService;
+    private final RiskAssessmentService riskAssessmentService;
     private final TransactionTemplate txTemplate;
 
     public ScanWorker(
@@ -83,6 +85,7 @@ public class ScanWorker {
             ScanEventService eventService,
             ScanCancellationService cancellationService,
             AuditService auditService,
+            RiskAssessmentService riskAssessmentService,
             PlatformTransactionManager transactionManager
     ) {
         this.scanRepository = scanRepository;
@@ -102,6 +105,7 @@ public class ScanWorker {
         this.eventService = eventService;
         this.cancellationService = cancellationService;
         this.auditService = auditService;
+        this.riskAssessmentService = riskAssessmentService;
         this.txTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -220,6 +224,27 @@ public class ScanWorker {
                 eventService.emit(scanId, ctx.organizationId(), ScanEventType.STAGE_COMPLETED,
                         "CycloneDX SBOM", 96,
                         "Generated CycloneDX SBOM (" + componentCount + " components).", null);
+            }
+
+            checkCancelled(scanId);
+            if (riskAssessmentService != null) {
+                updateProgress(scanId, "Contextual risk scoring", 97);
+                eventService.emit(scanId, ctx.organizationId(), ScanEventType.STAGE_STARTED,
+                        "Contextual risk scoring", 97, "Evaluating DCRS v1.0 contextual risk factors and uncertainty intervals.", null);
+                try {
+                    var riskSummary = riskAssessmentService.evaluateScanRisk(
+                            ctx.organizationId(), ctx.projectId(), ctx.scanId(), ctx.sourceId(),
+                            "INITIAL_SCAN", ctx.triggeredByEmail(), null);
+                    eventService.emit(scanId, ctx.organizationId(), ScanEventType.STAGE_COMPLETED,
+                            "Contextual risk scoring", 99,
+                            "Computed DCRS Project Risk Index " + riskSummary.projectRiskIndex()
+                                    + " (" + riskSummary.averageEvidenceCoverage() + "% avg evidence coverage).", null);
+                } catch (Exception riskEx) {
+                    log.warn("Non-fatal Phase 5 contextual risk evaluation failure for scan {}: {}", scanId, riskEx.getMessage());
+                    eventService.emit(scanId, ctx.organizationId(), ScanEventType.STAGE_COMPLETED,
+                            "Contextual risk scoring", 99,
+                            "Scan findings saved; contextual risk scoring deferred due to non-fatal context evaluation issue.", null);
+                }
             }
 
             checkCancelled(scanId);

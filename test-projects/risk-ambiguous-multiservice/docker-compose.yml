@@ -1,0 +1,12 @@
+services:
+  public-frontend:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+  internal-worker:
+    image: busybox:1.36
+    expose:
+      - "9090"
+    read_only: true
+    cap_drop:
+      - ALL

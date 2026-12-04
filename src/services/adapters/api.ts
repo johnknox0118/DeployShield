@@ -29,6 +29,7 @@ export interface FindingsApi {
   get(id: string): Promise<T.Finding | undefined>;
   update(id: string, patch: Partial<Pick<T.Finding, "status">>): Promise<T.Finding>;
   intelligence?(id: string): Promise<T.FindingIntelligence>;
+  risk?(id: string): Promise<T.FindingRiskAssessment>;
   history?(id: string): Promise<T.FindingReviewHistoryItem[]>;
   review?(id: string, req: T.FindingReviewRequest): Promise<T.Finding>;
 }
@@ -41,7 +42,21 @@ export interface SbomApi {
   dependencyGraph?(projectId: string, params?: { onlyVulnerable?: boolean; search?: string; maxNodes?: number }): Promise<T.DependencyGraphData>;
   licenses?(projectId: string, license?: string): Promise<T.LicenseInventoryData>;
 }
-export interface RiskApi { get(projectId: string): Promise<T.RiskFactors[]>; graph(projectId: string): Promise<T.SecurityGraph>; dashboard(): Promise<T.DashboardData>; history(projectId: string): Promise<T.VersionEntry[]> }
+export interface RiskApi {
+  get(projectId: string): Promise<T.RiskFactors[]>;
+  summary?(projectId: string): Promise<T.ProjectRiskSummary>;
+  prioritized?(projectId: string, params?: { classification?: string; kevOnly?: boolean; unknownContextOnly?: boolean; category?: string; minCoverage?: number; sortBy?: string; page?: number; size?: number }): Promise<T.PrioritizedFindingRisk[]>;
+  assessmentRuns?(projectId: string): Promise<T.RiskEvaluationRun[]>;
+  reassess?(projectId: string, profileVersionId?: string): Promise<T.ProjectRiskSummary>;
+  assetContext?(projectId: string): Promise<T.AssetContext>;
+  updateAssetContext?(projectId: string, req: { environmentTier: string; businessCriticality: string; dataSensitivity: string; serviceImportance: string; justification?: string }): Promise<T.AssetContext>;
+  assetContextHistory?(projectId: string): Promise<T.AssetContextHistory[]>;
+  profiles?(): Promise<T.RiskProfile[]>;
+  analytics?(): Promise<T.RiskAnalyticsData>;
+  graph(projectId: string): Promise<T.SecurityGraph>;
+  dashboard(): Promise<T.DashboardData>;
+  history(projectId: string): Promise<T.VersionEntry[]>;
+}
 export interface AnalyticsApi {
   get(params?: { projectId?: string; scanId?: string }): Promise<T.SupplyChainAnalyticsData>;
 }
@@ -62,6 +77,8 @@ export interface AdminApi {
   intelligenceHealth?(): Promise<T.IntelligenceHealthItem[]>;
   intelligenceHistory?(): Promise<T.IntelligenceSyncHistoryItem[]>;
   syncIntelligence?(provider?: string): Promise<T.IntelligenceHealthItem[]>;
+  createRiskProfile?(req: { profileKey: string; name: string; description?: string; weights: Record<string, number>; thresholds: Record<string, number>; minEvidenceCoverage: number; changeNote?: string }): Promise<T.RiskProfile>;
+  activateRiskProfile?(profileId: string): Promise<T.RiskProfile>;
 }
 
 export interface DeployShieldApi {

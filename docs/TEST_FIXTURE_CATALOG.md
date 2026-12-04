@@ -17,3 +17,8 @@ Detailed baseline and security fixture expectations are maintained in [test-proj
 - **Cross-Ecosystem Collision (`cross-ecosystem-collision/`)**: Declares `yaml` and `semver` in both `package.json` (`npm`) and `requirements.txt` (`pypi`) to verify strict ecosystem isolation (`PackageIdentityService`, `VulnerabilityCorrelationService`).
 - **Cyclic & Incomplete SBOM (`incomplete-sbom-and-cycles/cyclonedx-cycles.json`)**: Valid synthetic CycloneDX 1.5 BOM containing an `alpha -> beta -> alpha` cycle and disconnected `gamma` component to test `CycleDetector` and `incompleteGraph = true` preservation.
 - **Scan Revision Comparison Pair (`comparison-rev1/pom.xml`, `comparison-rev2/pom.xml`)**: Baseline vs patched/added dependency manifests driving deterministic finding and SBOM component diffs across live scans.
+
+## Phase 5 Controlled Contextual Risk Fixtures
+- **High CVSS Restricted Sandbox (`risk-high-cvss-restricted/`)**: Maven `log4j-core:2.14.1` paired with non-root `USER 1001` Dockerfile, read-only/dropped-cap internal Compose `expose: 8080`, and deny-all K8s `NetworkPolicy`.
+- **Moderate CVSS Exposed Gateway (`risk-moderate-kev-public/`)**: `lodash:4.17.20` paired with `USER root` Dockerfile, public Kubernetes `Ingress` (`checkout.example.com`), and `LoadBalancer` Service.
+- **Ambiguous Multi-Service Stack (`risk-ambiguous-multiservice/`)**: Competing public frontend (`ports: "80:80"`) and hardened internal worker (`expose: "9090"`) with `shared-util` SBOM triggering `AMBIGUOUS` correlation.

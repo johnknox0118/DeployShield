@@ -100,3 +100,9 @@ Phase 4 also extends `findings` (`comparison_key`, `purl`, CVSS metadata, CWEs, 
 - Credentials are supplied exclusively via environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`).
 - `backend/src/main/resources/application.yml` intentionally omits any default value for `DB_PASSWORD` so the application cannot accidentally boot with a hardcoded secret.
 - Local PostgreSQL runs via root `docker-compose.yml` using `.env` (gitignored).
+
+## Phase 5 Schema Extension (`V5__phase5_contextual_risk_engine.sql`)
+- `risk_scoring_profiles` & `risk_profile_versions` (seeded with immutable `default-research-v1` baseline `1.0.0`, `dcrs-v1.0`)
+- `asset_contexts` & `asset_context_history` (owner-configured environment tier, criticality, sensitivity, and service tier with strict NULL/`UNKNOWN` semantics)
+- `deployment_evidence` & `finding_context_correlations` (static Dockerfile/Compose/K8s evidence & attribution confidence)
+- `risk_evaluation_runs`, `finding_risk_assessments`, `risk_factor_assessments`, and `project_risk_summaries` (immutable historical DCRS runs, bounds, coverage, and per-factor provenance)

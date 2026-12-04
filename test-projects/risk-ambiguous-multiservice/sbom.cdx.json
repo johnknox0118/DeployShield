@@ -1,0 +1,14 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "components": [
+    {
+      "bom-ref": "pkg:npm/shared-util@1.0.0",
+      "type": "library",
+      "name": "shared-util",
+      "version": "1.0.0",
+      "purl": "pkg:npm/shared-util@1.0.0"
+    }
+  ]
+}

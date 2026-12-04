@@ -120,3 +120,10 @@ Inspection of the frontend v2.2 source revealed the following contract nuances a
    - `AuditResult`: `"Success"`, `"Denied"`
    - `GraphNodeType` / `GraphRiskLevel` / `GraphEdgeType` / `RemediationState`: lowercase (`"internet"`, `"critical"`, `"depends_on"`, `"prioritized"`)
    - `RemediationEffort`: `"Low"`, `"Medium"`, `"High"`
+
+## Phase 5 Contextual Risk Endpoints (`RiskController`, `/api/v1`)
+- `GET /projects/{projectId}/risk`, `GET /projects/{projectId}/risk/summary`, `GET /projects/{projectId}/risk/prioritized`, `GET /projects/{projectId}/risk/history`, `POST /projects/{projectId}/risk/reassess`
+- `GET /scans/{scanId}/risk`, `GET /findings/{findingId}/risk`
+- `GET /projects/{projectId}/asset-context`, `PUT /projects/{projectId}/asset-context`, `GET /projects/{projectId}/asset-context/history`
+- `GET /risk/profiles`, `POST /admin/risk-profiles`, `POST /admin/risk-profiles/{profileId}/activate`
+- `GET /risk/analytics`

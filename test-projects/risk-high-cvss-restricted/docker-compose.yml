@@ -1,0 +1,8 @@
+services:
+  internal-worker:
+    image: internal-worker:1.0.0
+    read_only: true
+    cap_drop:
+      - ALL
+    expose:
+      - "8080"

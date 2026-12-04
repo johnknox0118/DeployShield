@@ -35,7 +35,7 @@ export const router = createBrowserRouter([
       { path: "projects", element: <ProjectsPage /> }, { path: "projects/new", element: <NewProjectPage /> },
       { path: "projects/:projectId", children: [
         { index: true, element: <Navigate to="overview" replace /> },
-        scoped("overview", ProjectOverviewPage), scoped("scans", ScansListPage), scoped("findings", FindingsPage), scoped("graph", GraphPage),
+        scoped("overview", ProjectOverviewPage), scoped("scans", ScansListPage), scoped("findings", FindingsPage), scoped("risk", RiskPage), scoped("graph", GraphPage),
         scoped("sbom", SbomPage), scoped("dependencies", DependenciesPage), scoped("remediation", RemediationPage),
         scoped("policies", PoliciesPage), scoped("history", HistoryPage), scoped("settings", SettingsPage),
       ] },
@@ -53,7 +53,7 @@ export const router = createBrowserRouter([
   { path: "/admin", element: <AppShell />, children: [
     { index: true, element: <Navigate to="users" replace /> },
     { path: "users", element: <AdminPage section="users" /> }, { path: "roles", element: <AdminPage section="roles" /> },
-    { path: "scanner-health", element: <AdminPage section="scanner-health" /> }, { path: "system", element: <AdminPage section="system" /> }, { path: "audit", element: <AuditPage /> },
+    { path: "scanner-health", element: <AdminPage section="scanner-health" /> }, { path: "risk-profiles", element: <AdminPage section="risk-profiles" /> }, { path: "system", element: <AdminPage section="system" /> }, { path: "audit", element: <AuditPage /> },
   ] },
   { path: "*", element: <Navigate to="/" replace /> },
 ]);

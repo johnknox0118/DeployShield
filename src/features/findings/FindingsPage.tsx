@@ -7,6 +7,7 @@ import { useFindings } from "@/hooks/useApi";
 import { TabPanel, ResponsiveData, DemoBanner, Drawer, EmptyState, PageHeader, QueryState, SearchInput, SelectField, SeverityBadge, StatusBadge, Tabs, type Column } from "@/components/ui";
 import type { Finding, FindingStatus } from "@/types";
 import { isDemoMode, modeText } from "@/lib/demo/mode";
+import { FindingBreakdownPanel } from "@/features/risk/RiskPage";
 
 const DETAIL_TABS = ["Overview", "Evidence", "Context", "Remediation", "Relationships", "History", "Intelligence"];
 const REVIEW_STATUSES: FindingStatus[] = ["OPEN", "UNDER_REVIEW", "REVIEWED", "ACCEPTED", "RESOLVED", "FALSE_POSITIVE"];
@@ -26,6 +27,13 @@ export function FindingDetail({ f }: { f: Finding }) {
     queryKey: ["finding-intel", f.id],
     queryFn: () => (api.findings.intelligence ? api.findings.intelligence(f.id) : Promise.resolve(undefined)),
     enabled: !demo && tab === "Intelligence",
+    retry: 0,
+  });
+
+  const riskQ = useQuery({
+    queryKey: ["finding-risk", f.id],
+    queryFn: () => (api.findings.risk ? api.findings.risk(f.id) : Promise.resolve(undefined)),
+    enabled: !demo && tab === "Context",
     retry: 0,
   });
 
@@ -131,24 +139,38 @@ export function FindingDetail({ f }: { f: Finding }) {
         )}
         {tab === "Context" && (
           <div className="space-y-3">
-            {f.contextScore !== undefined ? (
-              <div>
-                <div className="flex justify-between text-[12px]">
-                  <span>Contextual score{demo ? " (illustrative — frontend demo only)" : ""}</span>
-                  <span className="mono">{f.contextScore}</span>
-                </div>
-                <div className="h-2 rounded bg-elevated">
-                  <div className="h-2 rounded bg-brand" style={{ width: `${f.contextScore}%` }} />
-                </div>
-              </div>
-            ) : (
+            {demo ? (
+              <>
+                {f.contextScore !== undefined ? (
+                  <div>
+                    <div className="flex justify-between text-[12px]">
+                      <span>Contextual score (illustrative — frontend demo only)</span>
+                      <span className="mono">{f.contextScore}</span>
+                    </div>
+                    <div className="h-2 rounded bg-elevated">
+                      <div className="h-2 rounded bg-brand" style={{ width: `${f.contextScore}%` }} />
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[13px] text-muted">
+                    No contextual risk factors computed yet for this demo item.
+                  </p>
+                )}
+                <ul className="list-disc pl-5">
+                  {(f.factors ?? ["No contextual risk factors computed yet"]).map((x) => <li key={x}>{x}</li>)}
+                </ul>
+              </>
+            ) : riskQ.isLoading ? (
+              <p className="text-[13px] text-muted">Loading DCRS contextual risk breakdown…</p>
+            ) : riskQ.isError ? (
               <p className="text-[13px] text-muted">
-                Contextual risk scoring will be introduced in Phase 5. Current severity ({f.severity}) reflects normalized scanner or advisory metadata without speculative contextual weights.
+                Contextual risk breakdown is not yet available ({(riskQ.error as Error).message}). Re-run or reassess the project scan to compute DCRS v1.0 evidence.
               </p>
+            ) : riskQ.data ? (
+              <FindingBreakdownPanel d={riskQ.data} />
+            ) : (
+              <p className="text-[13px] text-muted">No contextual risk assessment recorded yet for this finding.</p>
             )}
-            <ul className="list-disc pl-5">
-              {(f.factors ?? ["No contextual risk factors computed yet"]).map((x) => <li key={x}>{x}</li>)}
-            </ul>
           </div>
         )}
         {tab === "Remediation" && (
@@ -178,7 +200,7 @@ export function FindingDetail({ f }: { f: Finding }) {
               <Link className="btn mt-2" to="/app/graph">View in Graph</Link>
             ) : (
               <>
-                <p className="text-muted">Full attack path modeling belongs to Phase 5. Inspect software dependency paths in the SBOM Dependency Graph.</p>
+                <p className="text-muted">Full attack-graph reachability simulation is scoped outside DCRS prioritization. Inspect verified software dependency paths below.</p>
                 <Link className="btn" to={`/app/projects/${f.projectId}/dependencies`}>Open Dependency Graph</Link>
               </>
             )}

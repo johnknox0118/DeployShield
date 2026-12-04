@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Activity, Bell, Boxes, ChevronsLeft, ChevronsRight, FileText, FolderKanban, GitBranch, HelpCircle, History, LayoutDashboard, Menu, Moon, Network, PlayCircle, Search, Settings, Shield, ShieldCheck, Sun, Users, Wrench, Monitor, Package } from "lucide-react";
+import { Activity, Bell, Boxes, ChevronsLeft, ChevronsRight, FileText, FolderKanban, Gauge, GitBranch, HelpCircle, History, LayoutDashboard, Menu, Moon, Network, PlayCircle, Search, Settings, Shield, ShieldCheck, SlidersHorizontal, Sun, Users, Wrench, Monitor, Package } from "lucide-react";
 import { useAuth, useProject, useTheme } from "@/app/providers";
 import { LoadingSkeleton, cx } from "@/components/ui";
 import { AmbientBackground, PageTransition } from "@/components/effects";
@@ -12,6 +12,7 @@ const NAV = [
   { to: "/app/projects", label: "Projects", icon: FolderKanban },
   { to: "/app/scans/new", label: "Scan & Analyze", icon: PlayCircle },
   { to: "/app/findings", label: "Findings", icon: Search },
+  { to: "/app/risk", label: "Contextual Risk", icon: Gauge },
   { to: "/app/graph", label: "Security Graph", icon: Network },
   { to: "/app/sbom", label: "SBOM & Dependencies", icon: Package },
   { to: "/app/remediation", label: "Remediation", icon: Wrench },
@@ -24,7 +25,7 @@ const NAV = [
 ];
 const ADMIN = [
   { to: "/admin/users", label: "Users", icon: Users }, { to: "/admin/roles", label: "Roles", icon: Shield },
-  { to: "/admin/scanner-health", label: "Scanner Health", icon: Activity }, { to: "/admin/system", label: "System", icon: Boxes }, { to: "/admin/audit", label: "Audit", icon: History },
+  { to: "/admin/scanner-health", label: "Scanner Health", icon: Activity }, { to: "/admin/risk-profiles", label: "Risk Profiles", icon: SlidersHorizontal }, { to: "/admin/system", label: "System", icon: Boxes }, { to: "/admin/audit", label: "Audit", icon: History },
 ];
 
 function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {

@@ -7,6 +7,12 @@ import com.deployshield.common.BadRequestException;
 import com.deployshield.common.ConflictException;
 import com.deployshield.config.IntelligenceProperties;
 import com.deployshield.finding.FindingRepository;
+import com.deployshield.project.Project;
+import com.deployshield.project.ProjectRepository;
+import com.deployshield.risk.RiskAssessmentService;
+import com.deployshield.scanner.Scan;
+import com.deployshield.scanner.ScanLifecycleState;
+import com.deployshield.scanner.ScanRepository;
 import jakarta.annotation.PostConstruct;
 import java.time.Instant;
 import java.util.List;
@@ -32,6 +38,9 @@ public class IntelligenceSyncService {
     private final IntelligenceHealthService healthService;
     private final VulnerabilityEnrichmentService enrichmentService;
     private final AuditService auditService;
+    private final ProjectRepository projectRepository;
+    private final ScanRepository scanRepository;
+    private final RiskAssessmentService riskAssessmentService;
     private final TransactionTemplate txTemplate;
     private final ReentrantLock syncLock = new ReentrantLock();
 
@@ -45,6 +54,9 @@ public class IntelligenceSyncService {
             IntelligenceHealthService healthService,
             VulnerabilityEnrichmentService enrichmentService,
             AuditService auditService,
+            ProjectRepository projectRepository,
+            ScanRepository scanRepository,
+            RiskAssessmentService riskAssessmentService,
             PlatformTransactionManager transactionManager
     ) {
         this.props = props;
@@ -56,6 +68,9 @@ public class IntelligenceSyncService {
         this.healthService = healthService;
         this.enrichmentService = enrichmentService;
         this.auditService = auditService;
+        this.projectRepository = projectRepository;
+        this.scanRepository = scanRepository;
+        this.riskAssessmentService = riskAssessmentService;
         this.txTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -113,6 +128,8 @@ public class IntelligenceSyncService {
         }
 
         enrichmentService.refreshCachedMetadataOnOpenFindings();
+
+        reassessOrganizationProjectsSafely(principal.getOrganizationId(), principal.getEmail());
 
         auditService.record(
                 principal.getOrganizationId(),
@@ -187,6 +204,38 @@ public class IntelligenceSyncService {
                         finish
                 ));
             });
+        }
+    }
+
+    private void reassessOrganizationProjectsSafely(UUID organizationId, String triggeredByEmail) {
+        try {
+            List<Project> projects = projectRepository.findAllByOrganizationIdOrderByUpdatedAtDesc(organizationId);
+            int limit = Math.min(projects.size(), 20);
+            for (int i = 0; i < limit; i++) {
+                Project project = projects.get(i);
+                Scan latestCompleted = scanRepository.findAllByProjectIdAndOrganizationIdOrderByStartedAtDesc(
+                                project.getId(), organizationId).stream()
+                        .filter(s -> s.getLifecycleState() == ScanLifecycleState.COMPLETED)
+                        .findFirst()
+                        .orElse(null);
+                if (latestCompleted != null) {
+                    try {
+                        riskAssessmentService.evaluateScanRisk(
+                                organizationId,
+                                project.getId(),
+                                latestCompleted.getId(),
+                                latestCompleted.getSource() != null ? latestCompleted.getSource().getId() : null,
+                                "INTELLIGENCE_UPDATE",
+                                triggeredByEmail,
+                                null
+                        );
+                    } catch (Exception ignored) {
+                        // Never abort manual sync because of a single project's risk reassessment
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Non-fatal reassessment hook
         }
     }
 }

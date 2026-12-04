@@ -8,6 +8,7 @@ import { STATUS_LABEL, useBackendStatus } from "@/hooks/useBackendStatus";
 import { ROLE_PERMISSIONS } from "@/app/permissions";
 import { isDemoMode, modeText } from "@/lib/demo/mode";
 import type { Role } from "@/types";
+import { RiskProfilesAdminSection } from "@/features/risk/RiskProfilesAdminSection";
 
 const YAML = `# TEMPLATE ONLY — not an active integration
 name: deployshield-gate
@@ -66,7 +67,7 @@ export function SettingsPage() {
     </TabPanel></Card></>;
 }
 
-export function AdminPage({ section }: { section: "users" | "roles" | "scanner-health" | "system" }) {
+export function AdminPage({ section }: { section: "users" | "roles" | "scanner-health" | "risk-profiles" | "system" }) {
   const { can, user: currentUser } = useAuth();
   const qc = useQueryClient();
   const [adminErr, setAdminErr] = useState<string>();
@@ -167,6 +168,7 @@ export function AdminPage({ section }: { section: "users" | "roles" | "scanner-h
         </Card>
       </div>
     )}
+    {section === "risk-profiles" && <RiskProfilesAdminSection />}
     {section === "system" && <Card><fieldset disabled className="space-y-2 opacity-70"><legend className="font-medium">System configuration (read-only)</legend><input className="input" aria-label="Retention days" value="Not available" readOnly /><p className="text-[12px] text-muted">Editable after backend implementation.</p></fieldset></Card>}</>;
 }
 export function AuditPage() {

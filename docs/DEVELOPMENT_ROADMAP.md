@@ -30,6 +30,11 @@
 - Built deterministic source-independent cross-scan comparison (`GET /projects/{id}/scans/compare`) with incomplete/failed scan guards
 - Added controlled Phase 4 fixtures (`test-projects/`), isolated academic evaluation dataset (`research-dataset/`), full backend/frontend/PostgreSQL tests, live public feed smoke verification, and live-backend Playwright E2E validation
 
-## Phase 5: Context-Aware Risk Scoring, Attack Graph & Remediation Optimization
-- Build contextual risk scoring engine (`baseRisk`, `exposure`, `privilege`, `sensitivity`, `environment`, `fixAvailability`, `policyImportance`) and attack path modeling (`/projects/{id}/risk`, `/projects/{id}/graph`)
-- Implement remediation simulation/planning (`/projects/{id}/remediations`), policy gate engine (`/policy-gates/evaluate`), report export, notifications, and CI/CD token integration
+## Phase 5: Context-Aware Risk Intelligence & Explainable Prioritization (Completed)
+- Implemented DCRS v1.0 (`ContextualRiskEngine`, `RiskConfidenceService`, `RiskUncertaintyService`, `RiskExplanationService`, `RiskAggregationService`, `RiskProfileService`, `AssetContextService`) backed by PostgreSQL `V5__phase5_contextual_risk_engine.sql`
+- Implemented non-executing static deployment extractors (`StaticDeploymentContextExtractor` for Dockerfiles, Compose, Kubernetes) and `ContextCorrelationService`
+- Wired automatic risk scoring into `ScanWorker`, intelligence-sync reassessment in `IntelligenceSyncService`, REST APIs in `RiskController`, and Phase 5 UI dashboards/breakdowns/admin profiles
+- Verified with `RiskEngineUnitTest` (5/5), `ResearchEvaluationHarnessTest` (`phase5_risk_vectors.json`), `Phase5PostgresIntegrationTest`, Vitest (`phase5.test.tsx`), and live Playwright (`phase5-backend.spec.ts`)
+
+## Phase 6–7: Attack Relationship Graph, Remediation Simulation & Policy Gate Enforcement (Planned)
+- Attack path reachability modeling (`/projects/{id}/graph`), remediation simulation/planning (`/projects/{id}/remediations`), policy gate engine (`/policy-gates/evaluate`), report exports, notifications, and CI/CD webhooks

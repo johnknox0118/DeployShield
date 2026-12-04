@@ -87,3 +87,15 @@ Any non-2xx: `{ "code": "ERROR_CODE", "message": "Human-readable", "fieldErrors"
 | Reviewer | read + approve remediation/gate decisions |
 | Administrator | all + `/admin/**` |
 Project-level ownership/tenancy checks are the backend's responsibility.
+
+## Phase 5 Contextual Risk & Governance Endpoints (`/api/v1`)
+- `GET /projects/{projectId}/risk` — Legacy-compatible contextual risk items + DCRS v1.0 factor breakdown.
+- `GET /projects/{projectId}/risk/summary` — Latest `ProjectRiskSummaryDto` (tail-weighted `projectRiskIndex`, classification counts, mean coverage, KEV count).
+- `GET /projects/{projectId}/risk/prioritized` — Filterable (`classification`, `kevOnly`, `unknownContextOnly`, `category`, `minCoverage`), deterministically sorted prioritized findings list.
+- `GET /projects/{projectId}/risk/history` — Immutable `RiskEvaluationRunDto` timeline.
+- `POST /projects/{projectId}/risk/reassess` (`DEVELOPER`, `SECURITY_ANALYST`, `ADMINISTRATOR`) — Triggers immutable reassessment against latest completed scan.
+- `GET /scans/{scanId}/risk` — Risk summary computed for a specific scan.
+- `GET /findings/{findingId}/risk` — Detailed 8-factor breakdown, provenance, uncertainty bounds, correlations, and deterministic explanation.
+- `GET /projects/{projectId}/asset-context`, `PUT /projects/{projectId}/asset-context`, `GET /projects/{projectId}/asset-context/history` — Authorized asset criticality/sensitivity management and append-only audit history.
+- `GET /risk/profiles`, `POST /admin/risk-profiles` (`ADMINISTRATOR`), `POST /admin/risk-profiles/{profileId}/activate` (`ADMINISTRATOR`) — Immutable baseline + versioned organization profile management.
+- `GET /risk/analytics` — Organization-wide contextual shift and coverage metrics.

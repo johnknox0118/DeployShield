@@ -143,6 +143,10 @@ public class Project extends BaseEntity {
         return riskScore;
     }
 
+    public void setRiskScore(int riskScore) {
+        this.riskScore = Math.max(0, Math.min(100, riskScore));
+    }
+
     public int getCriticalCount() {
         return criticalCount;
     }

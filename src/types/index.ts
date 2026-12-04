@@ -430,3 +430,190 @@ export interface SupplyChainAnalyticsData {
     info: number;
   }[];
 }
+
+export type RiskClassification = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "MINIMAL" | "INSUFFICIENT_CONTEXT";
+export type RiskEvidenceState = "KNOWN" | "UNKNOWN" | "NOT_APPLICABLE" | "STALE" | "CONFLICTING";
+
+export interface RiskFactorBreakdown {
+  factorKey: string;
+  factorLabel: string;
+  state: RiskEvidenceState;
+  normalizedValue?: number;
+  weight: number;
+  weightedContribution: number;
+  evidenceSource?: string;
+  evidenceReference?: string;
+  evidenceTimestamp?: string;
+  reason: string;
+}
+
+export interface FindingCorrelationLink {
+  correlationMethod: string;
+  confidence: string;
+  serviceName?: string;
+  sbomComponentId?: string;
+  rationale: string;
+}
+
+export interface FindingRiskAssessment {
+  id: string;
+  runId: string;
+  findingId: string;
+  findingTitle: string;
+  cve?: string;
+  ruleId?: string;
+  originalSeverity: string;
+  findingCategory: string;
+  algorithmVersion: string;
+  profileVersionLabel: string;
+  intelSnapshotAt?: string;
+  evidenceTimestamp: string;
+  assessedAt: string;
+  contextualRiskScore?: number;
+  lowerBoundScore: number;
+  upperBoundScore: number;
+  riskClassification: RiskClassification;
+  uncertaintyBandSpan?: string;
+  evidenceCoveragePercent: number;
+  insufficientContext: boolean;
+  kevListed: boolean;
+  epssProbability?: number;
+  assetCriticalityScore?: number;
+  missingFactors: string[];
+  staleFactors: string[];
+  conflictingFactors: string[];
+  inapplicableFactors: string[];
+  factors: RiskFactorBreakdown[];
+  correlations: FindingCorrelationLink[];
+  explanation: string;
+}
+
+export interface PrioritizedFindingRisk {
+  findingId: string;
+  projectId: string;
+  scanId: string;
+  title: string;
+  cve?: string;
+  ruleId?: string;
+  findingCategory: string;
+  originalSeverity: string;
+  findingStatus: string;
+  contextualRiskScore?: number;
+  lowerBoundScore: number;
+  upperBoundScore: number;
+  riskClassification: RiskClassification;
+  uncertaintyBandSpan?: string;
+  evidenceCoveragePercent: number;
+  insufficientContext: boolean;
+  kevListed: boolean;
+  epssProbability?: number;
+  assetCriticalityScore?: number;
+  missingFactors: string[];
+  explanation: string;
+  assessedAt: string;
+}
+
+export interface ProjectRiskSummary {
+  runId?: string;
+  projectId: string;
+  scanId?: string;
+  profileKey: string;
+  profileVersionLabel: string;
+  algorithmVersion: string;
+  projectRiskIndex: number;
+  highestFindingScore: number;
+  criticalCount: number;
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  minimalCount: number;
+  insufficientContextCount: number;
+  acceptedExcludedCount: number;
+  falsePositiveExcludedCount: number;
+  duplicateGroupCount: number;
+  averageEvidenceCoverage: number;
+  kevListedCount: number;
+  assessedAt?: string;
+  topPrioritizedFindings: PrioritizedFindingRisk[];
+}
+
+export interface RiskEvaluationRun {
+  id: string;
+  projectId: string;
+  scanId: string;
+  profileKey: string;
+  profileVersionLabel: string;
+  algorithmVersion: string;
+  triggerType: string;
+  status: string;
+  triggeredByEmail?: string;
+  intelSnapshotAt?: string;
+  findingsEvaluated: number;
+  insufficientContextCount: number;
+  durationMs?: number;
+  errorMessage?: string;
+  createdAt: string;
+  projectRiskIndex?: number;
+  highestFindingScore?: number;
+}
+
+export interface AssetContext {
+  projectId: string;
+  environmentTier: string;
+  businessCriticality: string;
+  dataSensitivity: string;
+  serviceImportance: string;
+  configured: boolean;
+  configuredByEmail?: string;
+  configuredAt?: string;
+  justification?: string;
+}
+
+export interface AssetContextHistory {
+  id: string;
+  changedByEmail: string;
+  previousJson?: string;
+  currentJson: string;
+  justification?: string;
+  changedAt: string;
+}
+
+export interface RiskProfileVersion {
+  id: string;
+  versionNumber: number;
+  versionLabel: string;
+  algorithmVersion: string;
+  weights: Record<string, number>;
+  thresholds: Record<string, number>;
+  minEvidenceCoverage: number;
+  active: boolean;
+  immutableBaseline: boolean;
+  createdByEmail?: string;
+  changeNote?: string;
+  createdAt: string;
+}
+
+export interface RiskProfile {
+  id: string;
+  profileKey: string;
+  name: string;
+  description?: string;
+  systemBaseline: boolean;
+  activeVersionId?: string;
+  activeVersionLabel?: string;
+  versions: RiskProfileVersion[];
+}
+
+export interface RiskAnalyticsData {
+  assessedFindingsCount: number;
+  criticalContextualCount: number;
+  highContextualCount: number;
+  mediumContextualCount: number;
+  lowContextualCount: number;
+  minimalContextualCount: number;
+  insufficientContextCount: number;
+  promotedAboveScannerSeverityCount: number;
+  demotedBelowScannerSeverityCount: number;
+  averageEvidenceCoverage: number;
+  projectSummaries: ProjectRiskSummary[];
+}

@@ -334,6 +334,10 @@ public class Finding extends BaseEntity {
         return contextScore;
     }
 
+    public void setContextScore(Integer contextScore) {
+        this.contextScore = contextScore;
+    }
+
     public FindingStatus getStatus() {
         return status;
     }

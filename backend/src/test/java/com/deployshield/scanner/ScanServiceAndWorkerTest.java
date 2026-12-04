@@ -76,6 +76,7 @@ class ScanServiceAndWorkerTest {
     @Mock private SbomService sbomService;
     @Mock private com.deployshield.intelligence.VulnerabilityIntelligenceService intelligenceService;
     @Mock private com.deployshield.intelligence.VulnerabilityEnrichmentService enrichmentService;
+    @Mock private com.deployshield.risk.RiskAssessmentService riskAssessmentService;
     @Mock private PlatformTransactionManager transactionManager;
 
     private SourceStorageService storageService;
@@ -115,7 +116,7 @@ class ScanServiceAndWorkerTest {
                 sbomService,
                 sbomArtifactRepository, sbomComponentRepository,
                 intelligenceService, enrichmentService,
-                scanEventService, cancellationService, auditService, transactionManager
+                scanEventService, cancellationService, auditService, riskAssessmentService, transactionManager
         );
 
         org = new Organization("Org A", "org-a");
