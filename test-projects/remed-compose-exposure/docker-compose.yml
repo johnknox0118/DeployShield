@@ -1,0 +1,19 @@
+services:
+  edge-proxy:
+    image: nginx:1.25-alpine
+    ports:
+      - "8080:8080"
+    depends_on:
+      - worker-core
+    networks:
+      - dmz
+  worker-core:
+    build: .
+    image: custom/worker-core:1.0
+    privileged: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - dmz
+networks:
+  dmz: {}

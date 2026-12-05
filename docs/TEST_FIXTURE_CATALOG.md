@@ -25,3 +25,9 @@ Detailed baseline and security fixture expectations are maintained in [test-proj
 - **K8s Selector Match & Orphan Mismatch (`graph-k8s-selector-mismatch/`)**: Matching `web-ingress -> web-svc (LoadBalancer) -> web-frontend` alongside unmatched `orphan-svc (app: non-existent-app)` and hardened `internal-worker` verifying zero fabricated `ROUTES_TO` edges.
 - **Compose Privileged & Docker Socket Stack (`graph-compose-privileged-mounts/`)**: Public `edge-proxy` (`8080:8080`) `depends_on` `app-core` (`privileged: true`, `/var/run/docker.sock`) plus implicit-root `Dockerfile`.
 - **Multi-Service Templated Ambiguity (`graph-ambiguous-multiservice/`)**: Dual K8s deployments (`auth-gateway`, `billing-worker`) with `${REGISTRY_HOST}` templated image ref triggering `UNKNOWN` / `AMBIGUOUS_ASSOCIATION` and `PARTIAL` completeness.
+
+## Phase 7 Controlled Remediation & Rescan Verification Fixtures
+- **Vulnerable Direct Dependency + Root Container (`remed-vulnerable-fixed/`)**: `log4j-core` `2.14.1` + `commons-text` `1.9` in `pom.xml`, implicit root Dockerfile, and `8080:8080` Compose exposure.
+- **Verified Hardened Dependency + Non-Root Container (`remed-vulnerable-verified/`)**: Corrected revision (`log4j-core` `2.24.3`, `commons-text` `1.12.0`, `USER appuser`, `127.0.0.1:8080:8080`) for rescan verification.
+- **Compose Privileged & Socket Baseline (`remed-compose-exposure/`)** and **Hardened Revision (`remed-compose-hardened/`)**: Before/after `privileged: true`, `/var/run/docker.sock`, `:latest` base image, and host-port binding pairs validating `VERIFIED_RESOLVED_WITHIN_SCAN_SCOPE`.
+- **Synthetic Secret Redaction & Safe Fallback Fixture (`remed-no-fix-and-secret/`)**: Synthetic documentation key (`AKIAIOSFODNN7EXAMPLE`) enforcing strict redaction and `MANUAL_VERIFICATION_REQUIRED`.

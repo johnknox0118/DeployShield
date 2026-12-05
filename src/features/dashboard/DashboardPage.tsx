@@ -27,6 +27,11 @@ export function DashboardPage() {
     queryFn: () => api.securityGraph!.orgAnalytics(),
     enabled: !demo && !!api.securityGraph,
   });
+  const remAnalyticsQ = useQuery({
+    queryKey: ["remediation-org-analytics"],
+    queryFn: () => api.remediation.orgAnalytics!(),
+    enabled: !demo && !!api.remediation.orgAnalytics,
+  });
 
   if (!demo) {
     return (
@@ -91,7 +96,7 @@ export function DashboardPage() {
                   </Card>
                 </div>
 
-                <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-4">
+                <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-5">
                   <Card>
                     <h2 className="mb-2 font-medium">Fix &amp; Dependency Composition</h2>
                     <dl className="grid grid-cols-[150px_1fr] gap-1 text-[13px]">
@@ -131,6 +136,26 @@ export function DashboardPage() {
                       </dl>
                     ) : (
                       <p className="text-[13px] text-muted">Completed scans automatically generate Phase 6 security relationship graphs and potential paths.</p>
+                    )}
+                  </Card>
+                  <Card>
+                    <div className="mb-2 flex items-center justify-between">
+                      <h2 className="font-medium">Remediation &amp; Impact</h2>
+                      <Link className="text-[12px] text-brand" to="/app/remediation">Open Simulator</Link>
+                    </div>
+                    {remAnalyticsQ.data && remAnalyticsQ.data.totalActionableRecommendations > 0 ? (
+                      <dl className="grid grid-cols-[165px_1fr] gap-1 text-[13px]">
+                        <dt className="text-muted">Actionable / Known Fix</dt>
+                        <dd className="mono">{remAnalyticsQ.data.totalActionableRecommendations} / {remAnalyticsQ.data.knownFixCount}</dd>
+                        <dt className="text-muted">Open Plans / Verified</dt>
+                        <dd className="mono">{remAnalyticsQ.data.openPlanCount} / {remAnalyticsQ.data.verifiedCorrectiveActionsCount}</dd>
+                        <dt className="text-muted">Projected ΔRisk (Hyp.)</dt>
+                        <dd className="mono">{remAnalyticsQ.data.latestProjectedRiskReduction !== undefined ? `-${Number(remAnalyticsQ.data.latestProjectedRiskReduction).toFixed(2)}` : "—"}</dd>
+                        <dt className="text-muted">Verified ΔRisk (Rescan)</dt>
+                        <dd className="mono text-success">{remAnalyticsQ.data.latestVerifiedRiskReduction !== undefined ? `-${Number(remAnalyticsQ.data.latestVerifiedRiskReduction).toFixed(2)}` : "—"}</dd>
+                      </dl>
+                    ) : (
+                      <p className="text-[13px] text-muted">Run a scan to generate Phase 7 corrective actions, DCRS what-if simulations, and rescan verification.</p>
                     )}
                   </Card>
                   <Card>

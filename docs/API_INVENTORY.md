@@ -136,3 +136,25 @@ Inspection of the frontend v2.2 source revealed the following contract nuances a
 - `GET /projects/{projectId}/security-graphs/compare`
 - `GET /projects/{projectId}/security-graph/analytics`, `GET /security-graph/analytics`
 - `POST /projects/{projectId}/security-graph/regenerate` (`DEVELOPER`, `SECURITY_ANALYST`, `ADMINISTRATOR`)
+
+### Phase 7 Remediation & Simulation APIs
+- `GET /api/v1/projects/{projectId}/remediations`
+- `GET /api/v1/projects/{projectId}/remediations/recommendations`
+- `POST /api/v1/projects/{projectId}/remediations/generate` (`DEVELOPER`, `SECURITY_ANALYST`, `ADMINISTRATOR`)
+- `GET /api/v1/findings/{findingId}/remediations`
+- `GET /api/v1/remediations/{recommendationId}`
+- `GET /api/v1/remediations/{recommendationId}/patch`
+- `POST /api/v1/projects/{projectId}/remediation-simulations` (`DEVELOPER`, `SECURITY_ANALYST`, `ADMINISTRATOR`)
+- `GET /api/v1/projects/{projectId}/remediation-simulations`
+- `GET /api/v1/remediation-simulations/{simulationId}`
+- `POST /api/v1/projects/{projectId}/remediation-optimization`
+- `POST /api/v1/projects/{projectId}/remediation-plans` (`DEVELOPER`, `SECURITY_ANALYST`, `ADMINISTRATOR`)
+- `GET /api/v1/projects/{projectId}/remediation-plans`
+- `GET /api/v1/remediation-plans/{planId}`
+- `POST /api/v1/remediation-plans/{planId}/items` (`DEVELOPER`, `SECURITY_ANALYST`, `ADMINISTRATOR`)
+- `PATCH /api/v1/remediation-plans/{planId}/items/{itemId}` (`DEVELOPER`, `SECURITY_ANALYST`, `ADMINISTRATOR`)
+- `POST /api/v1/remediation-plans/{planId}/archive` (`DEVELOPER`, `SECURITY_ANALYST`, `ADMINISTRATOR`)
+- `POST /api/v1/remediation-plans/{planId}/verify` (`DEVELOPER`, `SECURITY_ANALYST`, `ADMINISTRATOR`)
+- `GET /api/v1/projects/{projectId}/remediations/history`
+- `GET /api/v1/projects/{projectId}/remediations/analytics`
+- `GET /api/v1/remediations/analytics`

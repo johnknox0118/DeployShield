@@ -812,3 +812,268 @@ export interface GraphAnalyticsData {
   highestPriorityPath?: PotentialSecurityPath;
   recentSnapshots: SecurityGraphSnapshotSummary[];
 }
+
+export interface RemediationEvidenceItem {
+  id: string;
+  evidenceKind: string;
+  sourceFile?: string;
+  lineStart?: number;
+  certainty: string;
+  summary: string;
+  createdAt: string;
+}
+
+export interface RemediationActionDependency {
+  sourceRecommendationId: string;
+  targetRecommendationId: string;
+  targetTitle: string;
+  relationType: string;
+  reason: string;
+}
+
+export interface RemediationRecommendationSummary {
+  id: string;
+  projectId: string;
+  scanId: string;
+  sourceRevision?: string;
+  riskRunId?: string;
+  graphSnapshotId?: string;
+  findingId: string;
+  ruleCode: string;
+  findingCategory: string;
+  actionType: string;
+  applicabilityStatus: string;
+  title: string;
+  description: string;
+  correctiveAction: string;
+  cveId?: string;
+  componentName?: string;
+  ecosystem?: string;
+  installedVersion?: string;
+  fixedVersion?: string;
+  fixSource?: string;
+  fixAvailable: boolean;
+  dependencyDepth?: number;
+  dependencyType?: string;
+  dependencyPath?: string;
+  kevListed: boolean;
+  baselineDcrsScore?: number;
+  evidenceCoveragePercent: number;
+  simulationSupported: boolean;
+  manualReviewRequired: boolean;
+  effort: "LOW" | "MEDIUM" | "HIGH";
+  priorityScore: number;
+  priorityRank: number;
+  priorityRationale: string;
+  algorithmVersion: string;
+  affectedFile?: string;
+  affectedLine?: number;
+  diffAvailable: boolean;
+  status: string;
+  limitations: string;
+  verificationInstructions: string;
+  createdAt: string;
+}
+
+export interface RemediationRecommendationDetail {
+  recommendation: RemediationRecommendationSummary;
+  originalConfigSnippet?: string;
+  proposedConfigSnippet?: string;
+  diffPreview?: string;
+  prerequisites: string[];
+  compatibilityNotes?: string;
+  operationalImpact?: string;
+  sideEffects?: string;
+  references: string[];
+  evidence: RemediationEvidenceItem[];
+  dependencies: RemediationActionDependency[];
+}
+
+export interface SimulationFindingDelta {
+  findingId: string;
+  baselineScore?: number;
+  projectedScore?: number;
+  baselineLower: number;
+  baselineUpper: number;
+  projectedLower: number;
+  projectedUpper: number;
+  baselineClassification: string;
+  projectedClassification: string;
+  changedFactors: string[];
+  unchangedFactors: string[];
+  unknownFactors: string[];
+  explanation: string;
+}
+
+export interface RemediationSimulationResult {
+  id?: string;
+  projectId: string;
+  baselineScanId: string;
+  baselineRiskRunId?: string;
+  baselineGraphSnapshotId?: string;
+  name: string;
+  simulationAlgorithmVersion: string;
+  dcrsAlgorithmVersion: string;
+  staleBaseline: boolean;
+  status: string;
+  baselineRiskIndex?: number;
+  projectedRiskIndex?: number;
+  deltaRisk?: number;
+  relativeReductionPercent?: number;
+  baselineLowerBound?: number;
+  baselineUpperBound?: number;
+  projectedLowerBound?: number;
+  projectedUpperBound?: number;
+  lowerReduction?: number;
+  upperReduction?: number;
+  baselineEvidenceCoverage: number;
+  projectedEvidenceCoverage: number;
+  baselinePathCount: number;
+  projectedPathCount: number;
+  baselineMaxPathPriority?: number;
+  projectedMaxPathPriority?: number;
+  graphScopeCompatible: boolean;
+  changedRelationships: {
+    sourceLabel: string;
+    targetLabel: string;
+    relationshipType: string;
+    changeKind: string;
+    detail: string;
+  }[];
+  conflictsDetected: string[];
+  assumptions: string[];
+  limitations: string[];
+  explanation: string;
+  createdByEmail?: string;
+  createdAt: string;
+  actions: {
+    recommendationId: string;
+    executionOrder: number;
+    actionType: string;
+    applied: boolean;
+    transformationSummary: string;
+  }[];
+  findingDeltas: SimulationFindingDelta[];
+}
+
+export interface RemediationOptimizationResponse {
+  projectId: string;
+  baselineScanId: string;
+  algorithmName: string;
+  maxCandidatesConsidered: number;
+  maxSimulationsAllowed: number;
+  simulationsExecuted: number;
+  durationMs: number;
+  truncated: boolean;
+  conflictFiltered: boolean;
+  baselineRiskIndex?: number;
+  projectedRiskIndex?: number;
+  totalDeltaRisk?: number;
+  relativeReductionPercent?: number;
+  totalEffortPoints: number;
+  skippedConflictsOrManual: string[];
+  selectedSteps: {
+    stepOrder: number;
+    recommendationId: string;
+    title: string;
+    actionType: string;
+    effort: string;
+    cumulativeProjectedRiskIndex: number;
+    marginalDeltaRisk: number;
+  }[];
+  combinedSimulation: RemediationSimulationResult;
+  limitationsNote: string;
+}
+
+export interface RemediationPlanItem {
+  id: string;
+  planId: string;
+  recommendationId: string;
+  title: string;
+  actionType: string;
+  effort: string;
+  displayOrder: number;
+  status: string;
+  assignedToUserId?: string;
+  assignedToEmail?: string;
+  notes?: string;
+  targetDate?: string;
+  manualReviewRequired: boolean;
+  affectedFile?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RemediationVerificationRun {
+  id: string;
+  planId: string;
+  baselineScanId: string;
+  verificationScanId: string;
+  overallOutcome: string;
+  scopeCompatible: boolean;
+  missingFiles: string[];
+  verifiedResolvedCount: number;
+  stillPresentCount: number;
+  partiallyAddressedCount: number;
+  inconclusiveCount: number;
+  manualRequiredCount: number;
+  baselineRiskIndex?: number;
+  verifiedRiskIndex?: number;
+  verifiedDeltaRisk?: number;
+  projectedDeltaRisk?: number;
+  itemOutcomes: {
+    recommendationId: string;
+    title: string;
+    findingId: string;
+    actionType: string;
+    outcome: string;
+    reason: string;
+  }[];
+  summary: string;
+  triggeredByEmail?: string;
+  verifiedAt: string;
+}
+
+export interface RemediationPlan {
+  id: string;
+  projectId: string;
+  baselineScanId?: string;
+  sourceSimulationId?: string;
+  title: string;
+  notes?: string;
+  status: string;
+  targetDate?: string;
+  createdByEmail?: string;
+  createdAt: string;
+  updatedAt: string;
+  items: RemediationPlanItem[];
+  verifications: RemediationVerificationRun[];
+}
+
+export interface RemediationStatusHistoryItem {
+  id: string;
+  planId?: string;
+  planItemId?: string;
+  recommendationId?: string;
+  fromStatus?: string;
+  toStatus: string;
+  changedByEmail: string;
+  note?: string;
+  changedAt: string;
+}
+
+export interface RemediationAnalyticsData {
+  projectId?: string;
+  totalActionableRecommendations: number;
+  knownFixCount: number;
+  manualReviewCount: number;
+  openPlanCount: number;
+  plannedActionsCount: number;
+  verifiedCorrectiveActionsCount: number;
+  failedVerificationCount: number;
+  deferredActionsCount: number;
+  latestProjectedRiskReduction?: number;
+  latestVerifiedRiskReduction?: number;
+  remainingContextualRisk?: number;
+  recentHistory: RemediationStatusHistoryItem[];
+}

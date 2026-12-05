@@ -112,3 +112,9 @@ Phase 4 also extends `findings` (`comparison_key`, `purl`, CVSS metadata, CWEs, 
 - `security_graph_nodes` & `security_graph_edges` (deduplicated nodes by `stable_key` and directed edges by SHA-256 `canonical_key` with certainty, derivation method, and `Persistable<UUID>` batch inserts)
 - `security_graph_evidence` (line-level static file/BOM provenance records)
 - `potential_security_paths`, `potential_security_path_steps`, & `path_risk_assessments` (bounded JGraphT paths, ordered step traces, and `pp-v1.0` priority rationales)
+
+## Phase 7 Schema Additions (`V7__phase7_remediation_engine.sql`)
+- `remediation_rules` & `remediation_rule_versions` (`rk-v1.0` versioned remediation guidance)
+- `remediation_recommendations`, `remediation_recommendation_evidence`, `remediation_action_items`, & `remediation_action_dependencies` (evidence-backed recommendations, diffs, and `CONFLICTS_WITH` / `DUPLICATES` / `OVERLAPS_WITH` / `REQUIRES` graph)
+- `remediation_simulations`, `remediation_simulation_actions`, & `remediation_simulation_results` (hypothetical isolated DCRS + JGraphT simulations cleanly separated from baseline findings & risk runs)
+- `remediation_plans`, `remediation_plan_items`, `remediation_verification_runs`, & `remediation_status_history` (auditable remediation plans, rescan verification records, and immutable workflow status transitions)

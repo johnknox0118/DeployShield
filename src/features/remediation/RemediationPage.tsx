@@ -3,11 +3,19 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useProjectQuery, useProjects } from "@/hooks/useApi";
 import { useAuth, useProject } from "@/app/providers";
 import { Card, TabPanel, CheckboxField, DemoBanner, PageHeader, QueryState, SeverityBadge, Tabs } from "@/components/ui";
+import { BackendRemediationView } from "@/features/remediation/BackendRemediationView";
 import type { RemediationAction } from "@/types";
 import { isDemoMode, modeText } from "@/lib/demo/mode";
 
 const EFFORT = { Low: 1, Medium: 2, High: 4 };
 export function RemediationPage() {
+  if (!isDemoMode()) {
+    return <BackendRemediationView />;
+  }
+  return <DemoRemediationPage />;
+}
+
+function DemoRemediationPage() {
   const q = useProjectQuery("remediation") as unknown as UseQueryResult<RemediationAction[]>; const projects = useProjects();
   const { projectId } = useProject(); const { can } = useAuth();
   const [tab, setTab] = useState("Prioritized fixes"); const [picked, setPicked] = useState<string[]>([]);

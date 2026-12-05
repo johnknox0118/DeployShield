@@ -109,3 +109,12 @@ Project-level ownership/tenancy checks are the backend's responsibility.
 - `GET /projects/{projectId}/security-graphs/compare` — Structural and path diff between two distinct immutable snapshots.
 - `GET /projects/{projectId}/security-graph/analytics`, `GET /security-graph/analytics` — Project and organization graph/path analytics.
 - `POST /projects/{projectId}/security-graph/regenerate` (`DEVELOPER`, `SECURITY_ANALYST`, `ADMINISTRATOR` + CSRF) — Regenerate an immutable snapshot from the latest completed scan.
+
+## Phase 7 Remediation, What-If Simulation & Verification Endpoints (`/api/v1`)
+- `GET /projects/{projectId}/remediations` — Legacy-compatible remediation summary list.
+- `GET /projects/{projectId}/remediations/recommendations`, `GET /findings/{findingId}/remediations`, `GET /remediations/{recommendationId}`, `GET /remediations/{recommendationId}/patch` — Evidence-backed recommendations, dependencies, and read-only redacted unified config diffs.
+- `POST /projects/{projectId}/remediations/generate` (`DEVELOPER`, `SECURITY_ANALYST`, `ADMINISTRATOR` + CSRF) — Generate recommendations from the latest completed scan.
+- `POST /projects/{projectId}/remediation-simulations`, `GET /projects/{projectId}/remediation-simulations`, `GET /remediation-simulations/{simulationId}` — Isolated DCRS + graph what-if simulations.
+- `POST /projects/{projectId}/remediation-optimization` — Bounded greedy optimization (`MAX_CANDIDATE_ACTIONS=60`, `MAX_SIMULATIONS=120`, `MAX_TIME_MS=2000`).
+- `POST /projects/{projectId}/remediation-plans`, `GET /projects/{projectId}/remediation-plans`, `GET /remediation-plans/{planId}`, `POST /remediation-plans/{planId}/items`, `PATCH /remediation-plans/{planId}/items/{itemId}`, `POST /remediation-plans/{planId}/archive`, `POST /remediation-plans/{planId}/verify` — Remediation plan lifecycle & rescan verification (blocks manual `VERIFIED` override).
+- `GET /projects/{projectId}/remediations/history`, `GET /projects/{projectId}/remediations/analytics`, `GET /remediations/analytics` — Audit transition history and separated hypothetical vs rescan-verified analytics.

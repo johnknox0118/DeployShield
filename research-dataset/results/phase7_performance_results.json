@@ -1,0 +1,48 @@
+{
+  "optimizerMaxSimulations" : 120,
+  "optimizerMaxTimeMs" : 2000,
+  "phase" : "Phase 7",
+  "benchmarkType" : "SYNTHETIC_CONTROLLED_SCALABILITY",
+  "tiers" : [ {
+    "findings" : 10,
+    "candidateActions" : 5,
+    "avgRecommendationGenMs" : 0.23,
+    "avgSingleActionSimMs" : 1.37,
+    "avgMultiActionSimMs" : 3.21,
+    "avgOptimizationMs" : 27.51,
+    "maxOptimizationBudgetCap" : 60,
+    "truncatedAtCap" : false,
+    "peakHeapDeltaMb" : 4.0
+  }, {
+    "findings" : 50,
+    "candidateActions" : 20,
+    "avgRecommendationGenMs" : 0.67,
+    "avgSingleActionSimMs" : 8.65,
+    "avgMultiActionSimMs" : 2.86,
+    "avgOptimizationMs" : 73.89,
+    "maxOptimizationBudgetCap" : 60,
+    "truncatedAtCap" : false,
+    "peakHeapDeltaMb" : 22.0
+  }, {
+    "findings" : 100,
+    "candidateActions" : 50,
+    "avgRecommendationGenMs" : 1.46,
+    "avgSingleActionSimMs" : 2.68,
+    "avgMultiActionSimMs" : 2.31,
+    "avgOptimizationMs" : 150.22,
+    "maxOptimizationBudgetCap" : 60,
+    "truncatedAtCap" : false,
+    "peakHeapDeltaMb" : 2.9
+  }, {
+    "findings" : 500,
+    "candidateActions" : 100,
+    "avgRecommendationGenMs" : 2.5,
+    "avgSingleActionSimMs" : 8.8,
+    "avgMultiActionSimMs" : 14.83,
+    "avgOptimizationMs" : 480.91,
+    "maxOptimizationBudgetCap" : 60,
+    "truncatedAtCap" : true,
+    "peakHeapDeltaMb" : 122.4
+  } ],
+  "optimizerMaxCandidates" : 60
+}

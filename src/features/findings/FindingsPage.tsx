@@ -44,6 +44,13 @@ export function FindingDetail({ f }: { f: Finding }) {
     retry: 0,
   });
 
+  const remQ = useQuery({
+    queryKey: ["finding-remediations", f.id],
+    queryFn: () => (api.remediation?.forFinding ? api.remediation.forFinding(f.id) : Promise.resolve([])),
+    enabled: !demo && !!api.remediation?.forFinding,
+    retry: 0,
+  });
+
   const upd = useMutation({
     mutationFn: (status: Finding["status"]) => api.findings.update(f.id, { status }),
     onSuccess: () => {
@@ -350,8 +357,15 @@ export function FindingDetail({ f }: { f: Finding }) {
               <button type="button" className="btn btn-primary" disabled={reviewMut.isPending || !can("finding:manage")} onClick={() => reviewMut.mutate()}>
                 {reviewMut.isPending ? "Saving review…" : "Submit review"}
               </button>
-              <button type="button" className="btn" disabled title="Remediation optimization & simulations arrive in Phase 5">Remediation Plan (Phase 5)</button>
+              <Link className="btn" to="/app/remediation">
+                Remediation &amp; Simulator{remQ.data?.length ? ` (${remQ.data.length})` : ""}
+              </Link>
             </div>
+            {remQ.data && remQ.data.length > 0 && (
+              <div className="rounded border border-line bg-elevated p-2 text-[12px]">
+                <span className="font-medium">Recommended action:</span> {remQ.data[0].title} ({remQ.data[0].applicabilityStatus})
+              </div>
+            )}
             {reviewErr && <p role="alert" className="text-[12px] text-danger">{reviewErr}</p>}
           </div>
         )}

@@ -18,6 +18,7 @@ import com.deployshield.project.SourceFile;
 import com.deployshield.project.SourceFileRepository;
 import com.deployshield.project.SourceLifecycleState;
 import com.deployshield.project.SourceStorageService;
+import com.deployshield.remediation.RemediationRecommendationService;
 import com.deployshield.risk.RiskAssessmentService;
 import com.deployshield.sbom.SbomArtifact;
 import com.deployshield.sbom.SbomArtifactRepository;
@@ -40,6 +41,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -68,6 +70,7 @@ public class ScanWorker {
     private final AuditService auditService;
     private final RiskAssessmentService riskAssessmentService;
     private final SecurityGraphService securityGraphService;
+    private final RemediationRecommendationService remediationService;
     private final TransactionTemplate txTemplate;
 
     public ScanWorker(
@@ -96,7 +99,7 @@ public class ScanWorker {
                 storageService, scannerAdapter, staticRuleScanner, normalizer, findingRepository,
                 sbomService, sbomArtifactRepository, sbomComponentRepository,
                 intelligenceService, enrichmentService, eventService, cancellationService,
-                auditService, riskAssessmentService, null, transactionManager
+                auditService, riskAssessmentService, null, null, transactionManager
         );
     }
 
@@ -121,6 +124,7 @@ public class ScanWorker {
             AuditService auditService,
             RiskAssessmentService riskAssessmentService,
             SecurityGraphService securityGraphService,
+            @Lazy RemediationRecommendationService remediationService,
             PlatformTransactionManager transactionManager
     ) {
         this.scanRepository = scanRepository;
@@ -142,6 +146,7 @@ public class ScanWorker {
         this.auditService = auditService;
         this.riskAssessmentService = riskAssessmentService;
         this.securityGraphService = securityGraphService;
+        this.remediationService = remediationService;
         this.txTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -302,6 +307,25 @@ public class ScanWorker {
                     eventService.emit(scanId, ctx.organizationId(), ScanEventType.STAGE_COMPLETED,
                             "Security relationship graph", 99,
                             "Scan findings saved; security relationship graph generation deferred due to non-fatal issue.", null);
+                }
+            }
+
+            if (remediationService != null) {
+                updateProgress(scanId, "Remediation planning & simulation previews", 99);
+                eventService.emit(scanId, ctx.organizationId(), ScanEventType.STAGE_STARTED,
+                        "Remediation planning", 99,
+                        "Generating evidence-backed remediation guidance and priority previews.", null);
+                try {
+                    var remList = remediationService.generateForScan(
+                            ctx.organizationId(), ctx.projectId(), ctx.scanId(), ctx.sourceId());
+                    eventService.emit(scanId, ctx.organizationId(), ScanEventType.STAGE_COMPLETED,
+                            "Remediation planning", 99,
+                            "Generated " + remList.size() + " prioritized remediation recommendations.", null);
+                } catch (Exception remEx) {
+                    log.warn("Non-fatal Phase 7 remediation generation failure for scan {}: {}", scanId, remEx.getMessage());
+                    eventService.emit(scanId, ctx.organizationId(), ScanEventType.STAGE_COMPLETED,
+                            "Remediation planning", 99,
+                            "Scan findings saved; remediation generation deferred due to non-fatal issue.", null);
                 }
             }
 

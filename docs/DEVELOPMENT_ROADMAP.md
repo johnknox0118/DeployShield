@@ -42,5 +42,11 @@
 - Wired automatic non-fatal graph generation into `ScanWorker` (`INITIAL_SCAN`) and `RiskAssessmentService` (`RISK_REASSESS`) plus live Cytoscape dashed-uncertainty visualization, Potential Path Explorer, Node/Edge Evidence Drawers, snapshot comparison, and Dashboard Graph Analytics cards (`BackendSecurityGraphView.tsx`)
 - Validated with `SecurityGraphUnitTest` (`4/4`), `GraphResearchEvaluationTest` (`6` synthetic scenarios), `GraphPerformanceBenchmarkTest` (`100`–`5,000` nodes), `Phase6PostgresIntegrationTest`, Vitest (`phase6.test.tsx`), and live Playwright E2E (`phase6-backend.spec.ts`)
 
-## Phase 7: Remediation Simulation, Policy Gate Enforcement & Reporting (Planned)
-- Remediation optimization/planning (`/projects/{id}/remediations`), policy gate evaluation engine (`/policy-gates/evaluate`), report exports, notifications, and CI/CD webhooks
+## Phase 7: Intelligent Remediation, What-If Risk Simulation & Security Improvement Planning (Completed)
+- Implemented `RemediationKnowledgeBaseService` (`rk-v1.0`, 13 rules), `VulnerabilityRemediationProvider`, `DependencyRemediationProvider`, `ConfigurationRemediationProvider`, `SafeConfigDiffGenerator`, `SecretRemediationProvider`, `RemediationConflictService`, `RemediationPriorityService` (`rp-v1.0`), `SimulationContextBuilder`, `SimulatedRiskAssessmentService` (`sim-dcrs-v1.0`), `SimulatedGraphImpactService`, `WhatIfSimulationService`, `RemediationOptimizationService` (`bounded-greedy-marginal-v1.0`), `RemediationPlanService`, `RemediationVerificationService`, `RemediationAnalyticsService`, and `RemediationController`
+- Added Flyway `V7__phase7_remediation_engine.sql` (13 normalized tables preserving `V1–V6` untouched) and wired automatic non-fatal generation into `ScanWorker` prior to `finalizeCompleted`
+- Added live `BackendRemediationView.tsx`, `FindingsPage.tsx` remediation links, and `DashboardPage.tsx` `Remediation & Impact` card (`Projected ΔRisk` separated from `Verified ΔRisk`)
+- Validated with `RemediationUnitTest` (`6/6`), `RemediationResearchEvaluationTest` (`10` synthetic scenarios across 5 baselines), `RemediationPerformanceBenchmarkTest`, `Phase7PostgresIntegrationTest`, Vitest (`phase7.test.tsx` `3/3`, total `55/55`), and live Playwright E2E (`phase7-backend.spec.ts` `5/5` real stack)
+
+## Phase 8: Policy Gate Enforcement & Automated Deployment Blocking (Planned)
+- Policy gate evaluation engine (`/policy-gates/evaluate`), CI/CD blocking webhooks, and automated deployment risk prevention enforcement

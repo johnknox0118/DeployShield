@@ -1,0 +1,94 @@
+{
+  "phase" : "Phase 7",
+  "datasetVersion" : "1.0.0",
+  "recordOrigin" : "SYNTHETIC_CONTROLLED",
+  "liveIntelligenceMixed" : false,
+  "scenariosEvaluated" : 10,
+  "totalActionsEvaluated" : 15,
+  "metrics" : {
+    "ruleMatchAccuracy" : 1.0,
+    "fixVersionCorrectness" : 1.0,
+    "conflictDetectionRecall" : 1.0,
+    "applicabilityAccuracy" : 1.0,
+    "invariantViolations" : 0,
+    "evaluationDurationMs" : 26.9937
+  },
+  "baselineComparison" : {
+    "RAW_SEVERITY_FIRST" : {
+      "ndcgAt5" : 0.5841,
+      "pairwiseAccuracy" : 0.3333,
+      "precisionAt5" : 0.6
+    },
+    "CVSS_FIRST" : {
+      "ndcgAt5" : 0.489,
+      "pairwiseAccuracy" : 0.0,
+      "precisionAt5" : 0.4
+    },
+    "KEV_PRIORITY_FIRST" : {
+      "ndcgAt5" : 0.6654,
+      "pairwiseAccuracy" : 0.6667,
+      "precisionAt5" : 0.4
+    },
+    "CONTEXTUAL_RISK_FIRST" : {
+      "ndcgAt5" : 1.0,
+      "pairwiseAccuracy" : 1.0,
+      "precisionAt5" : 1.0
+    },
+    "PROPOSED_CONTEXTUAL_REMEDIATION_PRIORITY" : {
+      "ndcgAt5" : 0.9165,
+      "pairwiseAccuracy" : 1.0,
+      "precisionAt5" : 0.8
+    }
+  },
+  "scenarios" : [ {
+    "id" : "RSCN-01",
+    "name" : "Exposed KEV Vulnerability vs Non-KEV Restricted Package",
+    "findingCount" : 2,
+    "dependencyRelationsBuilt" : 0
+  }, {
+    "id" : "RSCN-02",
+    "name" : "Vulnerability Without Upstream Fixed Version",
+    "findingCount" : 1,
+    "dependencyRelationsBuilt" : 0
+  }, {
+    "id" : "RSCN-03",
+    "name" : "Transitive Dependency With Known Direct Parent",
+    "findingCount" : 1,
+    "dependencyRelationsBuilt" : 0
+  }, {
+    "id" : "RSCN-04",
+    "name" : "Incomplete CycloneDX Dependency Graph Warning",
+    "findingCount" : 1,
+    "dependencyRelationsBuilt" : 0
+  }, {
+    "id" : "RSCN-05",
+    "name" : "Docker Compose Privileged + Socket Mount + Root Dockerfile",
+    "findingCount" : 3,
+    "dependencyRelationsBuilt" : 1
+  }, {
+    "id" : "RSCN-06",
+    "name" : "Kubernetes HostNetwork & Privilege Context",
+    "findingCount" : 1,
+    "dependencyRelationsBuilt" : 0
+  }, {
+    "id" : "RSCN-07",
+    "name" : "Hardcoded Secret Detection Strict Redaction & Manual Revocation",
+    "findingCount" : 1,
+    "dependencyRelationsBuilt" : 0
+  }, {
+    "id" : "RSCN-08",
+    "name" : "Mutually Exclusive Component Upgrade vs Removal Conflict",
+    "findingCount" : 2,
+    "dependencyRelationsBuilt" : 1
+  }, {
+    "id" : "RSCN-09",
+    "name" : "Uncertain Context Without Coverage Inflation or Positive Bias",
+    "findingCount" : 1,
+    "dependencyRelationsBuilt" : 0
+  }, {
+    "id" : "RSCN-10",
+    "name" : "Multi-Action Budget Prioritization (Low Effort Quick Win + High Risk Fix vs Low Risk High Effort)",
+    "findingCount" : 2,
+    "dependencyRelationsBuilt" : 0
+  } ]
+}

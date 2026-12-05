@@ -77,7 +77,27 @@ export interface SecurityGraphApi {
   orgAnalytics(): Promise<T.GraphAnalyticsData>;
   regenerate(projectId: string): Promise<T.SecurityGraphSnapshotResponse>;
 }
-export interface RemediationApi { list(projectId: string): Promise<T.RemediationAction[]> }
+export interface RemediationApi {
+  list(projectId: string): Promise<T.RemediationAction[]>;
+  recommendations?(projectId: string): Promise<T.RemediationRecommendationSummary[]>;
+  generate?(projectId: string): Promise<T.RemediationRecommendationSummary[]>;
+  forFinding?(findingId: string): Promise<T.RemediationRecommendationSummary[]>;
+  detail?(recommendationId: string): Promise<T.RemediationRecommendationDetail>;
+  simulate?(projectId: string, req: { name?: string; baselineScanId?: string; recommendationIds: string[] }): Promise<T.RemediationSimulationResult>;
+  simulations?(projectId: string): Promise<T.RemediationSimulationResult[]>;
+  simulation?(simulationId: string): Promise<T.RemediationSimulationResult>;
+  optimize?(projectId: string, req?: { maxActions?: number; maxEffortPoints?: number; quickWinsOnly?: boolean }): Promise<T.RemediationOptimizationResponse>;
+  createPlan?(projectId: string, req: { title: string; notes?: string; sourceSimulationId?: string; targetDate?: string; recommendationIds: string[] }): Promise<T.RemediationPlan>;
+  plans?(projectId: string): Promise<T.RemediationPlan[]>;
+  plan?(planId: string): Promise<T.RemediationPlan>;
+  addPlanItem?(planId: string, req: { recommendationId: string; notes?: string }): Promise<T.RemediationPlan>;
+  updatePlanItem?(planId: string, itemId: string, req: { status?: string; displayOrder?: number; notes?: string }): Promise<T.RemediationPlan>;
+  archivePlan?(planId: string): Promise<T.RemediationPlan>;
+  verifyPlan?(planId: string, verificationScanId?: string): Promise<T.RemediationVerificationRun>;
+  history?(projectId: string): Promise<T.RemediationStatusHistoryItem[]>;
+  analytics?(projectId: string): Promise<T.RemediationAnalyticsData>;
+  orgAnalytics?(): Promise<T.RemediationAnalyticsData>;
+}
 export interface PoliciesApi { list(): Promise<T.Policy[]>; save(p: T.Policy): Promise<T.Policy>; evaluate(projectId: string, env: T.Environment): Promise<T.GateEvaluation> }
 export interface ReportsApi { list(): Promise<T.ReportItem[]>; create(r: Omit<T.ReportItem, "id" | "createdAt">): Promise<T.ReportItem> }
 export interface NotificationsApi { list(): Promise<T.NotificationItem[]>; markRead(id: string): Promise<void> }

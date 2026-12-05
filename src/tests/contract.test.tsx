@@ -231,7 +231,7 @@ describe("Phase 3 scanner, findings, and SBOM contracts", () => {
       </Providers>
     );
     expect(screen.getByText("Unknown")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Remediation Plan (Phase 5)" })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Remediation & Simulator" })).toHaveAttribute("href", "/app/remediation");
   });
 
   it("blocks ScanWizardPage submission when scanner worker is unavailable", async () => {

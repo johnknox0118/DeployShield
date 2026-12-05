@@ -7,29 +7,29 @@
   "tiers" : [ {
     "nodeCount" : 100,
     "edgeCount" : 125,
-    "medianBuildMs" : 3.88,
-    "medianTraversalMs" : 5.07,
+    "medianBuildMs" : 6.43,
+    "medianTraversalMs" : 6.88,
     "pathsIdentified" : 25,
     "traversalBounded" : true
   }, {
     "nodeCount" : 500,
     "edgeCount" : 605,
-    "medianBuildMs" : 7.19,
-    "medianTraversalMs" : 4.62,
+    "medianBuildMs" : 10.98,
+    "medianTraversalMs" : 6.3,
     "pathsIdentified" : 25,
     "traversalBounded" : true
   }, {
     "nodeCount" : 1000,
     "edgeCount" : 1205,
-    "medianBuildMs" : 9.38,
-    "medianTraversalMs" : 4.87,
+    "medianBuildMs" : 25.63,
+    "medianTraversalMs" : 6.11,
     "pathsIdentified" : 25,
     "traversalBounded" : true
   }, {
     "nodeCount" : 5000,
     "edgeCount" : 6005,
-    "medianBuildMs" : 28.16,
-    "medianTraversalMs" : 10.8,
+    "medianBuildMs" : 35.54,
+    "medianTraversalMs" : 15.61,
     "pathsIdentified" : 25,
     "traversalBounded" : true
   } ]

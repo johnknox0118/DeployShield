@@ -1,0 +1,20 @@
+services:
+  edge-proxy:
+    image: nginx:1.27.3-alpine
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - worker-core
+    networks:
+      - internal-net
+  worker-core:
+    build: .
+    image: custom/worker-core:1.1
+    privileged: false
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - internal-net
+networks:
+  internal-net: {}

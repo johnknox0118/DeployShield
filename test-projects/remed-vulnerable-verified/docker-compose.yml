@@ -1,0 +1,11 @@
+services:
+  api-core:
+    build: .
+    image: custom/remed-api:2.0
+    privileged: false
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - internal-net
+networks:
+  internal-net: {}

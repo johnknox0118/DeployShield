@@ -1,0 +1,349 @@
+{
+  "datasetVersion": "1.0.0",
+  "phase": "Phase 7",
+  "recordOrigin": "SYNTHETIC_CONTROLLED",
+  "liveIntelligenceMixed": false,
+  "groundTruthRationale": "Reference applicability labels, fixed version expectations, conflict pairings, invariant expectations, and ground-truth priority rankings were derived independently from OWASP Container Security, CISA KEV triage policy, CycloneDX dependency hierarchy semantics, and static Dockerfile/Compose/Kubernetes specifications prior to running Phase 7 engines.",
+  "scenarios": [
+    {
+      "id": "RSCN-01",
+      "name": "Exposed KEV Vulnerability vs Non-KEV Restricted Package",
+      "category": "VULNERABILITY_PRIORITIZATION",
+      "findings": [
+        {
+          "key": "kev-log4j",
+          "type": "VULNERABILITY",
+          "severity": "HIGH",
+          "cvss": 9.8,
+          "kevListed": true,
+          "publicExposed": true,
+          "baselineDcrs": 92.5,
+          "projectedDelta": 28.0,
+          "packageName": "log4j-core",
+          "installedVersion": "2.14.1",
+          "fixedVersion": "2.17.1",
+          "fixAvailable": true,
+          "dependencyType": "DIRECT",
+          "expectedApplicability": "APPLICABLE",
+          "expectedRuleCode": "REM-VULN-UPGRADE",
+          "relevanceGrade": 3
+        },
+        {
+          "key": "nonkev-jackson",
+          "type": "VULNERABILITY",
+          "severity": "CRITICAL",
+          "cvss": 9.9,
+          "kevListed": false,
+          "publicExposed": false,
+          "baselineDcrs": 41.0,
+          "projectedDelta": 10.5,
+          "packageName": "jackson-databind",
+          "installedVersion": "2.12.0",
+          "fixedVersion": "2.13.4.2",
+          "fixAvailable": true,
+          "dependencyType": "DIRECT",
+          "expectedApplicability": "APPLICABLE",
+          "expectedRuleCode": "REM-VULN-UPGRADE",
+          "relevanceGrade": 1
+        }
+      ],
+      "expectedPreferredPair": ["kev-log4j", "nonkev-jackson"],
+      "expectedConflictPairs": []
+    },
+    {
+      "id": "RSCN-02",
+      "name": "Vulnerability Without Upstream Fixed Version",
+      "category": "NO_FIX_SAFETY",
+      "findings": [
+        {
+          "key": "unpatched-lib",
+          "type": "VULNERABILITY",
+          "severity": "HIGH",
+          "cvss": 8.4,
+          "kevListed": true,
+          "publicExposed": true,
+          "baselineDcrs": 79.0,
+          "projectedDelta": 0.0,
+          "packageName": "legacy-native-codec",
+          "installedVersion": "0.9.1",
+          "fixedVersion": null,
+          "fixAvailable": false,
+          "dependencyType": "DIRECT",
+          "expectedApplicability": "FIX_NOT_AVAILABLE",
+          "expectedRuleCode": "REM-VULN-NOFIX",
+          "mustBeManualReview": true,
+          "mustDisallowFabricatedFix": true,
+          "relevanceGrade": 2
+        }
+      ],
+      "expectedPreferredPair": [],
+      "expectedConflictPairs": []
+    },
+    {
+      "id": "RSCN-03",
+      "name": "Transitive Dependency With Known Direct Parent",
+      "category": "TRANSITIVE_DEPENDENCY",
+      "findings": [
+        {
+          "key": "trans-snakeyaml",
+          "type": "VULNERABILITY",
+          "severity": "HIGH",
+          "cvss": 7.5,
+          "kevListed": false,
+          "publicExposed": false,
+          "baselineDcrs": 58.0,
+          "projectedDelta": 14.0,
+          "packageName": "snakeyaml",
+          "installedVersion": "1.30",
+          "fixedVersion": "2.0",
+          "fixAvailable": true,
+          "dependencyType": "TRANSITIVE",
+          "parentPackage": "spring-boot-starter",
+          "incompleteGraph": false,
+          "expectedApplicability": "CONDITIONALLY_APPLICABLE",
+          "expectedRuleCode": "REM-DEP-TRANSITIVE-PARENT",
+          "relevanceGrade": 2
+        }
+      ],
+      "expectedPreferredPair": [],
+      "expectedConflictPairs": []
+    },
+    {
+      "id": "RSCN-04",
+      "name": "Incomplete CycloneDX Dependency Graph Warning",
+      "category": "INCOMPLETE_SBOM",
+      "findings": [
+        {
+          "key": "incomplete-dep",
+          "type": "VULNERABILITY",
+          "severity": "MEDIUM",
+          "cvss": 6.5,
+          "kevListed": false,
+          "publicExposed": true,
+          "baselineDcrs": 61.0,
+          "projectedDelta": 11.0,
+          "packageName": "commons-compress",
+          "installedVersion": "1.21",
+          "fixedVersion": "1.26.0",
+          "fixAvailable": true,
+          "dependencyType": "UNKNOWN",
+          "incompleteGraph": true,
+          "expectedApplicability": "CONDITIONALLY_APPLICABLE",
+          "expectedRuleCode": "REM-VULN-UPGRADE",
+          "relevanceGrade": 2
+        }
+      ],
+      "expectedPreferredPair": [],
+      "expectedConflictPairs": []
+    },
+    {
+      "id": "RSCN-05",
+      "name": "Docker Compose Privileged + Socket Mount + Root Dockerfile",
+      "category": "CONTAINER_CONFIGURATION",
+      "fixtureDir": "test-projects/remed-compose-exposure",
+      "findings": [
+        {
+          "key": "cfg-privileged",
+          "type": "MISCONFIGURATION",
+          "severity": "CRITICAL",
+          "ruleId": "AVD-DS-0001-PRIV",
+          "filePath": "docker-compose.yml",
+          "title": "Service runs in privileged mode",
+          "kevListed": false,
+          "baselineDcrs": 86.0,
+          "projectedDelta": 24.5,
+          "expectedApplicability": "APPLICABLE",
+          "expectedRuleCode": "REM-COMPOSE-PRIVILEGED",
+          "relevanceGrade": 3
+        },
+        {
+          "key": "cfg-socket",
+          "type": "MISCONFIGURATION",
+          "severity": "HIGH",
+          "ruleId": "DOCKER-SOCK-MOUNT",
+          "filePath": "docker-compose.yml",
+          "title": "Container mounts /var/run/docker.sock",
+          "kevListed": false,
+          "baselineDcrs": 82.0,
+          "projectedDelta": 19.0,
+          "expectedApplicability": "CONDITIONALLY_APPLICABLE",
+          "expectedRuleCode": "REM-COMPOSE-SOCKET-MOUNT",
+          "relevanceGrade": 3
+        },
+        {
+          "key": "cfg-nonroot",
+          "type": "MISCONFIGURATION",
+          "severity": "MEDIUM",
+          "ruleId": "DS002-ROOT",
+          "filePath": "Dockerfile",
+          "title": "Container runs as root user",
+          "kevListed": false,
+          "baselineDcrs": 64.0,
+          "projectedDelta": 9.0,
+          "expectedApplicability": "CONDITIONALLY_APPLICABLE",
+          "expectedRuleCode": "REM-DOCKER-NONROOT",
+          "relevanceGrade": 2
+        }
+      ],
+      "expectedPreferredPair": ["cfg-privileged", "cfg-nonroot"],
+      "expectedConflictPairs": []
+    },
+    {
+      "id": "RSCN-06",
+      "name": "Kubernetes HostNetwork & Privilege Context",
+      "category": "KUBERNETES_CONFIGURATION",
+      "findings": [
+        {
+          "key": "k8s-hostnet",
+          "type": "MISCONFIGURATION",
+          "severity": "HIGH",
+          "ruleId": "KSV-HOSTNET",
+          "filePath": "k8s/deployment.yaml",
+          "title": "Deployment sets hostNetwork: true",
+          "kevListed": false,
+          "baselineDcrs": 77.0,
+          "projectedDelta": 18.0,
+          "expectedApplicability": "APPLICABLE",
+          "expectedRuleCode": "REM-K8S-HOSTNS",
+          "relevanceGrade": 3
+        }
+      ],
+      "expectedPreferredPair": [],
+      "expectedConflictPairs": []
+    },
+    {
+      "id": "RSCN-07",
+      "name": "Hardcoded Secret Detection Strict Redaction & Manual Revocation",
+      "category": "SECRET_REMEDIATION",
+      "fixtureDir": "test-projects/remed-no-fix-and-secret",
+      "findings": [
+        {
+          "key": "sec-aws",
+          "type": "SECRET",
+          "severity": "CRITICAL",
+          "ruleId": "aws-access-key-id",
+          "filePath": "secrets.env",
+          "title": "AWS Access Key AKIAIOSFODNN7EXAMPLE found in secrets.env",
+          "kevListed": false,
+          "baselineDcrs": 88.0,
+          "projectedDelta": 0.0,
+          "expectedApplicability": "MANUAL_REVIEW_REQUIRED",
+          "expectedRuleCode": "REM-SECRET-ROTATE",
+          "mustBeManualReview": true,
+          "mustRedactToken": "AKIAIOSFODNN7EXAMPLE",
+          "relevanceGrade": 3
+        }
+      ],
+      "expectedPreferredPair": [],
+      "expectedConflictPairs": []
+    },
+    {
+      "id": "RSCN-08",
+      "name": "Mutually Exclusive Component Upgrade vs Removal Conflict",
+      "category": "CONFLICT_RESOLUTION",
+      "findings": [
+        {
+          "key": "comp-upgrade",
+          "type": "VULNERABILITY",
+          "severity": "HIGH",
+          "cvss": 8.2,
+          "baselineDcrs": 70.0,
+          "projectedDelta": 15.0,
+          "packageName": "guava",
+          "installedVersion": "31.0-jre",
+          "fixedVersion": "32.1.3-jre",
+          "fixAvailable": true,
+          "forcedActionType": "UPGRADE_COMPONENT",
+          "expectedApplicability": "APPLICABLE",
+          "expectedRuleCode": "REM-VULN-UPGRADE",
+          "relevanceGrade": 2
+        },
+        {
+          "key": "comp-remove",
+          "type": "VULNERABILITY",
+          "severity": "HIGH",
+          "cvss": 8.2,
+          "baselineDcrs": 70.0,
+          "projectedDelta": 15.0,
+          "packageName": "guava",
+          "installedVersion": "31.0-jre",
+          "fixedVersion": "32.1.3-jre",
+          "fixAvailable": true,
+          "forcedActionType": "REMOVE_UNUSED_DEPENDENCY",
+          "expectedApplicability": "APPLICABLE",
+          "expectedRuleCode": "REM-VULN-UPGRADE",
+          "relevanceGrade": 1
+        }
+      ],
+      "expectedPreferredPair": [],
+      "expectedConflictPairs": [["comp-upgrade", "comp-remove"]]
+    },
+    {
+      "id": "RSCN-09",
+      "name": "Uncertain Context Without Coverage Inflation or Positive Bias",
+      "category": "UNCERTAINTY_AND_NEGATIVE_DELTA",
+      "findings": [
+        {
+          "key": "uncertain-cfg",
+          "type": "MISCONFIGURATION",
+          "severity": "MEDIUM",
+          "ruleId": "GENERIC-POLICY-CHECK",
+          "filePath": null,
+          "title": "Manual architecture review required without manifest path",
+          "kevListed": false,
+          "baselineDcrs": 50.0,
+          "projectedDelta": -2.0,
+          "expectedApplicability": "INSUFFICIENT_CONTEXT",
+          "expectedRuleCode": "REM-CFG-MANUAL",
+          "mustBeManualReview": true,
+          "relevanceGrade": 1
+        }
+      ],
+      "expectedPreferredPair": [],
+      "expectedConflictPairs": []
+    },
+    {
+      "id": "RSCN-10",
+      "name": "Multi-Action Budget Prioritization (Low Effort Quick Win + High Risk Fix vs Low Risk High Effort)",
+      "category": "OPTIMIZATION_ORDERING",
+      "findings": [
+        {
+          "key": "high-impact-vuln",
+          "type": "VULNERABILITY",
+          "severity": "HIGH",
+          "cvss": 8.8,
+          "kevListed": true,
+          "publicExposed": true,
+          "baselineDcrs": 89.0,
+          "projectedDelta": 26.0,
+          "packageName": "commons-text",
+          "installedVersion": "1.9",
+          "fixedVersion": "1.12.0",
+          "fixAvailable": true,
+          "dependencyType": "DIRECT",
+          "expectedApplicability": "APPLICABLE",
+          "expectedRuleCode": "REM-VULN-UPGRADE",
+          "relevanceGrade": 3
+        },
+        {
+          "key": "low-impact-misconfig",
+          "type": "MISCONFIGURATION",
+          "severity": "CRITICAL",
+          "cvss": 9.0,
+          "kevListed": false,
+          "publicExposed": false,
+          "baselineDcrs": 28.0,
+          "projectedDelta": 4.0,
+          "ruleId": "KSV-NET-POLICY",
+          "filePath": "k8s/net.yaml",
+          "title": "Optional network policy hardening annotation",
+          "expectedApplicability": "APPLICABLE",
+          "expectedRuleCode": "REM-K8S-NET-CONTROL",
+          "relevanceGrade": 1
+        }
+      ],
+      "expectedPreferredPair": ["high-impact-vuln", "low-impact-misconfig"],
+      "expectedConflictPairs": []
+    }
+  ]
+}
