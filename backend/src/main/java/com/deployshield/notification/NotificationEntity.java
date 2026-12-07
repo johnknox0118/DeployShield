@@ -44,4 +44,30 @@ public class NotificationEntity extends BaseEntity {
 
     protected NotificationEntity() {
     }
+
+    public NotificationEntity(
+            Project project,
+            User recipientUser,
+            String type,
+            Severity severity,
+            String message,
+            Instant notifiedAt
+    ) {
+        this.project = project;
+        this.recipientUser = recipientUser;
+        this.type = type;
+        this.severity = severity;
+        this.message = message;
+        this.read = false;
+        this.notifiedAt = notifiedAt != null ? notifiedAt : Instant.now();
+    }
+
+    public Project getProject() { return project; }
+    public User getRecipientUser() { return recipientUser; }
+    public String getType() { return type; }
+    public Severity getSeverity() { return severity; }
+    public String getMessage() { return message; }
+    public boolean isRead() { return read; }
+    public void setRead(boolean read) { this.read = read; }
+    public Instant getNotifiedAt() { return notifiedAt; }
 }

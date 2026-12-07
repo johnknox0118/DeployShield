@@ -1,0 +1,36 @@
+// TEMPLATE_AVAILABLE — Jenkins Declarative Pipeline Source Gate
+// Requires credential ID 'deployshield-machine-token' (Secret text) and Node 24 agent.
+
+pipeline {
+    agent any
+    environment {
+        DEPLOYSHIELD_BASE_URL = credentials('deployshield-base-url')
+        DEPLOYSHIELD_MACHINE_TOKEN = credentials('deployshield-machine-token')
+    }
+    stages {
+        stage('DeployShield Source Gate') {
+            steps {
+                sh '''
+                    node ./integrations/ci-client/deployshield-gate.mjs \
+                      --base-url "$DEPLOYSHIELD_BASE_URL" \
+                      --repository "$DS_CANONICAL_REPO" \
+                      --git-ref "$GIT_BRANCH" \
+                      --commit-sha "$GIT_COMMIT" \
+                      --environment "Production" \
+                      --provider-run-id "$BUILD_NUMBER" \
+                      --json-out deployshield-gate-result.json
+                '''
+            }
+        }
+        stage('Source-Stage Continuation (Phase 9 Boundary)') {
+            steps {
+                echo 'DeployShield source-stage security gate passed (SOURCE_STAGE_ONLY).'
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'deployshield-gate-result.json', allowEmptyArchive: true
+        }
+    }
+}

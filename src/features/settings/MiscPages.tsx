@@ -9,6 +9,7 @@ import { ROLE_PERMISSIONS } from "@/app/permissions";
 import { isDemoMode, modeText } from "@/lib/demo/mode";
 import type { Role } from "@/types";
 import { RiskProfilesAdminSection } from "@/features/risk/RiskProfilesAdminSection";
+import { BackendCicdView } from "@/features/settings/BackendCicdView";
 
 const YAML = `# TEMPLATE ONLY — not an active integration
 name: deployshield-gate
@@ -25,6 +26,9 @@ jobs:
             -d '{"projectId":"<id>","environment":"Production"}'`;
 const CI_STEPS = [["Generate integration token", "Tokens are created by the backend. Not available in demo mode — no token is generated in the frontend."], ["Add DeployShield workflow", "Copy the template below into .github/workflows/."], ["Run scan", "The workflow requests a scan via POST /api/v1/scans."], ["Evaluate gate", "The workflow calls POST /api/v1/policy-gates/evaluate."], ["Allow or block deployment", "The job fails when the gate returns FAIL."]];
 export function CicdPage() {
+  if (!isDemoMode()) {
+    return <BackendCicdView />;
+  }
   return <><PageHeader title="CI/CD" subtitle="GitHub Actions integration setup" /><DemoBanner>No integrations are connected. Steps and snippets are templates only.</DemoBanner>
     <ol className="mb-4 grid gap-2 md:grid-cols-5">{CI_STEPS.map(([t, d], i) => <li key={t} className="card p-3"><div className="mb-1 grid h-6 w-6 place-items-center rounded-full border border-brand/40 text-[12px] text-brand">{i + 1}</div><div className="text-[13px] font-medium">{t}</div><div className="mt-1 text-[12px] text-muted">{isDemoMode() ? d : d.replace(" Not available in demo mode — no token is generated in the frontend.", "")}</div></li>)}</ol>
     <div className="grid gap-3 md:grid-cols-3">{["GitHub Actions", "Generic webhook", "API integration"].map((n) => <Card key={n}><h2 className="font-medium">{n}</h2><span className="mt-2 inline-block rounded-md border border-line px-2 py-0.5 text-[12px] text-muted">{modeText("Not Connected", "Not configured")}</span></Card>)}</div>
@@ -45,10 +49,13 @@ export function ReportDetailPage() {
 }
 
 export function NotificationsPage() {
+  const demo = isDemoMode();
   const q = useQuery({ queryKey: ["notifications"], queryFn: () => api.notifications.list() }); const qc = useQueryClient();
   const [sev, setSev] = useState("All"); const [read, setRead] = useState("All");
   const mark = useMutation({ mutationFn: (id: string) => api.notifications.markRead(id), onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }) });
-  return <><PageHeader title="Notifications" /><DemoBanner>MOCK DATA — example notifications.</DemoBanner>
+  const markAll = useMutation({ mutationFn: () => api.notifications.markAllRead!(), onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }) });
+  return <><PageHeader title="Notifications" subtitle={demo ? undefined : "Live security, CI/CD enforcement, credential, and webhook alerts"} actions={!demo && api.notifications.markAllRead ? <button className="btn" onClick={() => markAll.mutate()}>Mark all read</button> : undefined} />
+    {demo && <DemoBanner>MOCK DATA — example notifications.</DemoBanner>}
     <div className="mb-3 flex gap-2"><div className="w-36"><SelectField id="ns" label="Severity" value={sev} onChange={setSev} options={["All", "CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]} /></div><div className="w-32"><SelectField id="nr" label="Status" value={read} onChange={setRead} options={["All", "Unread", "Read"]} /></div></div>
     <QueryState q={q}>{(n) => { const rows = n.filter((x) => (sev === "All" || x.severity === sev) && (read === "All" || (read === "Read") === x.read)); return rows.length ? <ul className="space-y-2">{rows.map((x) => <li key={x.id} className="card flex items-center justify-between gap-2 p-3"><div><div className="flex items-center gap-2"><SeverityBadge severity={x.severity} /><b className="text-[13px]">{x.type}</b>{!x.read && <span className="text-[11px] text-brand">● unread</span>}</div><div className="text-[13px] text-muted">{x.message} · {x.at}</div></div>{!x.read && <button className="btn" onClick={() => mark.mutate(x.id)}>Mark read</button>}</li>)}</ul> : <EmptyState title="No notifications match" />; }}</QueryState></>;
 }

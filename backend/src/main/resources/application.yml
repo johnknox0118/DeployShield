@@ -125,3 +125,13 @@ deployshield:
     kev-url: ${DEPLOYSHIELD_CISA_KEV_URL:https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json}
     epss-url: ${DEPLOYSHIELD_FIRST_EPSS_URL:https://api.first.org/data/v1/epss}
     osv-url: ${DEPLOYSHIELD_OSV_URL:https://api.osv.dev/v1/vulns}
+  integration:
+    webhook-master-key: ${DEPLOYSHIELD_WEBHOOK_MASTER_KEY:}
+    allow-test-local-git-repo: false
+    max-credential-lifetime-days: ${DEPLOYSHIELD_CI_MAX_CREDENTIAL_DAYS:365}
+    default-credential-lifetime-days: ${DEPLOYSHIELD_CI_DEFAULT_CREDENTIAL_DAYS:90}
+    max-webhook-payload-bytes: ${DEPLOYSHIELD_CI_MAX_WEBHOOK_BYTES:262144}
+    max-concurrent-pipelines: ${DEPLOYSHIELD_CI_MAX_CONCURRENT_PIPELINES:2}
+    max-queue-size: ${DEPLOYSHIELD_CI_MAX_QUEUE:20}
+    execution-timeout-seconds: ${DEPLOYSHIELD_CI_TIMEOUT_SECONDS:300}
+    rate-limit-per-minute: ${DEPLOYSHIELD_CI_RATE_LIMIT_PER_MIN:120}

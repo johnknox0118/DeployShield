@@ -1,0 +1,95 @@
+name: DeployShield Source Security Gate
+
+on:
+  workflow_call:
+    inputs:
+      deployshield-base-url:
+        description: Public HTTPS DeployShield API base URL
+        required: true
+        type: string
+      environment:
+        description: Target deployment environment (Development, Testing, Production)
+        required: false
+        type: string
+        default: Production
+      max-wait-seconds:
+        description: Maximum wait duration for asynchronous scan and gate completion
+        required: false
+        type: string
+        default: "300"
+    secrets:
+      DEPLOYSHIELD_MACHINE_TOKEN:
+        description: Scoped opaque DeployShield CI credential
+        required: true
+    outputs:
+      execution-id:
+        description: DeployShield pipeline execution ID
+        value: ${{ jobs.source-gate.outputs.execution-id }}
+      gate-decision:
+        description: Authoritative gate decision (PASS, BLOCK, REVIEW_REQUIRED)
+        value: ${{ jobs.source-gate.outputs.gate-decision }}
+      authorization-scope:
+        description: Strictly SOURCE_STAGE_ONLY in Phase 9
+        value: ${{ jobs.source-gate.outputs.authorization-scope }}
+
+permissions:
+  contents: read
+
+jobs:
+  source-gate:
+    name: Enforce Source Stage Policy Gate
+    runs-on: ubuntu-latest
+    if: github.event.pull_request == null || github.event.pull_request.head.repo.full_name == github.repository
+    outputs:
+      execution-id: ${{ steps.enforce.outputs.execution-id }}
+      gate-decision: ${{ steps.enforce.outputs.gate-decision }}
+      authorization-scope: ${{ steps.enforce.outputs.authorization-scope }}
+    steps:
+      - name: Checkout trusted repository reference
+        uses: actions/checkout@v4
+
+      - name: Setup Node 24 runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Run DeployShield Fail-Closed Source Gate
+        id: enforce
+        env:
+          DEPLOYSHIELD_MACHINE_TOKEN: ${{ secrets.DEPLOYSHIELD_MACHINE_TOKEN }}
+          DS_BASE_URL: ${{ inputs.deployshield-base-url }}
+          DS_ENVIRONMENT: ${{ inputs.environment }}
+          DS_MAX_WAIT: ${{ inputs.max-wait-seconds }}
+          DS_REPO: ${{ github.repository }}
+          DS_REF: ${{ github.ref }}
+          DS_SHA: ${{ github.sha }}
+          DS_RUN_ID: ${{ github.run_id }}
+          DS_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          node ./integrations/ci-client/deployshield-gate.mjs \
+            --base-url "$DS_BASE_URL" \
+            --repository "$DS_REPO" \
+            --git-ref "$DS_REF" \
+            --commit-sha "$DS_SHA" \
+            --environment "$DS_ENVIRONMENT" \
+            --provider-run-id "$DS_RUN_ID" \
+            --provider-run-attempt "$DS_RUN_ATTEMPT" \
+            --max-wait-seconds "$DS_MAX_WAIT" \
+            --json-out deployshield-gate-result.json
+
+          EXEC_ID=$(node -e 'const d=JSON.parse(require("fs").readFileSync("deployshield-gate-result.json","utf8")); process.stdout.write(String(d.executionId||""));')
+          DECISION=$(node -e 'const d=JSON.parse(require("fs").readFileSync("deployshield-gate-result.json","utf8")); process.stdout.write(String(d.decision||"BLOCK"));')
+          SCOPE=$(node -e 'const d=JSON.parse(require("fs").readFileSync("deployshield-gate-result.json","utf8")); process.stdout.write(String(d.authorizationScope||"SOURCE_STAGE_ONLY"));')
+          echo "execution-id=$EXEC_ID" >> "$GITHUB_OUTPUT"
+          echo "gate-decision=$DECISION" >> "$GITHUB_OUTPUT"
+          echo "authorization-scope=$SCOPE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload sanitized gate result artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployshield-source-gate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: deployshield-gate-result.json
+          if-no-files-found: ignore
+          retention-days: 14

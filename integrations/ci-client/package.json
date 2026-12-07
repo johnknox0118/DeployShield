@@ -1,0 +1,13 @@
+{
+  "name": "@deployshield/ci-gate-client",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DeployShield fail-closed CI/CD source deployment gate client (SOURCE_STAGE_ONLY)",
+  "bin": {
+    "deployshield-gate": "./deployshield-gate.mjs"
+  },
+  "scripts": {
+    "test": "node ./test-client.mjs"
+  }
+}

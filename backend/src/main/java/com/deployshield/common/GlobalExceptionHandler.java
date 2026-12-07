@@ -15,6 +15,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Centralized error handler producing sanitized {@link ApiErrorResponse} payloads.
@@ -71,6 +72,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(new ApiErrorResponse("ACCESS_DENIED", "You do not have permission to perform this action."));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiErrorResponse> handleResponseStatus(ResponseStatusException ex) {
+        HttpStatus resolved = HttpStatus.resolve(ex.getStatusCode().value());
+        String code = resolved != null ? resolved.name() : "REQUEST_ERROR";
+        String msg = ex.getReason() != null ? ex.getReason() : "Request rejected.";
+        return ResponseEntity.status(ex.getStatusCode()).body(new ApiErrorResponse(code, msg));
     }
 
     @ExceptionHandler(Exception.class)

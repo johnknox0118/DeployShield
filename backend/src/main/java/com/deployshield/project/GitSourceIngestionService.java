@@ -26,13 +26,21 @@ import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.Ref;
+import org.eclipse.jgit.lib.Repository;
+import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.transport.HttpTransport;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class GitSourceIngestionService {
+
+    private static final Logger log = LoggerFactory.getLogger(GitSourceIngestionService.class);
 
     private final ProjectRepository projectRepository;
     private final ProjectSourceRepository projectSourceRepository;
@@ -192,6 +200,231 @@ public class GitSourceIngestionService {
             storageService.deleteDirectoryQuietly(tempDir);
             storageService.releaseImportSlot();
         }
+    }
+
+    public record VerifiedGitSourceResult(
+            ProjectSource source,
+            String checkedOutCommitSha,
+            String manifestSha256,
+            int fileCount
+    ) {}
+
+    /**
+     * Phase 9 CI source verification: clones ONLY the trusted configured repository URL,
+     * resolves exact commitSha, verifies reachability from expectedGitRef (if provided),
+     * checks out exact commitSha, copies sanitized worktree (excluding .git and symlinks),
+     * builds SHA-256 file inventory and persists a verified immutable ProjectSource.
+     */
+    public VerifiedGitSourceResult ingestVerifiedCommit(
+            UUID organizationId,
+            UUID projectId,
+            User actor,
+            String repositoryUrl,
+            String expectedGitRef,
+            String expectedCommitSha,
+            boolean allowLocalFileRepo,
+            String clientIp
+    ) {
+        if (!gitProperties.enabled()) {
+            throw new BadRequestException("GIT_IMPORT_DISABLED", "Repository import is currently disabled.");
+        }
+        String cleanCommit = normalizeCommitSha(expectedCommitSha);
+        final String normalizedUrl;
+        boolean localFileMode = allowLocalFileRepo && repositoryUrl != null && repositoryUrl.trim().startsWith("file://");
+        if (localFileMode) {
+            String trimmed = repositoryUrl.trim();
+            if (trimmed.contains("..")) {
+                throw new BadRequestException("INVALID_REPOSITORY_URL", "Path traversal in local test repo URL is forbidden.");
+            }
+            normalizedUrl = trimmed;
+        } else {
+            normalizedUrl = urlValidator.validateAndNormalizeUrl(repositoryUrl);
+            String host = java.net.URI.create(normalizedUrl).getHost();
+            urlValidator.resolveAndValidatePublicAddresses(host);
+        }
+
+        DeployShieldPrincipal actorPrincipal = new DeployShieldPrincipal(actor);
+        storageService.acquireImportSlot();
+        Path tempDir = null;
+        Path sourceDir = null;
+        ProjectSource source = null;
+        String projectName = "-";
+
+        try {
+            record Initialized(ProjectSource source, String projectName) {}
+            Initialized init = transactionTemplate.execute(status -> {
+                Project project = projectRepository.findByIdAndOrganizationId(projectId, organizationId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Project not found."));
+                ProjectSource ps = new ProjectSource(
+                        project,
+                        actor,
+                        SourceType.GIT,
+                        normalizedUrl + "@" + cleanCommit.substring(0, 12),
+                        null
+                );
+                ps.setRepositoryUrl(normalizedUrl);
+                ps.setCommitSha(cleanCommit);
+                ps.setLifecycleState(SourceLifecycleState.PROCESSING);
+                ProjectSource saved = projectSourceRepository.saveAndFlush(ps);
+                return new Initialized(saved, project.getName());
+            });
+            if (init == null) {
+                throw new IllegalStateException("Failed to initialize CI verified source.");
+            }
+            source = init.source();
+            projectName = init.projectName();
+            UUID sourceId = source.getId();
+
+            tempDir = storageService.allocateTempDir(sourceId);
+            Path cloneDir = tempDir.resolve("repo");
+            Files.createDirectories(cloneDir);
+
+            String verifiedCommit = cloneAndVerifyCommit(normalizedUrl, expectedGitRef, cleanCommit, cloneDir, localFileMode);
+
+            sourceDir = storageService.allocateSourceDir(organizationId, projectId, sourceId);
+            Instant deadline = Instant.now().plusSeconds(gitProperties.timeoutSeconds());
+            CopyStats copyStats = copyCleanWorktree(cloneDir, sourceDir, deadline);
+
+            storageService.ensureStorageQuotaAvailable(copyStats.totalBytes());
+
+            List<SourceFile> inventory = inventoryService.buildInventory(source, sourceDir);
+            String manifestDigest = computeManifestSha256(verifiedCommit, inventory);
+            String storageKey = storageService.buildStorageKey(organizationId, projectId, sourceId);
+
+            ProjectSource completed = transactionTemplate.execute(status -> {
+                ProjectSource managed = projectSourceRepository.findById(sourceId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Project source missing."));
+                managed.setCommitSha(verifiedCommit);
+                managed.setSizeBytes(copyStats.totalBytes());
+                managed.setExtractedSizeBytes(copyStats.totalBytes());
+                managed.setFileCount(inventory.size());
+                managed.setSha256Digest(manifestDigest);
+                managed.setStorageKey(storageKey);
+                managed.setStoragePath(storageKey);
+                managed.setLifecycleState(SourceLifecycleState.READY);
+                managed.setFailureReason(null);
+                ProjectSource saved = projectSourceRepository.saveAndFlush(managed);
+                sourceFileRepository.saveAll(inventory);
+                return saved;
+            });
+
+            auditService.record(
+                    organizationId, actor.getId(), actor.getEmail(), sourceId,
+                    "CI_SOURCE_COMMIT_VERIFIED",
+                    "/api/v1/ci/pipelines/trigger",
+                    projectName,
+                    AuditResult.SUCCESS,
+                    clientIp,
+                    Map.of("commitSha", verifiedCommit, "gitRef", expectedGitRef != null ? expectedGitRef : "-",
+                            "fileCount", inventory.size(), "manifestSha256", manifestDigest)
+            );
+            return new VerifiedGitSourceResult(completed, verifiedCommit, manifestDigest, inventory.size());
+        } catch (ApiException ex) {
+            handleFailure(actorPrincipal, projectId, projectName, source, sourceDir, ex.getMessage(), clientIp);
+            throw ex;
+        } catch (GitAPIException | IOException ex) {
+            log.warn("CI verified commit checkout failed for project {}: {} - {}",
+                    projectId, ex.getClass().getSimpleName(), ex.getMessage());
+            String msg = "Verified CI commit checkout failed or commit is unreachable.";
+            handleFailure(actorPrincipal, projectId, projectName, source, sourceDir, msg, clientIp);
+            throw new BadRequestException("CI_SOURCE_VERIFICATION_FAILED", msg);
+        } catch (RuntimeException ex) {
+            String msg = "Verified CI source ingestion failed unexpectedly.";
+            handleFailure(actorPrincipal, projectId, projectName, source, sourceDir, msg, clientIp);
+            throw ex;
+        } finally {
+            storageService.deleteDirectoryQuietly(tempDir);
+            storageService.releaseImportSlot();
+        }
+    }
+
+    private String cloneAndVerifyCommit(
+            String normalizedUrl,
+            String expectedGitRef,
+            String cleanCommit,
+            Path cloneDir,
+            boolean localFileMode
+    ) throws GitAPIException, IOException {
+        SsrfGuardedHttpConnectionFactory connectionFactory =
+                new SsrfGuardedHttpConnectionFactory(urlValidator, gitProperties.maxRedirects());
+
+        var cloneCmd = Git.cloneRepository()
+                .setURI(normalizedUrl)
+                .setDirectory(cloneDir.toFile())
+                .setCloneAllBranches(true)
+                .setCloneSubmodules(false)
+                .setNoCheckout(false)
+                .setTimeout(gitProperties.timeoutSeconds())
+                .setCredentialsProvider(null);
+        if (!localFileMode) {
+            cloneCmd.setTransportConfigCallback(transport -> {
+                if (transport instanceof HttpTransport httpTransport) {
+                    httpTransport.setConnectionFactory(connectionFactory);
+                }
+            });
+        }
+
+        try (Git git = cloneCmd.call()) {
+            Repository repo = git.getRepository();
+            ObjectId commitObjId = repo.resolve(cleanCommit);
+            if (commitObjId == null) {
+                throw new BadRequestException("COMMIT_NOT_FOUND",
+                        "Claimed commit SHA " + cleanCommit + " does not exist in configured repository.");
+            }
+            try (RevWalk revWalk = new RevWalk(repo)) {
+                RevCommit targetCommit = revWalk.parseCommit(commitObjId);
+                if (expectedGitRef != null && !expectedGitRef.isBlank()) {
+                    Ref ref = resolveExpectedRef(repo, expectedGitRef.trim());
+                    if (ref == null || ref.getObjectId() == null) {
+                        throw new BadRequestException("GIT_REF_NOT_FOUND",
+                                "Claimed Git ref '" + expectedGitRef + "' was not found in repository.");
+                    }
+                    RevCommit refTip = revWalk.parseCommit(ref.getObjectId());
+                    if (!revWalk.isMergedInto(targetCommit, refTip)) {
+                        throw new BadRequestException("REF_COMMIT_MISMATCH",
+                                "Claimed commit SHA " + cleanCommit + " is not reachable from Git ref " + expectedGitRef + ".");
+                    }
+                }
+            }
+
+            git.checkout().setName(cleanCommit).setForced(true).call();
+            ObjectId checkedOutHead = repo.resolve(Constants.HEAD);
+            if (checkedOutHead == null || !cleanCommit.equalsIgnoreCase(checkedOutHead.getName())) {
+                throw new BadRequestException("CHECKOUT_COMMIT_MISMATCH",
+                        "Checked out HEAD does not match requested commit SHA.");
+            }
+            return checkedOutHead.getName();
+        }
+    }
+
+    private static Ref resolveExpectedRef(Repository repo, String rawRef) throws IOException {
+        Ref direct = repo.findRef(rawRef);
+        if (direct != null) {
+            return direct;
+        }
+        String branch = rawRef.startsWith("refs/heads/") ? rawRef.substring("refs/heads/".length()) : rawRef;
+        Ref remoteBranch = repo.findRef("refs/remotes/origin/" + branch);
+        if (remoteBranch != null) {
+            return remoteBranch;
+        }
+        if (!rawRef.startsWith("refs/")) {
+            Ref local = repo.findRef("refs/heads/" + rawRef);
+            if (local != null) return local;
+            return repo.findRef("refs/tags/" + rawRef);
+        }
+        return null;
+    }
+
+    private static String normalizeCommitSha(String rawSha) {
+        if (rawSha == null || rawSha.isBlank()) {
+            throw new BadRequestException("INVALID_COMMIT_SHA", "A full 40-hex Git commit SHA is required.");
+        }
+        String trimmed = rawSha.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!trimmed.matches("^[0-9a-f]{40}$")) {
+            throw new BadRequestException("INVALID_COMMIT_SHA",
+                    "Commit SHA must be an exact 40-character hexadecimal SHA-1 hash.");
+        }
+        return trimmed;
     }
 
     private String shallowClonePublicRepository(String normalizedUrl, Path cloneDir) throws GitAPIException, IOException {

@@ -138,7 +138,26 @@ export interface PoliciesApi {
   orgAnalytics?(): Promise<T.PolicyAnalyticsData>;
 }
 export interface ReportsApi { list(): Promise<T.ReportItem[]>; create(r: Omit<T.ReportItem, "id" | "createdAt">): Promise<T.ReportItem> }
-export interface NotificationsApi { list(): Promise<T.NotificationItem[]>; markRead(id: string): Promise<void> }
+export interface NotificationsApi { list(): Promise<T.NotificationItem[]>; markRead(id: string): Promise<void>; markAllRead?(): Promise<{ markedRead: number }> }
+export interface CicdApi {
+  listIntegrations(projectId?: string): Promise<T.CiIntegrationRecord[]>;
+  getIntegration(integrationId: string): Promise<T.CiIntegrationRecord>;
+  createIntegration(req: T.CreateCiIntegrationPayload): Promise<T.CiIntegrationRecord>;
+  updateIntegration(integrationId: string, req: T.UpdateCiIntegrationPayload): Promise<T.CiIntegrationRecord>;
+  enableIntegration(integrationId: string): Promise<T.CiIntegrationRecord>;
+  disableIntegration(integrationId: string): Promise<T.CiIntegrationRecord>;
+  deleteIntegration(integrationId: string): Promise<void>;
+  listCredentials(integrationId: string): Promise<T.CiIntegrationCredential[]>;
+  createCredential(integrationId: string, req: { label?: string; scopes?: string[]; expiresInDays?: number }): Promise<T.GeneratedCiCredentialResponse>;
+  rotateCredential(integrationId: string, credentialId: string): Promise<T.GeneratedCiCredentialResponse>;
+  revokeCredential(integrationId: string, credentialId: string): Promise<T.CiIntegrationCredential>;
+  configureWebhookSecret(integrationId: string, secret: string): Promise<T.CiWebhookConfigSummary>;
+  listWebhookDeliveries(integrationId: string): Promise<T.CiWebhookDelivery[]>;
+  listExecutions(projectId?: string): Promise<T.CiPipelineExecution[]>;
+  getExecution(executionId: string): Promise<T.CiPipelineExecution>;
+  cancelExecution(executionId: string): Promise<T.CiPipelineExecution>;
+  analytics(): Promise<T.CicdAnalyticsData>;
+}
 export interface AdminApi {
   users(): Promise<T.AdminUser[]>;
   updateUserRole(userId: string, role: T.Role): Promise<T.AdminUser>;
@@ -157,5 +176,5 @@ export interface DeployShieldApi {
   mode: "demo" | "backend";
   health: HealthApi; auth: AuthApi; projects: ProjectsApi; scans: ScansApi; findings: FindingsApi; sbom: SbomApi; risk: RiskApi;
   analytics?: AnalyticsApi; intelligence?: IntelligenceApi; securityGraph?: SecurityGraphApi;
-  remediation: RemediationApi; policies: PoliciesApi; reports: ReportsApi; notifications: NotificationsApi; admin: AdminApi;
+  remediation: RemediationApi; policies: PoliciesApi; reports: ReportsApi; notifications: NotificationsApi; admin: AdminApi; cicd?: CicdApi;
 }

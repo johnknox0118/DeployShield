@@ -403,7 +403,40 @@ export const MockDeployShieldApi: DeployShieldApi = {
     list: () => delay(state.reports),
     create: async (r) => { const n: T.ReportItem = { ...r, id: `REP-${++seq}`, createdAt: new Date().toISOString().slice(0, 10) }; state.reports.unshift(n); return delay(n); },
   },
-  notifications: { list: () => delay(state.notifications), markRead: async (id) => { const n = state.notifications.find((x) => x.id === id); if (n) n.read = true; } },
+  notifications: {
+    list: () => delay(state.notifications),
+    markRead: async (id) => { const n = state.notifications.find((x) => x.id === id); if (n) n.read = true; },
+    markAllRead: async () => {
+      let c = 0;
+      for (const n of state.notifications) { if (!n.read) { n.read = true; c += 1; } }
+      return delay({ markedRead: c });
+    },
+  },
+  cicd: {
+    listIntegrations: () => delay([]),
+    getIntegration: () => Promise.reject(new Error("CI/CD integrations are disabled in demo mode")),
+    createIntegration: () => Promise.reject(new Error("CI/CD integrations are disabled in demo mode")),
+    updateIntegration: () => Promise.reject(new Error("CI/CD integrations are disabled in demo mode")),
+    enableIntegration: () => Promise.reject(new Error("CI/CD integrations are disabled in demo mode")),
+    disableIntegration: () => Promise.reject(new Error("CI/CD integrations are disabled in demo mode")),
+    deleteIntegration: () => Promise.reject(new Error("CI/CD integrations are disabled in demo mode")),
+    listCredentials: () => delay([]),
+    createCredential: () => Promise.reject(new Error("Machine credentials cannot be created in demo mode")),
+    rotateCredential: () => Promise.reject(new Error("Machine credentials cannot be rotated in demo mode")),
+    revokeCredential: () => Promise.reject(new Error("Machine credentials cannot be revoked in demo mode")),
+    configureWebhookSecret: () => Promise.reject(new Error("Webhook secrets are disabled in demo mode")),
+    listWebhookDeliveries: () => delay([]),
+    listExecutions: () => delay([]),
+    getExecution: () => Promise.reject(new Error("No live pipeline executions in demo mode")),
+    cancelExecution: () => Promise.reject(new Error("No live pipeline executions in demo mode")),
+    analytics: () => delay({
+      totalIntegrations: 0, activeIntegrations: 0, verifiedIntegrations: 0,
+      totalExecutions: 0, runningExecutions: 0, authorizedContinuations: 0,
+      blockedExecutions: 0, reviewRequiredExecutions: 0, failedExecutions: 0,
+      cancelledExecutions: 0, averageDurationMs: 0,
+      outcomesByDecision: {}, executionsByEnvironment: {}, executionsByProvider: {},
+    }),
+  },
   admin: {
     users: () => delay(state.users),
     updateUserRole: async (userId, role) => {

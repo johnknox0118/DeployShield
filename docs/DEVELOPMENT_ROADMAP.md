@@ -54,5 +54,8 @@
 - Added Flyway `V8__phase8_policy_engine.sql` (16 normalized tables preserving `V1–V7` untouched), live `BackendPoliciesView.tsx`, `BackendPolicyGateView.tsx`, & `DashboardPage.tsx` `Deployment Gate & Policy` card while preserving demo mode
 - Validated with `PolicyEngineUnitTest` (5/5), `PolicyResearchEvaluationTest` (`18` synthetic scenarios across 6 baselines, `18/18` agreement, `0` false passes), `PolicyPerformanceBenchmarkTest` (`10..1000` findings × `5..100` rules, `6.521 ms` p95 at top tier), `Phase8PostgresIntegrationTest`, Vitest (`phase8.test.tsx`, `59/59` total), and live backend Playwright E2E (`phase8-backend.spec.ts`)
 
-## Phase 9: External CI/CD Pipeline Integration & Runtime Enforcement (Planned)
-- CI/CD blocking webhooks, pipeline integration tokens, and cluster admission/runtime deployment prevention enforcement
+## Phase 9: Secure CI/CD Integration & Automated Source Gate Enforcement (Completed)
+- Added Flyway `V9__phase9_cicd_integration.sql` (7 tables preserving `V1–V8`), `@Order(1)` stateless `/api/v1/ci/**` bearer filter chain, `@Order(2)` HMAC webhook chain, `MachineTokenHasher` (256-bit `dsp_m_dsc_*`), `WebhookSecretCryptoService` (AES-256-GCM), `GitSourceIngestionService.ingestVerifiedCommit`, `PipelineJobDispatcher`, `PipelineGateEnforcementService` (`SOURCE_STAGE_ONLY`), live `NotificationService`/`NotificationController`, reusable CLI `integrations/ci-client/deployshield-gate.mjs`, GitHub Actions workflow (`integrations/github-actions/`), GitLab/Jenkins `TEMPLATE_AVAILABLE` configs, and reconciled live `BackendCicdView.tsx` + `DashboardPage.tsx` card.
+
+## Phase 10: Image Provenance, Kubernetes Admission Control & Full Deployment (Planned)
+- Container image scanning & Cosign digest provenance, Kubernetes cluster admission webhook enforcement, production TLS hardening, and final release validation.

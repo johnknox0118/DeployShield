@@ -37,6 +37,11 @@ export function DashboardPage() {
     queryFn: () => api.policies.orgAnalytics!(),
     enabled: !demo && !!api.policies.orgAnalytics,
   });
+  const cicdAnalyticsQ = useQuery({
+    queryKey: ["cicd-org-analytics"],
+    queryFn: () => api.cicd!.analytics(),
+    enabled: !demo && !!api.cicd,
+  });
 
   if (!demo) {
     return (
@@ -181,6 +186,26 @@ export function DashboardPage() {
                       </dl>
                     ) : (
                       <p className="text-[13px] text-muted">Configure active security policies and run Phase 8 deployment gate evaluations.</p>
+                    )}
+                  </Card>
+                  <Card>
+                    <div className="mb-2 flex items-center justify-between">
+                      <h2 className="font-medium">CI/CD Automation</h2>
+                      <Link className="text-[12px] text-brand" to="/app/cicd">Manage CI/CD</Link>
+                    </div>
+                    {cicdAnalyticsQ.data ? (
+                      <dl className="grid grid-cols-[165px_1fr] gap-1 text-[13px]">
+                        <dt className="text-muted">Integrations (Act / Ver)</dt>
+                        <dd className="mono">{cicdAnalyticsQ.data.activeIntegrations} / {cicdAnalyticsQ.data.verifiedIntegrations}</dd>
+                        <dt className="text-muted">Pipeline Runs / Active</dt>
+                        <dd className="mono">{cicdAnalyticsQ.data.totalExecutions} / {cicdAnalyticsQ.data.runningExecutions}</dd>
+                        <dt className="text-muted">Allowed / Blocked</dt>
+                        <dd className="mono"><span className="text-success">{cicdAnalyticsQ.data.authorizedContinuations}</span> / <span className="text-danger">{cicdAnalyticsQ.data.blockedExecutions}</span></dd>
+                        <dt className="text-muted">Review Required / Failed</dt>
+                        <dd className="mono">{cicdAnalyticsQ.data.reviewRequiredExecutions} / {cicdAnalyticsQ.data.failedExecutions}</dd>
+                      </dl>
+                    ) : (
+                      <p className="text-[13px] text-muted">Configure CI integrations and scoped tokens for automated source gates.</p>
                     )}
                   </Card>
                   <Card>

@@ -1,0 +1,36 @@
+# TEMPLATE_AVAILABLE — GitLab CI Source Gate Template
+# Reuses DeployShield's shared CI gate client and APIs (/api/v1/ci/**).
+# Requires DEPLOYSHIELD_MACHINE_TOKEN masked CI/CD variable and DEPLOYSHIELD_BASE_URL.
+
+stages:
+  - security_gate
+  - package_source_stage
+
+deployshield_source_gate:
+  stage: security_gate
+  image: node:24-alpine
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^(main|release\/.*)$/'
+  script:
+    - |
+      node ./integrations/ci-client/deployshield-gate.mjs \
+        --base-url "$DEPLOYSHIELD_BASE_URL" \
+        --repository "$CI_PROJECT_PATH" \
+        --git-ref "$CI_COMMIT_REF_NAME" \
+        --commit-sha "$CI_COMMIT_SHA" \
+        --environment "Production" \
+        --provider-run-id "$CI_PIPELINE_ID" \
+        --json-out deployshield-gate-result.json
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - deployshield-gate-result.json
+
+source_stage_continuation:
+  stage: package_source_stage
+  needs: ["deployshield_source_gate"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^(main|release\/.*)$/'
+  script:
+    - echo "Continuing source-stage build only after authoritative DeployShield PASS."

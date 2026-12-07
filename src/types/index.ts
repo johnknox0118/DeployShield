@@ -90,7 +90,7 @@ export interface Policy { id: string; name: string; description: string; severit
 export interface GateRuleResult { policyId: string; name: string; passed: boolean; blocking: boolean; evidence: string }
 export interface GateEvaluation { result: GateResult; environment: Environment; projectId: string; latestScan: string; rules: GateRuleResult[]; explanation: string }
 export interface ReportItem { id: string; name: string; format: "PDF" | "JSON" | "CSV"; createdAt: string; projectId: string }
-export interface NotificationItem { id: string; type: "Scan complete" | "New critical finding" | "Policy failed" | "Security regression" | "Remediation verified"; severity: Severity; projectId: string; message: string; read: boolean; at: string }
+export interface NotificationItem { id: string; type: string; severity: Severity; projectId: string; message: string; read: boolean; at: string }
 export interface AuditEvent { id: string; time: string; actor: string; action: string; resource: string; project: string; result: "Success" | "Denied" }
 export interface AdminUser { id: string; name: string; email: string; role: Role; active: boolean }
 export interface VersionEntry { version: string; scanDate: string; riskScore: number; critical: number; gate: GateResult; newFindings: string[]; resolved: string[]; regressions: string[] }
@@ -1388,4 +1388,187 @@ export interface PolicyAnalyticsData {
   violationsByCategory: Record<string, number>;
   topViolatedRules: Record<string, unknown>[];
   decisionsByEnvironment: Record<string, Record<string, number>>;
+}
+
+export type CiProviderType = "GITHUB_ACTIONS" | "GITLAB_CI" | "JENKINS" | "GENERIC_CI";
+export type IntegrationStatus = "ACTIVE" | "DISABLED" | "REVOKED";
+export type ConnectivityStatus = "NOT_TESTED" | "VERIFIED" | "FAILED" | "UNKNOWN";
+export type SourceVerificationStatus = "PENDING" | "VERIFIED_COMMIT" | "UNVERIFIED_ARCHIVE" | "VERIFICATION_FAILED" | "MISMATCH";
+
+export interface CiIntegrationCredential {
+  id: string;
+  integrationId: string;
+  publicCredentialId: string;
+  label: string;
+  allowedScopes: string[];
+  status: "ACTIVE" | "EXPIRED" | "REVOKED" | string;
+  expiresAt: string;
+  lastUsedAt?: string;
+  revokedAt?: string;
+  createdByEmail: string;
+  createdAt: string;
+}
+
+export interface GeneratedCiCredentialResponse {
+  credential: CiIntegrationCredential;
+  plaintextToken: string;
+  securityWarning: string;
+}
+
+export interface CiWebhookConfigSummary {
+  integrationId: string;
+  providerType: CiProviderType;
+  secretVersion: number;
+  status: string;
+  activatedAt: string;
+  rotatedAt?: string;
+  webhookPath: string;
+}
+
+export interface CiWebhookDelivery {
+  id: string;
+  integrationId: string;
+  providerDeliveryId: string;
+  eventType: string;
+  payloadSha256: string;
+  repositoryIdentity?: string;
+  gitRef?: string;
+  commitSha?: string;
+  processingStatus: string;
+  sanitizedReason?: string;
+  pipelineExecutionId?: string;
+  receivedAt: string;
+}
+
+export interface CiIntegrationRecord {
+  id: string;
+  organizationId: string;
+  projectId: string;
+  projectName: string;
+  integrationName: string;
+  providerType: CiProviderType;
+  canonicalRepoIdentity: string;
+  repositoryUrl: string;
+  allowedGitRefs: string[];
+  allowedEnvironments: string[];
+  status: IntegrationStatus;
+  connectivityStatus: ConnectivityStatus;
+  connectivityNote?: string;
+  createdByEmail: string;
+  lastInteractionAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  webhookConfig?: CiWebhookConfigSummary;
+  credentials: CiIntegrationCredential[];
+}
+
+export interface CreateCiIntegrationPayload {
+  projectId: string;
+  integrationName: string;
+  providerType: CiProviderType;
+  repositoryUrl: string;
+  canonicalRepoIdentity?: string;
+  allowedGitRefs?: string[];
+  allowedEnvironments?: string[];
+}
+
+export interface UpdateCiIntegrationPayload {
+  integrationName?: string;
+  repositoryUrl?: string;
+  canonicalRepoIdentity?: string;
+  allowedGitRefs?: string[];
+  allowedEnvironments?: string[];
+}
+
+export interface PipelineExecutionEvent {
+  id: string;
+  eventSequence: number;
+  eventType: string;
+  previousStatus?: string;
+  newStatus: string;
+  details?: string;
+  occurredAt: string;
+}
+
+export interface PipelineGateStatus {
+  executionId: string;
+  integrationId: string;
+  projectId: string;
+  repository: string;
+  gitRef: string;
+  commitSha: string;
+  sourceId?: string;
+  sourceChecksum?: string;
+  sourceVerificationStatus: SourceVerificationStatus;
+  environment: string;
+  executionStatus: string;
+  scanId?: string;
+  candidateId?: string;
+  decisionId?: string;
+  decision?: "PASS" | "BLOCK" | "REVIEW_REQUIRED" | string;
+  eligible: boolean;
+  continuationAllowed: boolean;
+  authorizationScope: "SOURCE_STAGE_ONLY" | string;
+  validityState: string;
+  evaluatedAt?: string;
+  validUntil?: string;
+  blockingViolationCount: number;
+  reviewRequirementCount: number;
+  unknownEvidenceCount: number;
+  denialReason?: string;
+  correlationId?: string;
+  recommendedActions: string[];
+}
+
+export interface CiPipelineExecution {
+  id: string;
+  organizationId: string;
+  projectId: string;
+  projectName: string;
+  integrationId: string;
+  integrationName: string;
+  providerType: CiProviderType;
+  triggerType: string;
+  providerRunId?: string;
+  providerRunAttempt: number;
+  repositoryIdentity: string;
+  gitRef: string;
+  commitSha: string;
+  sourceId?: string;
+  sourceChecksum?: string;
+  sourceVerificationStatus: SourceVerificationStatus;
+  environment: string;
+  status: string;
+  gateDecision?: string;
+  continuationAllowed: boolean;
+  authorizationScope: "SOURCE_STAGE_ONLY" | string;
+  scanId?: string;
+  candidateId?: string;
+  decisionId?: string;
+  sanitizedFailureReason?: string;
+  correlationId?: string;
+  triggeredBy: string;
+  createdAt: string;
+  startedAt?: string;
+  completedAt?: string;
+  durationMs: number;
+  gateStatus?: PipelineGateStatus;
+  events: PipelineExecutionEvent[];
+}
+
+export interface CicdAnalyticsData {
+  totalIntegrations: number;
+  activeIntegrations: number;
+  verifiedIntegrations: number;
+  totalExecutions: number;
+  runningExecutions: number;
+  authorizedContinuations: number;
+  blockedExecutions: number;
+  reviewRequiredExecutions: number;
+  failedExecutions: number;
+  cancelledExecutions: number;
+  averageDurationMs: number;
+  outcomesByDecision: Record<string, number>;
+  executionsByEnvironment: Record<string, number>;
+  executionsByProvider: Record<string, number>;
 }

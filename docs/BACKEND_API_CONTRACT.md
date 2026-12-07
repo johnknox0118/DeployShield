@@ -129,3 +129,11 @@ Project-level ownership/tenancy checks are the backend's responsibility.
 - `GET/POST /policy-exceptions`, `GET /projects/{projectId}/policy-exceptions`, `POST /policy-exceptions/{exceptionId}/approve|reject|revoke` — Bounded (1–90 days) exceptions blocking self-approval (`SELF_APPROVAL_FORBIDDEN`) and non-exceptionable rules.
 - `GET/POST /policy-reviews`, `GET /projects/{projectId}/policy-reviews`, `POST /policy-reviews/{reviewId}/approve|reject|revoke` — Candidate- and policy-version-bound manual reviews resolving `REVIEW_REQUIRED` only when zero blocking violations exist.
 - `GET /policies/analytics`, `GET /projects/{projectId}/policies/analytics` — Live PostgreSQL policy coverage, decision distribution, exception, and stale decision counts.
+
+## Phase 9 CI/CD Integration, Machine Gate & Notifications Endpoints
+- `GET/POST /integrations`, `GET/PATCH/DELETE /integrations/{integrationId}`, `POST /integrations/{id}/enable|disable`, `GET /integrations/analytics` — Organization/project CI integration registry (`ADMINISTRATOR`/`SECURITY_ANALYST` for writes).
+- `GET/POST /integrations/{id}/credentials`, `POST /integrations/{id}/credentials/{credId}/rotate|revoke` — One-time `dsp_m_dsc_*` 256-bit machine token lifecycle (hashed SHA-256 at rest).
+- `POST /integrations/{id}/webhook-secret`, `GET /integrations/{id}/webhook-deliveries` — Encrypted webhook HMAC-SHA256 secret rotation and delivery history.
+- `POST /webhooks/github/{integrationId}` — Stateless raw-body HMAC-verified webhook receiver (`ping`, `push` with `X-GitHub-Delivery` dedup).
+- `POST /ci/pipelines/trigger`, `GET /ci/pipelines/{id}`, `POST /ci/pipelines/{id}/cancel`, `GET /ci/pipelines/{id}/gate`, `POST /ci/pipelines/{id}/revalidate` — Isolated stateless machine bearer endpoints returning strict `SOURCE_STAGE_ONLY` continuation decisions.
+- `GET /notifications`, `PATCH /notifications/{id}/read`, `POST /notifications/read-all` — Live PostgreSQL stakeholder notification feed.

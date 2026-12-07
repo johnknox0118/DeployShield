@@ -125,3 +125,11 @@ Phase 4 also extends `findings` (`comparison_key`, `purl`, CVSS metadata, CWEs, 
   - `policy_exceptions`, `policy_exception_history`, `policy_approval_requests`, & `policy_approval_decisions`
   - `policy_simulation_runs` (`authoritative = false` dry-run baseline comparison records)
   - `deployment_gate_evaluations`, `deployment_gate_decisions`, & `deployment_decision_history` (immutable historical gate outcomes plus live validity/invalidation transition tracking)
+
+### Phase 9 CI/CD Automation Tables (`V9__phase9_cicd_integration.sql`)
+- `ci_integrations` (project- and org-scoped canonical repo identity, branch/env allowlists, connectivity status)
+- `ci_integration_credentials` (SHA-256 hashed 256-bit machine bearer tokens, scopes, expiry, revocation metadata)
+- `ci_webhook_configs` (AES-256-GCM encrypted webhook secrets with rotation versioning)
+- `ci_webhook_deliveries` (unique `(integration_id, provider_delivery_id)` durable replay protection)
+- `ci_pipeline_executions` & `ci_pipeline_execution_events` (persistent pipeline state timeline, verified commit SHA & checksum binding)
+- `ci_pipeline_gate_bindings` (immutable candidate/decision link enforcing `SOURCE_STAGE_ONLY` continuation rules)

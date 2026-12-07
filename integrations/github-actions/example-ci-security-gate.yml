@@ -1,0 +1,35 @@
+name: Example CI Security Gate & Protected Downstream Build
+
+on:
+  push:
+    branches:
+      - main
+      - "release/*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deployshield-source-gate:
+    uses: ./.github/workflows/deployshield-source-gate.yml
+    with:
+      deployshield-base-url: ${{ vars.DEPLOYSHIELD_BASE_URL }}
+      environment: Production
+    secrets:
+      DEPLOYSHIELD_MACHINE_TOKEN: ${{ secrets.DEPLOYSHIELD_MACHINE_TOKEN }}
+
+  downstream-source-stage-continuation:
+    name: Continue Source-Stage Artifact Packaging (Phase 9 Boundary)
+    runs-on: ubuntu-latest
+    needs: [deployshield-source-gate]
+    if: >-
+      needs.deployshield-source-gate.result == 'success' &&
+      needs.deployshield-source-gate.outputs.gate-decision == 'PASS' &&
+      needs.deployshield-source-gate.outputs.authorization-scope == 'SOURCE_STAGE_ONLY'
+    steps:
+      - name: Verify authorization scope notice
+        run: |
+          echo "DeployShield source gate passed (${{ needs.deployshield-source-gate.outputs.execution-id }})."
+          echo "Authorization scope: ${{ needs.deployshield-source-gate.outputs.authorization-scope }}"
+          echo "Note: OCI image signing and Kubernetes admission enforcement are implemented in Phase 10."

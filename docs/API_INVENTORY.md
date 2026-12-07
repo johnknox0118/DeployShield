@@ -178,3 +178,20 @@ Inspection of the frontend v2.2 source revealed the following contract nuances a
 - `GET /api/v1/policy-reviews`, `GET /api/v1/projects/{projectId}/policy-reviews`, `POST /api/v1/policy-reviews`
 - `POST /api/v1/policy-reviews/{reviewId}/approve`, `POST /api/v1/policy-reviews/{reviewId}/reject`, `POST /api/v1/policy-reviews/{reviewId}/revoke`
 - `GET /api/v1/policies/analytics`, `GET /api/v1/projects/{projectId}/policies/analytics`
+
+### Phase 9 CI/CD Integration, Webhooks, Machine Gate & Notifications
+- **Browser Integration Control Plane (`/api/v1`)**:
+  - `GET/POST /api/v1/integrations`, `GET /api/v1/projects/{projectId}/integrations`, `GET/PATCH/DELETE /api/v1/integrations/{integrationId}`, `POST /api/v1/integrations/{integrationId}/enable|disable`, `GET /api/v1/integrations/analytics`
+  - `GET/POST /api/v1/integrations/{integrationId}/credentials`, `POST /api/v1/integrations/{integrationId}/credentials/{credentialId}/rotate|revoke`
+  - `POST /api/v1/integrations/{integrationId}/webhook-secret`, `GET /api/v1/integrations/{integrationId}/webhook-deliveries`
+  - `GET /api/v1/pipeline-executions`, `GET /api/v1/projects/{projectId}/pipeline-executions`, `GET /api/v1/pipeline-executions/{executionId}`, `POST /api/v1/pipeline-executions/{executionId}/cancel`
+- **Stateless Machine CI/CD API (`/api/v1/ci/**`)**:
+  - `POST /api/v1/ci/pipelines/trigger` (`pipeline:trigger`)
+  - `GET /api/v1/ci/pipelines/{executionId}` (`pipeline:read`)
+  - `POST /api/v1/ci/pipelines/{executionId}/cancel` (`pipeline:cancel`)
+  - `GET /api/v1/ci/pipelines/{executionId}/gate` (`gate:read` | `pipeline:read`)
+  - `POST /api/v1/ci/pipelines/{executionId}/revalidate` (`gate:read`, returns authoritative `SOURCE_STAGE_ONLY` continuation allowance)
+- **Webhook Receiver (`/api/v1/webhooks/**`)**:
+  - `POST /api/v1/webhooks/github/{integrationId}` (HMAC-SHA256 raw-byte verified `ping` and `push`)
+- **Notifications (`/api/v1`)**:
+  - `GET /api/v1/notifications`, `PATCH /api/v1/notifications/{notificationId}/read`, `POST /api/v1/notifications/read-all`
