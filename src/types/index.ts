@@ -1077,3 +1077,315 @@ export interface RemediationAnalyticsData {
   remainingContextualRisk?: number;
   recentHistory: RemediationStatusHistoryItem[];
 }
+
+/* ---------------- Phase 8 Policy Engine & Automated Deployment Gate Types ---------------- */
+
+export interface PolicyRuleRegistryEntry {
+  ruleType: string;
+  defaultRuleCode: string;
+  title: string;
+  category: string;
+  valueType: "INTEGER" | "DECIMAL" | "BOOLEAN" | "STRING_LIST" | string;
+  allowedOperators: string[];
+  requiredEvidence: string[];
+  defaultSeverity: string;
+  defaultMissingEvidenceBehavior: string;
+  defaultExceptionEligible: boolean;
+  evaluationScope: string;
+  complianceNote: string;
+  standardsRefs: string[];
+}
+
+export interface PolicyRuleSpec {
+  ruleCode?: string;
+  ruleType: string;
+  name?: string;
+  category?: string;
+  operator: string;
+  thresholdValue: unknown;
+  requiredEvidence?: string[];
+  evaluationScope?: string;
+  severity?: string;
+  enforcementMode?: "ENFORCE" | "MONITOR" | "ADVISORY" | string;
+  missingEvidenceBehavior?: "BLOCK" | "REVIEW_REQUIRED" | "ALLOW_WITH_WARNING" | string;
+  exceptionEligible?: boolean;
+  explanationTemplate?: string;
+  standardsRefs?: string[];
+}
+
+export interface SecurityPolicyRule {
+  id: string;
+  ruleCode: string;
+  ruleType: string;
+  name: string;
+  category: string;
+  operator: string;
+  thresholdValue: string;
+  requiredEvidence: string[];
+  evaluationScope: string;
+  severity: string;
+  enforcementMode: string;
+  missingEvidenceBehavior: string;
+  exceptionEligible: boolean;
+  explanationTemplate: string;
+  standardsRefs: string[];
+}
+
+export interface SecurityPolicyVersion {
+  id: string;
+  policyId: string;
+  versionNumber: number;
+  versionLabel: string;
+  status: string;
+  changeDescription?: string;
+  immutableChecksum: string;
+  effectiveFrom?: string;
+  createdByEmail: string;
+  activatedByEmail?: string;
+  activatedAt?: string;
+  createdAt: string;
+  rules: SecurityPolicyRule[];
+}
+
+export interface SecurityPolicyRecord {
+  id: string;
+  organizationId: string;
+  projectId?: string;
+  policyKey: string;
+  name: string;
+  description?: string;
+  scope: "ORGANIZATION" | "ENVIRONMENT" | "PROJECT" | string;
+  environmentScope: string;
+  enforcementMode: "ENFORCE" | "MONITOR" | "ADVISORY" | string;
+  status: "DRAFT" | "ACTIVE" | "INACTIVE" | "ARCHIVED" | string;
+  mandatory: boolean;
+  activeVersionId?: string;
+  activeVersionNumber?: number;
+  ownerEmail: string;
+  createdAt: string;
+  updatedAt: string;
+  versions: SecurityPolicyVersion[];
+}
+
+export interface PolicyTemplateRecord {
+  templateKey: string;
+  name: string;
+  description: string;
+  scope: string;
+  environmentScope: string;
+  enforcementMode: string;
+  mandatory: boolean;
+  disclaimer: string;
+  rules: PolicyRuleSpec[];
+}
+
+export interface CreateSecurityPolicyPayload {
+  policyKey: string;
+  name: string;
+  description?: string;
+  scope: "ORGANIZATION" | "ENVIRONMENT" | "PROJECT";
+  projectId?: string;
+  environmentScope: string;
+  enforcementMode: "ENFORCE" | "MONITOR" | "ADVISORY";
+  mandatory?: boolean;
+  changeDescription?: string;
+  rules: PolicyRuleSpec[];
+}
+
+export interface CreatePolicyVersionPayload {
+  changeDescription?: string;
+  effectiveFrom?: string;
+  rules: PolicyRuleSpec[];
+}
+
+export interface EffectivePolicyConflict {
+  ruleType: string;
+  resolution: string;
+  message: string;
+}
+
+export interface EffectivePolicySet {
+  projectId: string;
+  environment: string;
+  activePolicyCount: number;
+  totalEffectiveRules: number;
+  resolvedPolicies: SecurityPolicyRecord[];
+  effectiveRules: SecurityPolicyRule[];
+  conflictsDetected: EffectivePolicyConflict[];
+  precedenceNotes: string[];
+}
+
+export interface DeploymentCandidateRecord {
+  id: string;
+  projectId: string;
+  sourceId?: string;
+  scanId: string;
+  sourceLabel: string;
+  sourceChecksum?: string;
+  gitCommitSha?: string;
+  imageDigest?: string;
+  artifactType: string;
+  environment: string;
+  riskRunId?: string;
+  graphSnapshotId?: string;
+  createdByEmail: string;
+  createdAt: string;
+}
+
+export interface PolicyViolationEvidence {
+  evidenceKind: string;
+  findingId?: string;
+  sourceFile?: string;
+  lineStart?: number;
+  certainty?: string;
+  summary: string;
+}
+
+export interface EvaluatedPolicyRule {
+  id: string;
+  policyId: string;
+  policyVersionId: string;
+  ruleCode: string;
+  ruleType: string;
+  ruleName: string;
+  category: string;
+  enforcementMode: string;
+  outcome: "SATISFIED" | "VIOLATED" | "UNKNOWN" | "NOT_APPLICABLE" | "EVALUATION_ERROR" | string;
+  operator: string;
+  observedValue: string;
+  requiredValue: string;
+  missingEvidence?: string;
+  exceptionEligible: boolean;
+  exceptionApplied: boolean;
+  appliedExceptionId?: string;
+  explanation: string;
+  standardsRefs: string[];
+  evidence: PolicyViolationEvidence[];
+}
+
+export interface PolicyEvaluationSummary {
+  id: string;
+  projectId: string;
+  candidateId?: string;
+  scanId?: string;
+  environment: string;
+  engineVersion: string;
+  evidenceStatus: string;
+  totalRules: number;
+  satisfiedCount: number;
+  violatedCount: number;
+  unknownCount: number;
+  notApplicableCount: number;
+  errorCount: number;
+  advisoryCount: number;
+  truncatedEvaluation: boolean;
+  evaluationMs: number;
+  evaluatedByEmail: string;
+  evaluatedAt: string;
+  policyVersionIds: string[];
+  evidenceSummary: Record<string, unknown>;
+  rules: EvaluatedPolicyRule[];
+}
+
+export interface DeploymentGateDecision {
+  decisionId: string;
+  gateEvaluationId: string;
+  evaluationRunId: string;
+  candidateId: string;
+  projectId: string;
+  sourceId?: string;
+  sourceLabel: string;
+  sourceChecksum?: string;
+  artifactType: string;
+  imageDigest?: string;
+  environment: string;
+  scanId: string;
+  decision: "PASS" | "BLOCK" | "REVIEW_REQUIRED" | string;
+  eligible: boolean;
+  validityStatus: "VALID" | "STALE" | "INVALIDATED" | string;
+  invalidationReason?: string;
+  engineVersion: string;
+  evidenceStatus: string;
+  blockingViolationCount: number;
+  reviewRequirementCount: number;
+  advisoryCount: number;
+  unknownEvidenceCount: number;
+  policyVersionReferences: string[];
+  appliedExceptionIds: string[];
+  recommendedActions: string[];
+  explanation: string;
+  evaluatedAt: string;
+  validUntil: string;
+  evaluatedRules: EvaluatedPolicyRule[];
+}
+
+export interface PolicySimulationResult {
+  id: string;
+  projectId: string;
+  scanId: string;
+  environment: string;
+  simulatedDecision: string;
+  baselineDecision?: string;
+  authoritative: boolean;
+  violatedCount: number;
+  unknownCount: number;
+  satisfiedCount: number;
+  limitations: string;
+  ruleComparisons: Record<string, unknown>[];
+  simulatedByEmail: string;
+  simulatedAt: string;
+}
+
+export interface PolicyExceptionRecord {
+  id: string;
+  projectId: string;
+  policyId?: string;
+  ruleCode: string;
+  candidateId?: string;
+  findingId?: string;
+  scopeLabel: string;
+  justification: string;
+  compensatingControls?: string;
+  supportingEvidence?: string;
+  status: string;
+  requestedByEmail: string;
+  approvedByEmail?: string;
+  decisionComment?: string;
+  expiresAt: string;
+  createdAt: string;
+  updatedAt: string;
+  currentlyExpired: boolean;
+}
+
+export interface PolicyApprovalRecord {
+  id: string;
+  projectId: string;
+  candidateId: string;
+  evaluationRunId?: string;
+  reason: string;
+  status: string;
+  requestedByEmail: string;
+  reviewerEmail?: string;
+  reviewerComment?: string;
+  decidedAt?: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface PolicyAnalyticsData {
+  scope: string;
+  activePolicies: number;
+  activePolicyVersions: number;
+  totalEvaluations: number;
+  passCount: number;
+  blockCount: number;
+  reviewRequiredCount: number;
+  incompleteEvidenceCount: number;
+  activeExceptions: number;
+  expiredExceptions: number;
+  pendingApprovals: number;
+  staleDecisions: number;
+  violationsByCategory: Record<string, number>;
+  topViolatedRules: Record<string, unknown>[];
+  decisionsByEnvironment: Record<string, Record<string, number>>;
+}

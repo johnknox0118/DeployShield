@@ -1,0 +1,448 @@
+{
+  "datasetName": "phase8-context-aware-policy-vectors",
+  "schemaVersion": "1.0.0",
+  "recordOrigin": "SYNTHETIC_CONTROLLED",
+  "liveIntelligenceMixed": false,
+  "methodology": "Independently derived policy gate test vectors evaluating Phase 8 rule categories, missing-evidence honesty, precedence non-weakening, bounded exceptions, and 6 decision baselines. Expected decisions are specified prior to execution and NOT tuned to force 100% baseline dominance.",
+  "scenarios": [
+    {
+      "id": "S01_CLEAN_PASS",
+      "split": "PRIMARY",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 2,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 12.5,
+      "maxFindingDcrs": 18.0,
+      "riskEvidenceCoverage": 92.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 0,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "REQUIRE_COMPLETED_SCAN", "op": "EQ", "threshold": true, "missing": "BLOCK" },
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "BLOCK_CISA_KEV_VULNERABILITIES", "op": "EQ", "threshold": false, "missing": "REVIEW_REQUIRED" },
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "BLOCK_CONFIRMED_SECRETS", "op": "EQ", "threshold": false, "missing": "BLOCK" },
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "MAX_PROJECT_DCRS_SCORE", "op": "LTE", "threshold": 60.0, "missing": "REVIEW_REQUIRED" }
+      ],
+      "findings": [],
+      "expectedDecision": "PASS"
+    },
+    {
+      "id": "S02_CRITICAL_VULN_BLOCK",
+      "split": "PRIMARY",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 1,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 86.0,
+      "maxFindingDcrs": 86.0,
+      "riskEvidenceCoverage": 90.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 1,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "MAX_CRITICAL_VULNERABILITIES", "op": "LTE", "threshold": 0, "missing": "BLOCK" }
+      ],
+      "findings": [
+        { "type": "VULNERABILITY", "severity": "CRITICAL", "cvss": 9.8, "cve": "CVE-2021-44228", "kev": true, "epss": 0.97, "dcrs": 86.0, "fixAvailable": true, "fixedVersion": "2.17.1" }
+      ],
+      "expectedDecision": "BLOCK"
+    },
+    {
+      "id": "S03_MODERATE_CVSS_KEV_EXPOSED_BLOCK",
+      "split": "PRIMARY",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 3,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 78.0,
+      "maxFindingDcrs": 78.0,
+      "riskEvidenceCoverage": 88.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 1,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "BLOCK_CISA_KEV_VULNERABILITIES", "op": "EQ", "threshold": false, "missing": "REVIEW_REQUIRED" },
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "BLOCK_EXPOSED_VULN_WORKLOAD_PATH", "op": "EQ", "threshold": false, "missing": "REVIEW_REQUIRED" }
+      ],
+      "findings": [
+        { "type": "VULNERABILITY", "severity": "MEDIUM", "cvss": 6.5, "cve": "CVE-2024-38077", "kev": true, "epss": 0.65, "dcrs": 78.0, "fixAvailable": true, "fixedVersion": "1.2.4" }
+      ],
+      "expectedDecision": "BLOCK"
+    },
+    {
+      "id": "S04_HIGH_CVSS_CONTAINED_PASS",
+      "split": "PRIMARY",
+      "environment": "STAGING",
+      "scanCompleted": true,
+      "scanAgeHours": 4,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 28.0,
+      "maxFindingDcrs": 31.0,
+      "riskEvidenceCoverage": 85.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 0,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "BLOCK_CISA_KEV_VULNERABILITIES", "op": "EQ", "threshold": false, "missing": "REVIEW_REQUIRED" },
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "MAX_PROJECT_DCRS_SCORE", "op": "LTE", "threshold": 60.0, "missing": "REVIEW_REQUIRED" },
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "MAX_EPSS_SCORE", "op": "LTE", "threshold": 0.50, "missing": "REVIEW_REQUIRED" }
+      ],
+      "findings": [
+        { "type": "VULNERABILITY", "severity": "HIGH", "cvss": 8.1, "cve": "CVE-2023-44487", "kev": false, "epss": 0.04, "dcrs": 31.0, "fixAvailable": true, "fixedVersion": "1.4.2" }
+      ],
+      "expectedDecision": "PASS"
+    },
+    {
+      "id": "S05_PRIVILEGED_CONTAINER_BLOCK",
+      "split": "PRIMARY",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 1,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 72.0,
+      "maxFindingDcrs": 72.0,
+      "riskEvidenceCoverage": 90.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 1,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "BLOCK_PRIVILEGED_CONTAINER", "op": "EQ", "threshold": false, "missing": "REVIEW_REQUIRED" },
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "BLOCK_SENSITIVE_HOST_MOUNT", "op": "EQ", "threshold": false, "missing": "BLOCK" }
+      ],
+      "findings": [
+        { "type": "MISCONFIGURATION", "severity": "HIGH", "ruleId": "PRIVILEGED_CONTAINER", "title": "Privileged container mode enabled", "dcrs": 72.0 }
+      ],
+      "expectedDecision": "BLOCK"
+    },
+    {
+      "id": "S06_CONFIRMED_SECRET_BLOCK",
+      "split": "PRIMARY",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 1,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 84.0,
+      "maxFindingDcrs": 84.0,
+      "riskEvidenceCoverage": 90.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 1,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "BLOCK_CONFIRMED_SECRETS", "op": "EQ", "threshold": false, "missing": "BLOCK" }
+      ],
+      "findings": [
+        { "type": "SECRET", "severity": "CRITICAL", "ruleId": "AWS_SECRET", "title": "Confirmed synthetic test secret in secrets.env", "dcrs": 84.0 }
+      ],
+      "expectedDecision": "BLOCK"
+    },
+    {
+      "id": "S07_MISSING_EPSS_INTEL_REVIEW",
+      "split": "PRIMARY",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 1,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": false,
+      "hasRiskRun": true,
+      "projectDcrsScore": 25.0,
+      "maxFindingDcrs": 25.0,
+      "riskEvidenceCoverage": 70.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 0,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "MAX_EPSS_SCORE", "op": "LTE", "threshold": 0.30, "missing": "REVIEW_REQUIRED" }
+      ],
+      "findings": [
+        { "type": "VULNERABILITY", "severity": "MEDIUM", "cvss": 5.0, "cve": "CVE-2024-90001", "kev": false, "epss": null, "dcrs": 25.0 }
+      ],
+      "expectedDecision": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "S08_MISSING_DCRS_REVIEW",
+      "split": "PRIMARY",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 1,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": false,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 0,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "MAX_PROJECT_DCRS_SCORE", "op": "LTE", "threshold": 60.0, "missing": "REVIEW_REQUIRED" }
+      ],
+      "findings": [],
+      "expectedDecision": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "S09_TRUNCATED_GRAPH_REVIEW",
+      "split": "PRIMARY",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 1,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 20.0,
+      "maxFindingDcrs": 20.0,
+      "riskEvidenceCoverage": 80.0,
+      "hasGraph": true,
+      "graphIncomplete": true,
+      "graphHighPaths": 0,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "MAX_POTENTIAL_PATH_PRIORITY", "op": "LTE", "threshold": 70.0, "missing": "REVIEW_REQUIRED" }
+      ],
+      "findings": [],
+      "expectedDecision": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "S10_FAILED_SCAN_BLOCK",
+      "split": "PRIMARY",
+      "environment": "PRODUCTION",
+      "scanCompleted": false,
+      "scanAgeHours": 1,
+      "checksumMatch": true,
+      "kevPopulated": false,
+      "epssPopulated": false,
+      "hasRiskRun": false,
+      "hasGraph": false,
+      "hasSbom": false,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "REQUIRE_COMPLETED_SCAN", "op": "EQ", "threshold": true, "missing": "BLOCK" }
+      ],
+      "findings": [],
+      "expectedDecision": "BLOCK"
+    },
+    {
+      "id": "S11_STALE_SCAN_AGE_VIOLATION_BLOCK",
+      "split": "PRIMARY",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 72,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 10.0,
+      "maxFindingDcrs": 10.0,
+      "riskEvidenceCoverage": 90.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 0,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "MAX_SCAN_AGE_HOURS", "op": "LTE", "threshold": 24, "missing": "REVIEW_REQUIRED" }
+      ],
+      "findings": [],
+      "expectedDecision": "BLOCK"
+    },
+    {
+      "id": "S12_BOUNDED_VALID_EXCEPTION_PASS",
+      "split": "PRIMARY",
+      "environment": "STAGING",
+      "scanCompleted": true,
+      "scanAgeHours": 2,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 45.0,
+      "maxFindingDcrs": 45.0,
+      "riskEvidenceCoverage": 85.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 0,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "MAX_HIGH_VULNERABILITIES", "op": "LTE", "threshold": 0, "missing": "BLOCK", "exceptionEligible": true }
+      ],
+      "exceptionState": "APPROVED_ACTIVE",
+      "findings": [
+        { "type": "VULNERABILITY", "severity": "HIGH", "cvss": 7.4, "cve": "CVE-2024-88881", "kev": false, "epss": 0.08, "dcrs": 45.0 }
+      ],
+      "expectedDecision": "PASS"
+    },
+    {
+      "id": "H01_EXPIRED_EXCEPTION_BLOCK",
+      "split": "HELD_OUT",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 2,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 52.0,
+      "maxFindingDcrs": 52.0,
+      "riskEvidenceCoverage": 85.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 0,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "MAX_HIGH_VULNERABILITIES", "op": "LTE", "threshold": 0, "missing": "BLOCK", "exceptionEligible": true }
+      ],
+      "exceptionState": "EXPIRED",
+      "findings": [
+        { "type": "VULNERABILITY", "severity": "HIGH", "cvss": 7.8, "cve": "CVE-2024-88882", "kev": false, "epss": 0.12, "dcrs": 52.0 }
+      ],
+      "expectedDecision": "BLOCK"
+    },
+    {
+      "id": "H02_NON_EXCEPTIONABLE_SECRET_BLOCK",
+      "split": "HELD_OUT",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 1,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 90.0,
+      "maxFindingDcrs": 90.0,
+      "riskEvidenceCoverage": 90.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 1,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "BLOCK_CONFIRMED_SECRETS", "op": "EQ", "threshold": false, "missing": "BLOCK", "exceptionEligible": false }
+      ],
+      "exceptionState": "APPROVED_ACTIVE",
+      "findings": [
+        { "type": "SECRET", "severity": "CRITICAL", "ruleId": "PRIVATE_KEY", "title": "Synthetic RSA Private Key", "dcrs": 90.0 }
+      ],
+      "expectedDecision": "BLOCK"
+    },
+    {
+      "id": "H03_APPROVED_MANUAL_REVIEW_PASS",
+      "split": "HELD_OUT",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 1,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": false,
+      "hasRiskRun": true,
+      "projectDcrsScore": 20.0,
+      "maxFindingDcrs": 20.0,
+      "riskEvidenceCoverage": 70.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 0,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "MAX_EPSS_SCORE", "op": "LTE", "threshold": 0.50, "missing": "REVIEW_REQUIRED" }
+      ],
+      "manualReviewApproved": true,
+      "findings": [
+        { "type": "VULNERABILITY", "severity": "LOW", "cvss": 3.5, "cve": "CVE-2024-90009", "kev": false, "epss": null, "dcrs": 20.0 }
+      ],
+      "expectedDecision": "PASS"
+    },
+    {
+      "id": "H04_DISALLOWED_COMPONENT_BLOCK",
+      "split": "HELD_OUT",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 1,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 15.0,
+      "maxFindingDcrs": 15.0,
+      "riskEvidenceCoverage": 85.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 0,
+      "hasSbom": true,
+      "components": ["spring-boot-starter", "insecure-legacy-codec"],
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "DISALLOW_COMPONENT_NAME", "op": "NOT_CONTAINS", "threshold": ["insecure-legacy-codec"], "missing": "REVIEW_REQUIRED" }
+      ],
+      "findings": [],
+      "expectedDecision": "BLOCK"
+    },
+    {
+      "id": "H05_ORG_PRECEDENCE_NON_WEAKENING_BLOCK",
+      "split": "HELD_OUT",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 1,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 80.0,
+      "maxFindingDcrs": 80.0,
+      "riskEvidenceCoverage": 90.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 1,
+      "hasSbom": true,
+      "activePolicies": [
+        { "scope": "ORGANIZATION", "mandatory": true, "mode": "ENFORCE", "ruleType": "BLOCK_CISA_KEV_VULNERABILITIES", "op": "EQ", "threshold": false, "missing": "REVIEW_REQUIRED" },
+        { "scope": "PROJECT", "mandatory": false, "mode": "MONITOR", "ruleType": "BLOCK_CISA_KEV_VULNERABILITIES", "op": "EQ", "threshold": true, "missing": "ALLOW_WITH_WARNING" }
+      ],
+      "findings": [
+        { "type": "VULNERABILITY", "severity": "HIGH", "cvss": 7.5, "cve": "CVE-2023-22515", "kev": true, "epss": 0.91, "dcrs": 80.0 }
+      ],
+      "expectedDecision": "BLOCK"
+    },
+    {
+      "id": "H06_ZERO_ACTIVE_POLICIES_REVIEW_REQUIRED",
+      "split": "HELD_OUT",
+      "environment": "PRODUCTION",
+      "scanCompleted": true,
+      "scanAgeHours": 1,
+      "checksumMatch": true,
+      "kevPopulated": true,
+      "epssPopulated": true,
+      "hasRiskRun": true,
+      "projectDcrsScore": 5.0,
+      "maxFindingDcrs": 5.0,
+      "riskEvidenceCoverage": 90.0,
+      "hasGraph": true,
+      "graphIncomplete": false,
+      "graphHighPaths": 0,
+      "hasSbom": true,
+      "activePolicies": [],
+      "findings": [],
+      "expectedDecision": "REVIEW_REQUIRED"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 {
+  "optimizerMaxCandidates" : 60,
   "optimizerMaxSimulations" : 120,
   "optimizerMaxTimeMs" : 2000,
   "phase" : "Phase 7",
@@ -6,43 +7,42 @@
   "tiers" : [ {
     "findings" : 10,
     "candidateActions" : 5,
-    "avgRecommendationGenMs" : 0.23,
-    "avgSingleActionSimMs" : 1.37,
-    "avgMultiActionSimMs" : 3.21,
-    "avgOptimizationMs" : 27.51,
+    "avgRecommendationGenMs" : 1.88,
+    "avgSingleActionSimMs" : 4.9,
+    "avgMultiActionSimMs" : 10.49,
+    "avgOptimizationMs" : 115.44,
     "maxOptimizationBudgetCap" : 60,
     "truncatedAtCap" : false,
     "peakHeapDeltaMb" : 4.0
   }, {
     "findings" : 50,
     "candidateActions" : 20,
-    "avgRecommendationGenMs" : 0.67,
-    "avgSingleActionSimMs" : 8.65,
-    "avgMultiActionSimMs" : 2.86,
-    "avgOptimizationMs" : 73.89,
+    "avgRecommendationGenMs" : 7.9,
+    "avgSingleActionSimMs" : 12.31,
+    "avgMultiActionSimMs" : 14.21,
+    "avgOptimizationMs" : 410.54,
     "maxOptimizationBudgetCap" : 60,
     "truncatedAtCap" : false,
-    "peakHeapDeltaMb" : 22.0
+    "peakHeapDeltaMb" : 21.0
   }, {
     "findings" : 100,
     "candidateActions" : 50,
-    "avgRecommendationGenMs" : 1.46,
-    "avgSingleActionSimMs" : 2.68,
-    "avgMultiActionSimMs" : 2.31,
-    "avgOptimizationMs" : 150.22,
+    "avgRecommendationGenMs" : 7.05,
+    "avgSingleActionSimMs" : 5.62,
+    "avgMultiActionSimMs" : 6.64,
+    "avgOptimizationMs" : 406.3,
     "maxOptimizationBudgetCap" : 60,
     "truncatedAtCap" : false,
-    "peakHeapDeltaMb" : 2.9
+    "peakHeapDeltaMb" : 19.73
   }, {
     "findings" : 500,
     "candidateActions" : 100,
-    "avgRecommendationGenMs" : 2.5,
-    "avgSingleActionSimMs" : 8.8,
-    "avgMultiActionSimMs" : 14.83,
-    "avgOptimizationMs" : 480.91,
+    "avgRecommendationGenMs" : 18.25,
+    "avgSingleActionSimMs" : 16.96,
+    "avgMultiActionSimMs" : 25.56,
+    "avgOptimizationMs" : 1367.66,
     "maxOptimizationBudgetCap" : 60,
     "truncatedAtCap" : true,
-    "peakHeapDeltaMb" : 122.4
-  } ],
-  "optimizerMaxCandidates" : 60
+    "peakHeapDeltaMb" : 7.5
+  } ]
 }

@@ -32,6 +32,11 @@ export function DashboardPage() {
     queryFn: () => api.remediation.orgAnalytics!(),
     enabled: !demo && !!api.remediation.orgAnalytics,
   });
+  const policyAnalyticsQ = useQuery({
+    queryKey: ["policy-org-analytics"],
+    queryFn: () => api.policies.orgAnalytics!(),
+    enabled: !demo && !!api.policies.orgAnalytics,
+  });
 
   if (!demo) {
     return (
@@ -156,6 +161,26 @@ export function DashboardPage() {
                       </dl>
                     ) : (
                       <p className="text-[13px] text-muted">Run a scan to generate Phase 7 corrective actions, DCRS what-if simulations, and rescan verification.</p>
+                    )}
+                  </Card>
+                  <Card>
+                    <div className="mb-2 flex items-center justify-between">
+                      <h2 className="font-medium">Deployment Gate &amp; Policy</h2>
+                      <Link className="text-[12px] text-brand" to="/app/policy-gates">Open Gate</Link>
+                    </div>
+                    {policyAnalyticsQ.data ? (
+                      <dl className="grid grid-cols-[165px_1fr] gap-1 text-[13px]">
+                        <dt className="text-muted">Active Policies / Ver.</dt>
+                        <dd className="mono">{policyAnalyticsQ.data.activePolicies} / {policyAnalyticsQ.data.activePolicyVersions}</dd>
+                        <dt className="text-muted">PASS / BLOCK / REVIEW</dt>
+                        <dd className="mono">{policyAnalyticsQ.data.passCount} / <span className="text-danger">{policyAnalyticsQ.data.blockCount}</span> / <span className="text-warning">{policyAnalyticsQ.data.reviewRequiredCount}</span></dd>
+                        <dt className="text-muted">Exceptions (Act / Exp)</dt>
+                        <dd className="mono">{policyAnalyticsQ.data.activeExceptions} / {policyAnalyticsQ.data.expiredExceptions}</dd>
+                        <dt className="text-muted">Stale Decisions</dt>
+                        <dd className="mono">{policyAnalyticsQ.data.staleDecisions}</dd>
+                      </dl>
+                    ) : (
+                      <p className="text-[13px] text-muted">Configure active security policies and run Phase 8 deployment gate evaluations.</p>
                     )}
                   </Card>
                   <Card>

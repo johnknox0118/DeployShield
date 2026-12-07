@@ -31,3 +31,8 @@ Detailed baseline and security fixture expectations are maintained in [test-proj
 - **Verified Hardened Dependency + Non-Root Container (`remed-vulnerable-verified/`)**: Corrected revision (`log4j-core` `2.24.3`, `commons-text` `1.12.0`, `USER appuser`, `127.0.0.1:8080:8080`) for rescan verification.
 - **Compose Privileged & Socket Baseline (`remed-compose-exposure/`)** and **Hardened Revision (`remed-compose-hardened/`)**: Before/after `privileged: true`, `/var/run/docker.sock`, `:latest` base image, and host-port binding pairs validating `VERIFIED_RESOLVED_WITHIN_SCAN_SCOPE`.
 - **Synthetic Secret Redaction & Safe Fallback Fixture (`remed-no-fix-and-secret/`)**: Synthetic documentation key (`AKIAIOSFODNN7EXAMPLE`) enforcing strict redaction and `MANUAL_VERIFICATION_REQUIRED`.
+- **Phase 8 Policy Clean Pass (`policy-clean-pass/`)**: Hardened multi-stage/distroless non-root Dockerfile, bound loopback Compose service, and patched `log4j-core 2.24.3` yielding clean `PASS` eligibility.
+- **Phase 8 Policy KEV Block (`policy-kev-block/`)**: Vulnerable `log4j-core 2.14.1` triggering offline Trivy critical findings and policy `BLOCK`.
+- **Phase 8 Policy Missing Evidence (`policy-missing-evidence/`)**: Plain markdown documentation lacking container/dependency manifests triggering fail-closed `UNKNOWN` / `REVIEW_REQUIRED`.
+- **Phase 8 Policy Secret Block (`policy-secret-block/`)**: Synthetic AWS inert test placeholder (`AKIAIOSFODNN7EXAMPLE`) triggering redacted non-exceptionable secret `BLOCK`.
+- **Phase 8 Policy Privileges Block (`policy-privileges-block/`)**: Privileged container, host networking, Docker socket mount, and wildcard port triggering configuration `BLOCK`.

@@ -1,0 +1,188 @@
+{
+  "phase" : "Phase 8",
+  "benchmark" : "PolicyEvaluationInMemoryScale",
+  "maxAllowedMs" : 2500,
+  "jvmVersion" : "21.0.13.1",
+  "osName" : "Windows 11",
+  "measurements" : [ {
+    "findingCount" : 10,
+    "ruleCount" : 5,
+    "iterations" : 7,
+    "avgMs" : 0.366,
+    "medianMs" : 0.287,
+    "p95Ms" : 0.615,
+    "maxMs" : 0.615,
+    "approxHeapDeltaBytes" : 0
+  }, {
+    "findingCount" : 10,
+    "ruleCount" : 20,
+    "iterations" : 7,
+    "avgMs" : 1.668,
+    "medianMs" : 1.56,
+    "p95Ms" : 2.66,
+    "maxMs" : 2.66,
+    "approxHeapDeltaBytes" : 0
+  }, {
+    "findingCount" : 10,
+    "ruleCount" : 50,
+    "iterations" : 7,
+    "avgMs" : 3.827,
+    "medianMs" : 4.006,
+    "p95Ms" : 5.021,
+    "maxMs" : 5.021,
+    "approxHeapDeltaBytes" : 2097152
+  }, {
+    "findingCount" : 10,
+    "ruleCount" : 100,
+    "iterations" : 7,
+    "avgMs" : 7.229,
+    "medianMs" : 6.737,
+    "p95Ms" : 9.54,
+    "maxMs" : 9.54,
+    "approxHeapDeltaBytes" : 3145728
+  }, {
+    "findingCount" : 50,
+    "ruleCount" : 5,
+    "iterations" : 7,
+    "avgMs" : 0.183,
+    "medianMs" : 0.172,
+    "p95Ms" : 0.259,
+    "maxMs" : 0.259,
+    "approxHeapDeltaBytes" : 0
+  }, {
+    "findingCount" : 50,
+    "ruleCount" : 20,
+    "iterations" : 7,
+    "avgMs" : 1.039,
+    "medianMs" : 0.982,
+    "p95Ms" : 1.484,
+    "maxMs" : 1.484,
+    "approxHeapDeltaBytes" : 1048576
+  }, {
+    "findingCount" : 50,
+    "ruleCount" : 50,
+    "iterations" : 7,
+    "avgMs" : 2.795,
+    "medianMs" : 2.476,
+    "p95Ms" : 5.243,
+    "maxMs" : 5.243,
+    "approxHeapDeltaBytes" : 2097152
+  }, {
+    "findingCount" : 50,
+    "ruleCount" : 100,
+    "iterations" : 7,
+    "avgMs" : 5.379,
+    "medianMs" : 5.178,
+    "p95Ms" : 7.221,
+    "maxMs" : 7.221,
+    "approxHeapDeltaBytes" : 3145728
+  }, {
+    "findingCount" : 100,
+    "ruleCount" : 5,
+    "iterations" : 7,
+    "avgMs" : 0.202,
+    "medianMs" : 0.183,
+    "p95Ms" : 0.413,
+    "maxMs" : 0.413,
+    "approxHeapDeltaBytes" : 0
+  }, {
+    "findingCount" : 100,
+    "ruleCount" : 20,
+    "iterations" : 7,
+    "avgMs" : 0.936,
+    "medianMs" : 0.921,
+    "p95Ms" : 1.095,
+    "maxMs" : 1.095,
+    "approxHeapDeltaBytes" : 1048576
+  }, {
+    "findingCount" : 100,
+    "ruleCount" : 50,
+    "iterations" : 7,
+    "avgMs" : 3.184,
+    "medianMs" : 2.902,
+    "p95Ms" : 4.559,
+    "maxMs" : 4.559,
+    "approxHeapDeltaBytes" : 3145728
+  }, {
+    "findingCount" : 100,
+    "ruleCount" : 100,
+    "iterations" : 7,
+    "avgMs" : 4.994,
+    "medianMs" : 5.498,
+    "p95Ms" : 6.29,
+    "maxMs" : 6.29,
+    "approxHeapDeltaBytes" : 4194304
+  }, {
+    "findingCount" : 500,
+    "ruleCount" : 5,
+    "iterations" : 7,
+    "avgMs" : 0.308,
+    "medianMs" : 0.259,
+    "p95Ms" : 0.578,
+    "maxMs" : 0.578,
+    "approxHeapDeltaBytes" : 0
+  }, {
+    "findingCount" : 500,
+    "ruleCount" : 20,
+    "iterations" : 7,
+    "avgMs" : 1.211,
+    "medianMs" : 1.201,
+    "p95Ms" : 1.506,
+    "maxMs" : 1.506,
+    "approxHeapDeltaBytes" : 1048576
+  }, {
+    "findingCount" : 500,
+    "ruleCount" : 50,
+    "iterations" : 7,
+    "avgMs" : 3.083,
+    "medianMs" : 2.817,
+    "p95Ms" : 4.599,
+    "maxMs" : 4.599,
+    "approxHeapDeltaBytes" : 4194304
+  }, {
+    "findingCount" : 500,
+    "ruleCount" : 100,
+    "iterations" : 7,
+    "avgMs" : 4.419,
+    "medianMs" : 4.251,
+    "p95Ms" : 6.355,
+    "maxMs" : 6.355,
+    "approxHeapDeltaBytes" : 6291456
+  }, {
+    "findingCount" : 1000,
+    "ruleCount" : 5,
+    "iterations" : 7,
+    "avgMs" : 0.609,
+    "medianMs" : 0.68,
+    "p95Ms" : 0.849,
+    "maxMs" : 0.849,
+    "approxHeapDeltaBytes" : 0
+  }, {
+    "findingCount" : 1000,
+    "ruleCount" : 20,
+    "iterations" : 7,
+    "avgMs" : 1.259,
+    "medianMs" : 1.251,
+    "p95Ms" : 1.452,
+    "maxMs" : 1.452,
+    "approxHeapDeltaBytes" : 2097152
+  }, {
+    "findingCount" : 1000,
+    "ruleCount" : 50,
+    "iterations" : 7,
+    "avgMs" : 2.761,
+    "medianMs" : 2.716,
+    "p95Ms" : 3.069,
+    "maxMs" : 3.069,
+    "approxHeapDeltaBytes" : 4194304
+  }, {
+    "findingCount" : 1000,
+    "ruleCount" : 100,
+    "iterations" : 7,
+    "avgMs" : 4.838,
+    "medianMs" : 4.905,
+    "p95Ms" : 5.143,
+    "maxMs" : 5.143,
+    "approxHeapDeltaBytes" : 8388608
+  } ]
+}

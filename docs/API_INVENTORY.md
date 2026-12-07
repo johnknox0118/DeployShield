@@ -158,3 +158,23 @@ Inspection of the frontend v2.2 source revealed the following contract nuances a
 - `GET /api/v1/projects/{projectId}/remediations/history`
 - `GET /api/v1/projects/{projectId}/remediations/analytics`
 - `GET /api/v1/remediations/analytics`
+
+### Phase 8 Policy Engine & Deployment Gate Endpoints
+- `GET /api/v1/policy-rule-registry`
+- `GET /api/v1/policy-templates`
+- `GET /api/v1/policies`, `POST /api/v1/policies`, `GET /api/v1/policies/{policyId}`
+- `POST /api/v1/policies/{policyId}/deactivate`, `POST /api/v1/policies/{policyId}/archive`
+- `POST /api/v1/policies/{policyId}/versions`, `PATCH /api/v1/policies/{policyId}/versions/{versionId}`
+- `POST /api/v1/policies/{policyId}/activate`, `POST /api/v1/policies/{policyId}/versions/{versionId}/restore`
+- `GET /api/v1/policies/{policyId}/versions/compare`
+- `GET /api/v1/projects/{projectId}/effective-policies`
+- `POST /api/v1/projects/{projectId}/policy-evaluations`, `GET /api/v1/projects/{projectId}/policy-evaluations`, `GET /api/v1/policy-evaluations/{evaluationId}`
+- `POST /api/v1/projects/{projectId}/policy-simulations`
+- `GET /api/v1/projects/{projectId}/deployment-candidates`, `POST /api/v1/projects/{projectId}/deployment-candidates`
+- `POST /api/v1/deployment-candidates/{candidateId}/evaluate`, `GET /api/v1/deployment-candidates/{candidateId}/eligibility`
+- `POST /api/v1/projects/{projectId}/policy-gates/evaluate`, `POST /api/v1/policy-gates/evaluate`, `GET /api/v1/projects/{projectId}/deployment-decisions`
+- `GET /api/v1/policy-exceptions`, `GET /api/v1/projects/{projectId}/policy-exceptions`, `POST /api/v1/policy-exceptions`
+- `POST /api/v1/policy-exceptions/{exceptionId}/approve`, `POST /api/v1/policy-exceptions/{exceptionId}/reject`, `POST /api/v1/policy-exceptions/{exceptionId}/revoke`
+- `GET /api/v1/policy-reviews`, `GET /api/v1/projects/{projectId}/policy-reviews`, `POST /api/v1/policy-reviews`
+- `POST /api/v1/policy-reviews/{reviewId}/approve`, `POST /api/v1/policy-reviews/{reviewId}/reject`, `POST /api/v1/policy-reviews/{reviewId}/revoke`
+- `GET /api/v1/policies/analytics`, `GET /api/v1/projects/{projectId}/policies/analytics`

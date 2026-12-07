@@ -98,7 +98,45 @@ export interface RemediationApi {
   analytics?(projectId: string): Promise<T.RemediationAnalyticsData>;
   orgAnalytics?(): Promise<T.RemediationAnalyticsData>;
 }
-export interface PoliciesApi { list(): Promise<T.Policy[]>; save(p: T.Policy): Promise<T.Policy>; evaluate(projectId: string, env: T.Environment): Promise<T.GateEvaluation> }
+export interface PoliciesApi {
+  list(): Promise<T.Policy[]>;
+  save(p: T.Policy): Promise<T.Policy>;
+  evaluate(projectId: string, env: T.Environment): Promise<T.GateEvaluation>;
+  ruleRegistry?(): Promise<T.PolicyRuleRegistryEntry[]>;
+  templates?(): Promise<T.PolicyTemplateRecord[]>;
+  listSecurityPolicies?(): Promise<T.SecurityPolicyRecord[]>;
+  getSecurityPolicy?(policyId: string): Promise<T.SecurityPolicyRecord>;
+  createSecurityPolicy?(req: T.CreateSecurityPolicyPayload): Promise<T.SecurityPolicyRecord>;
+  deactivateSecurityPolicy?(policyId: string): Promise<T.SecurityPolicyRecord>;
+  archiveSecurityPolicy?(policyId: string): Promise<T.SecurityPolicyRecord>;
+  createDraftVersion?(policyId: string, req: T.CreatePolicyVersionPayload): Promise<T.SecurityPolicyVersion>;
+  updateDraftVersion?(policyId: string, versionId: string, req: T.CreatePolicyVersionPayload): Promise<T.SecurityPolicyVersion>;
+  activatePolicy?(policyId: string, versionId?: string): Promise<T.SecurityPolicyRecord>;
+  restoreVersionAsDraft?(policyId: string, versionId: string): Promise<T.SecurityPolicyVersion>;
+  compareVersions?(policyId: string, baselineVersionId: string, targetVersionId: string): Promise<Record<string, unknown>>;
+  effectivePolicies?(projectId: string, environment: string): Promise<T.EffectivePolicySet>;
+  evaluateProject?(projectId: string, req?: { environment?: string; scanId?: string; maxScanAgeHours?: number }): Promise<T.PolicyEvaluationSummary>;
+  evaluations?(projectId: string): Promise<T.PolicyEvaluationSummary[]>;
+  simulate?(projectId: string, req: { scanId?: string; environment?: string; policyId?: string; draftVersionId?: string; baselineVersionId?: string; adHocRules?: T.PolicyRuleSpec[] }): Promise<T.PolicySimulationResult>;
+  candidates?(projectId: string): Promise<T.DeploymentCandidateRecord[]>;
+  createCandidate?(projectId: string, req?: { scanId?: string; environment?: string; gitCommitSha?: string; imageDigest?: string }): Promise<T.DeploymentCandidateRecord>;
+  evaluateCandidate?(candidateId: string, req?: { maxScanAgeHours?: number }): Promise<T.DeploymentGateDecision>;
+  candidateEligibility?(candidateId: string): Promise<T.DeploymentGateDecision>;
+  evaluateProjectGate?(projectId: string, req?: { environment?: string; scanId?: string; gitCommitSha?: string; imageDigest?: string; maxScanAgeHours?: number }): Promise<T.DeploymentGateDecision>;
+  decisions?(projectId: string): Promise<T.DeploymentGateDecision[]>;
+  exceptions?(projectId?: string): Promise<T.PolicyExceptionRecord[]>;
+  requestException?(req: { projectId: string; policyId?: string; ruleCode: string; candidateId?: string; findingId?: string; scopeLabel?: string; justification: string; compensatingControls?: string; supportingEvidence?: string; durationDays?: number }): Promise<T.PolicyExceptionRecord>;
+  approveException?(exceptionId: string, comment?: string): Promise<T.PolicyExceptionRecord>;
+  rejectException?(exceptionId: string, comment?: string): Promise<T.PolicyExceptionRecord>;
+  revokeException?(exceptionId: string, comment?: string): Promise<T.PolicyExceptionRecord>;
+  reviews?(projectId?: string): Promise<T.PolicyApprovalRecord[]>;
+  requestReview?(req: { projectId?: string; candidateId: string; evaluationRunId?: string; reason: string; durationHours?: number }): Promise<T.PolicyApprovalRecord>;
+  approveReview?(reviewId: string, comment?: string): Promise<T.PolicyApprovalRecord>;
+  rejectReview?(reviewId: string, comment?: string): Promise<T.PolicyApprovalRecord>;
+  revokeReview?(reviewId: string): Promise<T.PolicyApprovalRecord>;
+  analytics?(projectId: string): Promise<T.PolicyAnalyticsData>;
+  orgAnalytics?(): Promise<T.PolicyAnalyticsData>;
+}
 export interface ReportsApi { list(): Promise<T.ReportItem[]>; create(r: Omit<T.ReportItem, "id" | "createdAt">): Promise<T.ReportItem> }
 export interface NotificationsApi { list(): Promise<T.NotificationItem[]>; markRead(id: string): Promise<void> }
 export interface AdminApi {

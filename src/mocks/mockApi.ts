@@ -387,6 +387,17 @@ export const MockDeployShieldApi: DeployShieldApi = {
       return delay({ result, environment, projectId, latestScan: "Demo scan " + (state.projects.find((p) => p.id === projectId)?.latestScan ?? "n/a"), rules,
         explanation: blocked ? `Deployment would be blocked in ${environment} by: ${why.join("; ")}. (Demo evaluation of mock data.)` : warn ? "Non-blocking rules failed; deployment would proceed with warnings. (Demo evaluation.)" : "All evaluated mock rules passed. (Demo evaluation.)" });
     },
+    ruleRegistry: async () => delay([]),
+    templates: async () => delay([]),
+    listSecurityPolicies: async () => delay([]),
+    exceptions: async () => delay([]),
+    reviews: async () => delay([]),
+    orgAnalytics: async () => delay({
+      scope: "DEMO", activePolicies: 0, activePolicyVersions: 0, totalEvaluations: 0,
+      passCount: 0, blockCount: 0, reviewRequiredCount: 0, incompleteEvidenceCount: 0,
+      activeExceptions: 0, expiredExceptions: 0, pendingApprovals: 0, staleDecisions: 0,
+      violationsByCategory: {}, topViolatedRules: [], decisionsByEnvironment: {},
+    }),
   },
   reports: {
     list: () => delay(state.reports),

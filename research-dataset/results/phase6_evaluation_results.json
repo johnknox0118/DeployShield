@@ -12,7 +12,7 @@
   "pathRelevanceAtK" : 1.0,
   "ambiguousRelationshipHandlingMatched" : 4,
   "completenessClassificationAccuracy" : 1.0,
-  "totalEvaluationTimeMs" : 160.18,
+  "totalEvaluationTimeMs" : 102.57,
   "scenarios" : [ {
     "scenarioId" : "GSCN-01",
     "nodesConstructed" : 16,
@@ -21,7 +21,7 @@
     "completenessStatus" : "PARTIAL",
     "expectedNodesMatched" : "6/6",
     "expectedEdgesMatched" : "3/3",
-    "latencyMs" : 105.34
+    "latencyMs" : 64.79
   }, {
     "scenarioId" : "GSCN-02",
     "nodesConstructed" : 20,
@@ -30,7 +30,7 @@
     "completenessStatus" : "COMPLETE_WITHIN_SUPPORTED_SCOPE",
     "expectedNodesMatched" : "5/5",
     "expectedEdgesMatched" : "4/4",
-    "latencyMs" : 27.58
+    "latencyMs" : 19.56
   }, {
     "scenarioId" : "GSCN-03",
     "nodesConstructed" : 11,
@@ -39,7 +39,7 @@
     "completenessStatus" : "PARTIAL",
     "expectedNodesMatched" : "3/3",
     "expectedEdgesMatched" : "2/2",
-    "latencyMs" : 8.34
+    "latencyMs" : 5.22
   }, {
     "scenarioId" : "GSCN-04",
     "nodesConstructed" : 16,
@@ -48,7 +48,7 @@
     "completenessStatus" : "COMPLETE_WITHIN_SUPPORTED_SCOPE",
     "expectedNodesMatched" : "0/0",
     "expectedEdgesMatched" : "0/0",
-    "latencyMs" : 6.11
+    "latencyMs" : 5.03
   }, {
     "scenarioId" : "GSCN-05",
     "nodesConstructed" : 14,
@@ -57,7 +57,7 @@
     "completenessStatus" : "PARTIAL",
     "expectedNodesMatched" : "1/1",
     "expectedEdgesMatched" : "1/1",
-    "latencyMs" : 11.95
+    "latencyMs" : 7.29
   }, {
     "scenarioId" : "GSCN-06",
     "nodesConstructed" : 2,
@@ -66,6 +66,6 @@
     "completenessStatus" : "INSUFFICIENT_CONTEXT",
     "expectedNodesMatched" : "0/0",
     "expectedEdgesMatched" : "0/0",
-    "latencyMs" : 0.85
+    "latencyMs" : 0.68
   } ]
 }

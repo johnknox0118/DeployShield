@@ -4,10 +4,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/services/adapters";
 import { useAuth, useProject } from "@/app/providers";
 import { Card, TabPanel, CheckboxField, DemoBanner, GateBadge, Modal, PageHeader, QueryState, SelectField, SeverityBadge, Tabs, FormField } from "@/components/ui";
+import { BackendPoliciesView } from "@/features/policies/BackendPoliciesView";
+import { BackendPolicyGateView } from "@/features/policies/BackendPolicyGateView";
+import { isDemoMode } from "@/lib/demo/mode";
 import type { Environment, Policy } from "@/types";
 
 const ENVS = ["Development", "Testing", "Production"];
 export function PoliciesPage() {
+  if (!isDemoMode()) {
+    return <BackendPoliciesView />;
+  }
+  return <DemoPoliciesPage />;
+}
+
+function DemoPoliciesPage() {
   const q = useQuery({ queryKey: ["policies"], queryFn: () => api.policies.list() }); const { can } = useAuth(); const qc = useQueryClient();
   const [env, setEnv] = useState("Production"); const [edit, setEdit] = useState<Policy>();
   const save = useMutation({ mutationFn: (p: Policy) => api.policies.save(p), onSuccess: () => { qc.invalidateQueries({ queryKey: ["policies"] }); setEdit(undefined); } });
@@ -31,6 +41,13 @@ export function PoliciesPage() {
   );
 }
 export function PolicyGatePage() {
+  if (!isDemoMode()) {
+    return <BackendPolicyGateView />;
+  }
+  return <DemoPolicyGatePage />;
+}
+
+function DemoPolicyGatePage() {
   const { projectId, projects } = useProject(); const [env, setEnv] = useState<Environment>("Production");
   const q = useQuery({ queryKey: ["gate", projectId, env], queryFn: () => api.policies.evaluate(projectId, env) });
   return (

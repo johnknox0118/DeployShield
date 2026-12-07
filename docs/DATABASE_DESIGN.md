@@ -118,3 +118,10 @@ Phase 4 also extends `findings` (`comparison_key`, `purl`, CVSS metadata, CWEs, 
 - `remediation_recommendations`, `remediation_recommendation_evidence`, `remediation_action_items`, & `remediation_action_dependencies` (evidence-backed recommendations, diffs, and `CONFLICTS_WITH` / `DUPLICATES` / `OVERLAPS_WITH` / `REQUIRES` graph)
 - `remediation_simulations`, `remediation_simulation_actions`, & `remediation_simulation_results` (hypothetical isolated DCRS + JGraphT simulations cleanly separated from baseline findings & risk runs)
 - `remediation_plans`, `remediation_plan_items`, `remediation_verification_runs`, & `remediation_status_history` (auditable remediation plans, rescan verification records, and immutable workflow status transitions)
+- **Phase 8 Policy Engine Schema (`V8__phase8_policy_engine.sql`)** (16 tables; preserves `V1–V7` incl. V1 `policies`/`gate_evaluations` untouched):
+  - `security_policies`, `security_policy_versions` (SHA-256 `immutable_checksum`), `security_policy_rules`, & `security_policy_assignments`
+  - `deployment_candidates` (bound to organization, project, scan, source checksum, environment; optional commit/image digest without fabrication)
+  - `policy_evaluation_runs`, `policy_rule_results`, & `policy_violation_evidence` (redacted rule evidence citations)
+  - `policy_exceptions`, `policy_exception_history`, `policy_approval_requests`, & `policy_approval_decisions`
+  - `policy_simulation_runs` (`authoritative = false` dry-run baseline comparison records)
+  - `deployment_gate_evaluations`, `deployment_gate_decisions`, & `deployment_decision_history` (immutable historical gate outcomes plus live validity/invalidation transition tracking)

@@ -1,0 +1,6 @@
+FROM eclipse-temurin:21.0.5_11-jre-alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000
+USER 10001:10001
+WORKDIR /app
+COPY pom.xml /app/pom.xml
+HEALTHCHECK CMD ["/bin/true"]
+CMD ["java", "-version"]

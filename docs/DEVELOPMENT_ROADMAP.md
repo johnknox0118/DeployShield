@@ -48,5 +48,11 @@
 - Added live `BackendRemediationView.tsx`, `FindingsPage.tsx` remediation links, and `DashboardPage.tsx` `Remediation & Impact` card (`Projected ΔRisk` separated from `Verified ΔRisk`)
 - Validated with `RemediationUnitTest` (`6/6`), `RemediationResearchEvaluationTest` (`10` synthetic scenarios across 5 baselines), `RemediationPerformanceBenchmarkTest`, `Phase7PostgresIntegrationTest`, Vitest (`phase7.test.tsx` `3/3`, total `55/55`), and live Playwright E2E (`phase7-backend.spec.ts` `5/5` real stack)
 
-## Phase 8: Policy Gate Enforcement & Automated Deployment Blocking (Planned)
-- Policy gate evaluation engine (`/policy-gates/evaluate`), CI/CD blocking webhooks, and automated deployment risk prevention enforcement
+## Phase 8: Context-Aware Security Policy Engine & Automated Deployment Risk Prevention (Completed)
+- Implemented `PolicyRuleRegistry` (`pr-v1.0`, 31 typed rules), `PolicyValidationService`, `PolicyTemplateService` (9 starter baselines), `SecurityPolicyService`, `PolicyVersionService` (immutable activated versions + diffs + clone-as-draft), `PolicyScopeResolver`, & `PolicyPrecedenceResolver` (`ORGANIZATION -> ENVIRONMENT -> PROJECT` non-weakening guarantees)
+- Implemented `PolicyEvidenceCollector` + all 7 deterministic evaluators (`EvidenceCompletenessEvaluator`, `VulnerabilityPolicyEvaluator`, `ConfigurationPolicyEvaluator`, `SecretPolicyEvaluator`, `SupplyChainPolicyEvaluator`, `ContextualRiskPolicyEvaluator`, `SecurityGraphPolicyEvaluator`), `PolicyEvaluationService` (`gate-v1.0`, `MAX_EVALUATION_MS=2500`), `DeploymentCandidateService`, `DeploymentDecisionService` (TTL, checksum/scan/policy drift, exception/approval revocation invalidation), `DeploymentGateService`, `PolicyExceptionService`, `PolicyApprovalService`, `PolicySimulationService` (`authoritative: false`), `PolicyAnalyticsService`, `PolicyController`, & `DeploymentGateController`
+- Added Flyway `V8__phase8_policy_engine.sql` (16 normalized tables preserving `V1–V7` untouched), live `BackendPoliciesView.tsx`, `BackendPolicyGateView.tsx`, & `DashboardPage.tsx` `Deployment Gate & Policy` card while preserving demo mode
+- Validated with `PolicyEngineUnitTest` (5/5), `PolicyResearchEvaluationTest` (`18` synthetic scenarios across 6 baselines, `18/18` agreement, `0` false passes), `PolicyPerformanceBenchmarkTest` (`10..1000` findings × `5..100` rules, `6.521 ms` p95 at top tier), `Phase8PostgresIntegrationTest`, Vitest (`phase8.test.tsx`, `59/59` total), and live backend Playwright E2E (`phase8-backend.spec.ts`)
+
+## Phase 9: External CI/CD Pipeline Integration & Runtime Enforcement (Planned)
+- CI/CD blocking webhooks, pipeline integration tokens, and cluster admission/runtime deployment prevention enforcement

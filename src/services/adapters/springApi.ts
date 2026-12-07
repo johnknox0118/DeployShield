@@ -167,8 +167,55 @@ export const SpringDeployShieldApi: DeployShieldApi = {
     orgAnalytics: () => http("/remediations/analytics"),
   },
   policies: {
-    list: () => http("/policies"), save: (p) => http(`/policies/${p.id}`, { method: "PATCH", body: JSON.stringify(p) }),
+    list: () => http("/policies"),
+    save: (p) => http(`/policies/${p.id}`, { method: "PATCH", body: JSON.stringify(p) }),
     evaluate: (projectId, environment) => http("/policy-gates/evaluate", { method: "POST", body: JSON.stringify({ projectId, environment }) }),
+    ruleRegistry: () => http("/policy-rule-registry"),
+    templates: () => http("/policy-templates"),
+    listSecurityPolicies: () => http("/policies"),
+    getSecurityPolicy: (policyId) => http(`/policies/${policyId}`),
+    createSecurityPolicy: (req) => http("/policies", { method: "POST", body: JSON.stringify(req) }),
+    deactivateSecurityPolicy: (policyId) => http(`/policies/${policyId}/deactivate`, { method: "POST" }),
+    archiveSecurityPolicy: (policyId) => http(`/policies/${policyId}/archive`, { method: "POST" }),
+    createDraftVersion: (policyId, req) => http(`/policies/${policyId}/versions`, { method: "POST", body: JSON.stringify(req) }),
+    updateDraftVersion: (policyId, versionId, req) => http(`/policies/${policyId}/versions/${versionId}`, { method: "PATCH", body: JSON.stringify(req) }),
+    activatePolicy: (policyId, versionId) => http(versionId ? `/policies/${policyId}/activate?versionId=${encodeURIComponent(versionId)}` : `/policies/${policyId}/activate`, { method: "POST" }),
+    restoreVersionAsDraft: (policyId, versionId) => http(`/policies/${policyId}/versions/${versionId}/restore`, { method: "POST" }),
+    compareVersions: (policyId, baselineVersionId, targetVersionId) =>
+      http(`/policies/${policyId}/versions/compare?baselineVersionId=${encodeURIComponent(baselineVersionId)}&targetVersionId=${encodeURIComponent(targetVersionId)}`),
+    effectivePolicies: (projectId, environment) =>
+      http(`/projects/${projectId}/effective-policies?environment=${encodeURIComponent(environment)}`),
+    evaluateProject: (projectId, req) =>
+      http(`/projects/${projectId}/policy-evaluations`, { method: "POST", body: JSON.stringify(req ?? {}) }),
+    evaluations: (projectId) => http(`/projects/${projectId}/policy-evaluations`),
+    simulate: (projectId, req) =>
+      http(`/projects/${projectId}/policy-simulations`, { method: "POST", body: JSON.stringify(req) }),
+    candidates: (projectId) => http(`/projects/${projectId}/deployment-candidates`),
+    createCandidate: (projectId, req) =>
+      http(`/projects/${projectId}/deployment-candidates`, { method: "POST", body: JSON.stringify(req ?? {}) }),
+    evaluateCandidate: (candidateId, req) =>
+      http(`/deployment-candidates/${candidateId}/evaluate`, { method: "POST", body: JSON.stringify(req ?? {}) }),
+    candidateEligibility: (candidateId) => http(`/deployment-candidates/${candidateId}/eligibility`),
+    evaluateProjectGate: (projectId, req) =>
+      http(`/projects/${projectId}/policy-gates/evaluate`, { method: "POST", body: JSON.stringify(req ?? {}) }),
+    decisions: (projectId) => http(`/projects/${projectId}/deployment-decisions`),
+    exceptions: (projectId) => http(projectId ? `/projects/${projectId}/policy-exceptions` : "/policy-exceptions"),
+    requestException: (req) => http("/policy-exceptions", { method: "POST", body: JSON.stringify(req) }),
+    approveException: (exceptionId, comment) =>
+      http(`/policy-exceptions/${exceptionId}/approve`, { method: "POST", body: JSON.stringify(comment ? { comment } : {}) }),
+    rejectException: (exceptionId, comment) =>
+      http(`/policy-exceptions/${exceptionId}/reject`, { method: "POST", body: JSON.stringify(comment ? { comment } : {}) }),
+    revokeException: (exceptionId, comment) =>
+      http(`/policy-exceptions/${exceptionId}/revoke`, { method: "POST", body: JSON.stringify(comment ? { comment } : {}) }),
+    reviews: (projectId) => http(projectId ? `/projects/${projectId}/policy-reviews` : "/policy-reviews"),
+    requestReview: (req) => http("/policy-reviews", { method: "POST", body: JSON.stringify(req) }),
+    approveReview: (reviewId, comment) =>
+      http(`/policy-reviews/${reviewId}/approve`, { method: "POST", body: JSON.stringify(comment ? { decision: "APPROVED", comment } : { decision: "APPROVED" }) }),
+    rejectReview: (reviewId, comment) =>
+      http(`/policy-reviews/${reviewId}/reject`, { method: "POST", body: JSON.stringify(comment ? { decision: "REJECTED", comment } : { decision: "REJECTED" }) }),
+    revokeReview: (reviewId) => http(`/policy-reviews/${reviewId}/revoke`, { method: "POST" }),
+    analytics: (projectId) => http(`/projects/${projectId}/policies/analytics`),
+    orgAnalytics: () => http("/policies/analytics"),
   },
   reports: { list: () => http("/reports"), create: (r) => http("/reports", { method: "POST", body: JSON.stringify(r) }) },
   notifications: { list: () => http("/notifications"), markRead: (id) => http(`/notifications/${id}/read`, { method: "PATCH" }) },
