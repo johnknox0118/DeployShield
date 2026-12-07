@@ -92,6 +92,7 @@ If the Playwright CDN is blocked, point `PW_CHROMIUM_PATH` at any Chromium binar
 - **Enterprise Hardening, Scheduling & Reporting**: Scheduled daily/weekly/cron scans & continuous reassessment invalidation (`ScanScheduleService`, `ContinuousReassessmentService`); downloadable Apache PDFBox PDF, formula-safe CSV, JSON & CycloneDX reports with grounded compliance control mappings (`ReportGenerationService`); `docker-compose.prod.yml` + `scripts/{setup,start,stop,status,test,backup,restore}.ps1`.
 - **Frontend Reconciliation**: Added `/app/artifacts`, `/app/artifacts/:artifactId`, `/app/registries`, `/app/clusters`, `/app/admissions`, live PDF/CSV/JSON/CycloneDX report downloads, Dashboard artifact/admission cards, and Settings Schedules tab while preserving Cyber Glass & Demo Mode.
 - **Final Documentation & Academic Materials**:
+  - [docs/FINAL_RELEASE_READINESS.md](docs/FINAL_RELEASE_READINESS.md) · [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md)
   - [docs/PHASE_10_VALIDATION.md](docs/PHASE_10_VALIDATION.md) · [docs/FINAL_PROJECT_VALIDATION.md](docs/FINAL_PROJECT_VALIDATION.md)
   - [docs/FINAL_SECURITY_THREAT_MODEL.md](docs/FINAL_SECURITY_THREAT_MODEL.md) · [docs/FINAL_RESEARCH_EVALUATION.md](docs/FINAL_RESEARCH_EVALUATION.md)
   - [docs/FINAL_PERFORMANCE_BENCHMARKS.md](docs/FINAL_PERFORMANCE_BENCHMARKS.md) · [docs/FINAL_FRONTEND_RECONCILIATION.md](docs/FINAL_FRONTEND_RECONCILIATION.md)

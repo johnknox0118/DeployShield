@@ -16,20 +16,22 @@ Phase 10 completes DeployShield across container artifact acquisition, cryptogra
 
 ## 2. Post-Final-Edit Automated Validation Results
 
-All checks below ran cleanly after the final edit (`ClusterSecurityConfiguration.java`):
+All checks below ran cleanly after the final code/container hardening edits:
 
 | Validation Check | Command / Scope | Observed Result |
 |---|---|---|
 | `scanner-runner` Unit & Boundary Suite | `.\backend\mvnw.cmd -f scanner-runner\pom.xml test` (`RunnerPathValidatorTest`) | **3/3 passed**, 0 failures, 0 errors, 0 skipped |
 | Backend Offline Integration & Unit Suite | `.\backend\mvnw.cmd -f backend\pom.xml test "-Dtest=!LiveIntelligenceProviderTest"` (incl. `Phase10PostgresIntegrationTest`, `Phase10ResearchEvaluationTest`, `Phase7PostgresIntegrationTest`, `SecurityContractTest`, `HealthControllerTest`, and Phases 1–9) | **95/95 passed**, 0 failures, 0 errors, 0 skipped |
-| Backend Live Threat-Intel Check | `.\backend\mvnw.cmd -f backend\pom.xml test "-Dtest=LiveIntelligenceProviderTest" -Dgroups=live-intel "-DexcludedGroups="` | **1/1 passed**, 0 failures, 0 errors, 0 skipped (`22.03 s`) |
+| Backend Live Threat-Intel Check | `.\backend\mvnw.cmd -f backend\pom.xml test "-Dtest=LiveIntelligenceProviderTest" -Dgroups=live-intel "-DexcludedGroups="` | **1/1 passed**, 0 failures, 0 errors, 0 skipped (`6.511 s`) |
 | CI Gate Client (`deployshield-gate.mjs`) | `node .\integrations\ci-client\test-client.mjs` (`SOURCE_STAGE_ONLY` + `--mode artifact` `ARTIFACT_DEPLOYMENT`) | **Passed** (`exit 0`) |
 | Frontend TypeScript Check | `npm.cmd run typecheck` (`tsc --noEmit`) | **0 errors** |
 | Frontend Unit & Component Suite | `npm.cmd test -- --run` (`vitest run --run`, incl. `src/tests/phase10.test.tsx`) | **11/11 files, 67/67 tests passed** |
-| Frontend Production Build | `npm.cmd run build` (`tsc --noEmit && vite build`) | **Passed** (`3399 modules transformed`, `built in 20.77s`) |
-| Playwright Demo-Mode E2E Suite | `npm.cmd run e2e` (`playwright test`, all routes, themes, accessibility focus traps, `e2e/phase9.spec.ts`) | **23/23 passed** (`3.2m`) |
-| Production Dependency Audit | `npm.cmd audit --omit=dev --json` | **0 vulnerabilities** (`total: 0`) |
-| Enterprise Compose Config Check | `docker compose -f docker-compose.prod.yml config -q` | **Passed** (`exit 0`) |
+| Frontend Production Build | `npm.cmd run build` (`tsc --noEmit && vite build`) | **Passed** (`3399 modules transformed`, `built in 12.54s`) |
+| Playwright Demo-Mode E2E Suite | `npm.cmd run e2e` (`playwright test`, all routes, themes, accessibility focus traps, `e2e/phase9.spec.ts`) | **23/23 passed** (`3.1m`) |
+| Playwright Live Backend E2E Suite | `npx playwright test --config=playwright.backend.config.ts --workers=1` (`phase3-backend` through `phase10-backend`) | **8/8 passed** (`3.4m`) |
+| Production Dependency Audit (`npm`) | `npm.cmd audit --omit=dev --json` | **0 vulnerabilities** (`total: 0`; 6 dev-only build advisories documented in `FINAL_RELEASE_READINESS.md`) |
+| Container Image OS Audit (Trivy `0.77.0`) | Patched `deployshield-prod-{backend,scanner-runner,frontend}` images | **0 CRITICAL/HIGH/MEDIUM OS CVEs** across all 3 containers |
+| Production Docker Compose Live Stack | `.\scripts\start.ps1` (`docker-compose.prod.yml`) | **4/4 healthy**; real Trivy scan (`12` findings redacted), PDF export (`1598 B`), CSRF `403`, cross-tenant `403/404`, backend restart persistence verified |
 | Backend Process / Socket Isolation Check | Static search for `ProcessBuilder` / `getRuntime().exec` / `docker.sock` in `backend/src/main/java` | **0 execution primitives** (only 15 rule-string detections matching user pod `/var/run/docker.sock` mounts) |
 
 ---

@@ -1,3 +1,5 @@
+name: deployshield-prod
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -28,6 +30,7 @@ services:
       DEPLOYSHIELD_RUNNER_PORT: 8091
       DEPLOYSHIELD_RUNNER_TOKEN: ${DEPLOYSHIELD_RUNNER_TOKEN:?Set DEPLOYSHIELD_RUNNER_TOKEN}
       DEPLOYSHIELD_STORAGE_ROOT: /app/storage
+      DEPLOYSHIELD_HOST_STORAGE_ROOT: ${DEPLOYSHIELD_HOST_STORAGE_ROOT:-}
       DEPLOYSHIELD_TRIVY_CACHE_DIR: /app/storage/scanner-cache/trivy
     volumes:
       - ./storage:/app/storage
@@ -45,7 +48,7 @@ services:
       postgres:
         condition: service_healthy
       scanner-runner:
-        condition: service_started
+        condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-deployshield}
@@ -74,7 +77,8 @@ services:
     container_name: deployshield-prod-frontend
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "${FRONTEND_PORT:-8085}:80"
     networks:

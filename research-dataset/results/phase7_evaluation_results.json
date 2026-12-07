@@ -6,89 +6,89 @@
   "scenariosEvaluated" : 10,
   "totalActionsEvaluated" : 15,
   "metrics" : {
-    "fixVersionCorrectness" : 1.0,
+    "evaluationDurationMs" : 12.5192,
     "ruleMatchAccuracy" : 1.0,
-    "evaluationDurationMs" : 27.3175,
-    "invariantViolations" : 0,
+    "fixVersionCorrectness" : 1.0,
+    "conflictDetectionRecall" : 1.0,
     "applicabilityAccuracy" : 1.0,
-    "conflictDetectionRecall" : 1.0
+    "invariantViolations" : 0
   },
   "baselineComparison" : {
     "RAW_SEVERITY_FIRST" : {
-      "ndcgAt5" : 0.5841,
       "precisionAt5" : 0.6,
+      "ndcgAt5" : 0.5841,
       "pairwiseAccuracy" : 0.3333
     },
     "CVSS_FIRST" : {
-      "ndcgAt5" : 0.489,
       "precisionAt5" : 0.4,
+      "ndcgAt5" : 0.489,
       "pairwiseAccuracy" : 0.0
     },
     "KEV_PRIORITY_FIRST" : {
-      "ndcgAt5" : 0.6654,
       "precisionAt5" : 0.4,
+      "ndcgAt5" : 0.6654,
       "pairwiseAccuracy" : 0.6667
     },
     "CONTEXTUAL_RISK_FIRST" : {
-      "ndcgAt5" : 1.0,
       "precisionAt5" : 1.0,
+      "ndcgAt5" : 1.0,
       "pairwiseAccuracy" : 1.0
     },
     "PROPOSED_CONTEXTUAL_REMEDIATION_PRIORITY" : {
-      "ndcgAt5" : 0.9165,
       "precisionAt5" : 0.8,
+      "ndcgAt5" : 0.9165,
       "pairwiseAccuracy" : 1.0
     }
   },
   "scenarios" : [ {
-    "name" : "Exposed KEV Vulnerability vs Non-KEV Restricted Package",
-    "id" : "RSCN-01",
     "dependencyRelationsBuilt" : 0,
+    "id" : "RSCN-01",
+    "name" : "Exposed KEV Vulnerability vs Non-KEV Restricted Package",
     "findingCount" : 2
   }, {
-    "name" : "Vulnerability Without Upstream Fixed Version",
+    "dependencyRelationsBuilt" : 0,
     "id" : "RSCN-02",
-    "dependencyRelationsBuilt" : 0,
+    "name" : "Vulnerability Without Upstream Fixed Version",
     "findingCount" : 1
   }, {
-    "name" : "Transitive Dependency With Known Direct Parent",
+    "dependencyRelationsBuilt" : 0,
     "id" : "RSCN-03",
-    "dependencyRelationsBuilt" : 0,
+    "name" : "Transitive Dependency With Known Direct Parent",
     "findingCount" : 1
   }, {
-    "name" : "Incomplete CycloneDX Dependency Graph Warning",
+    "dependencyRelationsBuilt" : 0,
     "id" : "RSCN-04",
-    "dependencyRelationsBuilt" : 0,
+    "name" : "Incomplete CycloneDX Dependency Graph Warning",
     "findingCount" : 1
   }, {
-    "name" : "Docker Compose Privileged + Socket Mount + Root Dockerfile",
-    "id" : "RSCN-05",
     "dependencyRelationsBuilt" : 1,
+    "id" : "RSCN-05",
+    "name" : "Docker Compose Privileged + Socket Mount + Root Dockerfile",
     "findingCount" : 3
   }, {
-    "name" : "Kubernetes HostNetwork & Privilege Context",
+    "dependencyRelationsBuilt" : 0,
     "id" : "RSCN-06",
-    "dependencyRelationsBuilt" : 0,
+    "name" : "Kubernetes HostNetwork & Privilege Context",
     "findingCount" : 1
   }, {
-    "name" : "Hardcoded Secret Detection Strict Redaction & Manual Revocation",
+    "dependencyRelationsBuilt" : 0,
     "id" : "RSCN-07",
-    "dependencyRelationsBuilt" : 0,
+    "name" : "Hardcoded Secret Detection Strict Redaction & Manual Revocation",
     "findingCount" : 1
   }, {
-    "name" : "Mutually Exclusive Component Upgrade vs Removal Conflict",
-    "id" : "RSCN-08",
     "dependencyRelationsBuilt" : 1,
+    "id" : "RSCN-08",
+    "name" : "Mutually Exclusive Component Upgrade vs Removal Conflict",
     "findingCount" : 2
   }, {
-    "name" : "Uncertain Context Without Coverage Inflation or Positive Bias",
-    "id" : "RSCN-09",
     "dependencyRelationsBuilt" : 0,
+    "id" : "RSCN-09",
+    "name" : "Uncertain Context Without Coverage Inflation or Positive Bias",
     "findingCount" : 1
   }, {
-    "name" : "Multi-Action Budget Prioritization (Low Effort Quick Win + High Risk Fix vs Low Risk High Effort)",
-    "id" : "RSCN-10",
     "dependencyRelationsBuilt" : 0,
+    "id" : "RSCN-10",
+    "name" : "Multi-Action Budget Prioritization (Low Effort Quick Win + High Risk Fix vs Low Risk High Effort)",
     "findingCount" : 2
   } ]
 }

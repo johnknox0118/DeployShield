@@ -6,7 +6,7 @@
   "totalScenarios" : 18,
   "primaryScenarios" : 12,
   "heldOutScenarios" : 6,
-  "elapsedMs" : 91,
+  "elapsedMs" : 105,
   "baselines" : {
     "RAW_SEVERITY_GATE" : {
       "totalScenarios" : 18,

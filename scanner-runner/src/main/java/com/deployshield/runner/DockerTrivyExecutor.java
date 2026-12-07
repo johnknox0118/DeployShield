@@ -138,7 +138,7 @@ public class DockerTrivyExecutor {
                 "--cap-drop=ALL",
                 "--security-opt=no-new-privileges:true",
                 "--tmpfs", "/tmp:rw,noexec,nosuid,size=1024m",
-                "--mount", "type=bind,src=" + cacheDir + ",dst=/scan/cache",
+                "--mount", "type=bind,src=" + config.toHostMountPath(cacheDir) + ",dst=/scan/cache",
                 config.pinnedTrivyImage(),
                 "image", "--download-db-only", "--cache-dir", "/scan/cache", "--no-progress"
         );
@@ -146,7 +146,9 @@ public class DockerTrivyExecutor {
 
         Path emptyInput = null;
         try {
-            emptyInput = Files.createTempDirectory("ds-checks-warm-");
+            Path warmBase = config.storageRoot().resolve("scanner-cache");
+            Files.createDirectories(warmBase);
+            emptyInput = Files.createTempDirectory(warmBase, "ds-checks-warm-");
             String warmName = "deployshield-trivy-chk-" + UUID.randomUUID().toString().substring(0, 8);
             List<String> chkCmd = List.of(
                     config.dockerBinary(),
@@ -156,8 +158,8 @@ public class DockerTrivyExecutor {
                     "--cap-drop=ALL",
                     "--security-opt=no-new-privileges:true",
                     "--tmpfs", "/tmp:rw,noexec,nosuid,size=512m",
-                    "--mount", "type=bind,src=" + cacheDir + ",dst=/scan/cache",
-                    "--mount", "type=bind,src=" + emptyInput.toAbsolutePath().normalize() + ",dst=/scan/input,readonly",
+                    "--mount", "type=bind,src=" + config.toHostMountPath(cacheDir) + ",dst=/scan/cache",
+                    "--mount", "type=bind,src=" + config.toHostMountPath(emptyInput) + ",dst=/scan/input,readonly",
                     config.pinnedTrivyImage(),
                     "fs", "--scanners", "misconfig", "--skip-db-update", "--skip-java-db-update",
                     "--cache-dir", "/scan/cache", "--format", "json", "--output", "/tmp/warm.json", "--no-progress",
@@ -317,11 +319,11 @@ public class DockerTrivyExecutor {
         cmd.add("--tmpfs");
         cmd.add("/tmp:rw,noexec,nosuid,size=256m");
         cmd.add("--mount");
-        cmd.add("type=bind,src=" + sourceDir + ",dst=/scan/input,readonly");
+        cmd.add("type=bind,src=" + config.toHostMountPath(sourceDir) + ",dst=/scan/input,readonly");
         cmd.add("--mount");
-        cmd.add("type=bind,src=" + cacheDir + ",dst=/scan/cache");
+        cmd.add("type=bind,src=" + config.toHostMountPath(cacheDir) + ",dst=/scan/cache");
         cmd.add("--mount");
-        cmd.add("type=bind,src=" + workDir + ",dst=/scan/output");
+        cmd.add("type=bind,src=" + config.toHostMountPath(workDir) + ",dst=/scan/output");
         cmd.add(config.pinnedTrivyImage());
         return cmd;
     }
@@ -347,11 +349,11 @@ public class DockerTrivyExecutor {
         cmd.add("--tmpfs");
         cmd.add("/tmp:rw,noexec,nosuid,size=512m");
         cmd.add("--mount");
-        cmd.add("type=bind,src=" + imageTar + ",dst=/scan/image.tar,readonly");
+        cmd.add("type=bind,src=" + config.toHostMountPath(imageTar) + ",dst=/scan/image.tar,readonly");
         cmd.add("--mount");
-        cmd.add("type=bind,src=" + cacheDir + ",dst=/scan/cache");
+        cmd.add("type=bind,src=" + config.toHostMountPath(cacheDir) + ",dst=/scan/cache");
         cmd.add("--mount");
-        cmd.add("type=bind,src=" + workDir + ",dst=/scan/output");
+        cmd.add("type=bind,src=" + config.toHostMountPath(workDir) + ",dst=/scan/output");
         cmd.add(config.pinnedTrivyImage());
         return cmd;
     }

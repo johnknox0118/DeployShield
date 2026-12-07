@@ -26,17 +26,19 @@ Every check below ran cleanly against the final workspace state:
 |---|---|---|
 | Isolated Runner (`scanner-runner/`) | `.\backend\mvnw.cmd -f scanner-runner\pom.xml test` | **3/3 passed**, 0 failures, 0 errors, 0 skipped |
 | Spring Boot Backend (Offline) | `.\backend\mvnw.cmd -f backend\pom.xml test "-Dtest=!LiveIntelligenceProviderTest"` | **95/95 passed**, 0 failures, 0 errors, 0 skipped |
-| Spring Boot Backend (Live Intel) | `.\backend\mvnw.cmd -f backend\pom.xml test "-Dtest=LiveIntelligenceProviderTest" -Dgroups=live-intel "-DexcludedGroups="` | **1/1 passed** (`22.03 s`), 0 failures, 0 errors |
+| Spring Boot Backend (Live Intel) | `.\backend\mvnw.cmd -f backend\pom.xml test "-Dtest=LiveIntelligenceProviderTest" -Dgroups=live-intel "-DexcludedGroups="` | **1/1 passed** (`6.511 s`), 0 failures, 0 errors |
 | CI Gate CLI (`integrations/ci-client/`) | `node .\integrations\ci-client\test-client.mjs` | **Passed** (`exit 0`, deterministic exit codes verified) |
 | Frontend TypeScript | `npm.cmd run typecheck` | **0 errors** |
 | Frontend Vitest | `npm.cmd test -- --run` | **11/11 files, 67/67 tests passed** |
-| Frontend Production Build | `npm.cmd run build` | **Built cleanly** (`3399 modules`, `20.77s`) |
-| Playwright Demo-Mode E2E | `npm.cmd run e2e` | **23/23 passed** (`3.2m`) |
-| Dependency Security (`npm`) | `npm.cmd audit --omit=dev --json` | **0 vulnerabilities** |
-| Deployment Config (`docker compose`) | `docker compose -f docker-compose.prod.yml config -q` | **Passed** (`exit 0`) |
+| Frontend Production Build | `npm.cmd run build` | **Built cleanly** (`3399 modules`, `12.54s`) |
+| Playwright Demo-Mode E2E | `npm.cmd run e2e` | **23/23 passed** (`3.1m`) |
+| Playwright Live Backend E2E | `npx playwright test --config=playwright.backend.config.ts --workers=1` | **8/8 passed** (`3.4m`, all Phase 3–10 specs against live DB/backend) |
+| Dependency & Container Security | `npm audit --omit=dev`, `cyclonedx` BOM + Trivy `0.77.0` container OS scans | **0 npm prod CVEs**, **0 runner CVEs**, **0 OS CVEs across all 3 containers** (2 upstream `spring-webmvc` & 6 dev-only npm advisories documented) |
+| Production Docker Compose Stack | `.\scripts\start.ps1` + live E2E + restart + `.\scripts\backup.ps1` / `.\scripts\restore.ps1` | **4/4 healthy**, isolated DB restore & Spring Boot compatibility verified |
+| Live Kubernetes Enforcement (`kind`) | `node .\scripts\demo-k8s.mjs` | **Passed** (`Demos A–G`, `P50 27.68 ms`, `P95 36.8 ms`) |
 | Backend Process Isolation | Code scan of `backend/src/main/java` for `ProcessBuilder` / `getRuntime().exec` / `docker.sock` | **0 execution invocations** |
 
-Prior-step live environment verifications (see `docs/PHASE_10_VALIDATION.md` Section 3): live `kind v0.33.0` (`v1.37.0`) Kubernetes `ValidatingAdmissionWebhook` enforcement across Demonstrations A–G (`P50 = 29.05 ms`, `P95 = 36.85 ms`), Playwright live backend Phase 10 E2E (`1/1 passed`), and PostgreSQL backup/restore across all `V1`–`V10` migrations (`scripts/backup.ps1` + `scripts/restore.ps1`).
+For complete module-by-module acceptance evidence and release sign-off classifications, see [FINAL_RELEASE_READINESS.md](FINAL_RELEASE_READINESS.md) and [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md).
 
 ---
 
