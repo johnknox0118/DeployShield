@@ -1,0 +1,93 @@
+name: DeployShield Full-Lifecycle DevSecOps Gate (Phase 10)
+
+on:
+  push:
+    branches: ["main", "release/*"]
+  pull_request:
+    branches: ["main"]
+
+env:
+  DEPLOYSHIELD_BASE_URL: ${{ vars.DEPLOYSHIELD_BASE_URL }}
+  REGISTRY: ghcr.io
+
+jobs:
+  source-security-gate:
+    name: Stage 1 - Source Security Gate (SOURCE_STAGE_ONLY)
+    runs-on: ubuntu-latest
+    outputs:
+      execution_id: ${{ steps.gate.outputs.execution_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Enforce DeployShield Source Gate
+        id: gate
+        env:
+          DEPLOYSHIELD_MACHINE_TOKEN: ${{ secrets.DEPLOYSHIELD_MACHINE_TOKEN }}
+        run: |
+          node integrations/ci-client/deployshield-gate.mjs \
+            --mode source \
+            --base-url "${DEPLOYSHIELD_BASE_URL}" \
+            --repository "${GITHUB_REPOSITORY}" \
+            --git-ref "${GITHUB_REF}" \
+            --commit-sha "${GITHUB_SHA}" \
+            --environment Production \
+            --json-out source-gate.json
+          echo "execution_id=$(jq -r '.executionId' source-gate.json)" >> "$GITHUB_OUTPUT"
+
+  build-sign-and-verify-artifact:
+    name: Stage 2 - Build, Cosign Sign, SLSA Provenance & ARTIFACT_DEPLOYMENT Gate
+    needs: source-security-gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      immutable_ref: ${{ steps.build.outputs.immutable_ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: sigstore/cosign-installer@v3
+      - name: Build and push digest-pinned OCI image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ github.repository }}:${{ github.sha }}
+          provenance: true
+          sbom: true
+      - name: Sign digest-pinned artifact with Cosign
+        run: |
+          IMAGE_REF="${{ env.REGISTRY }}/${{ github.repository }}@${{ steps.build.outputs.digest }}"
+          cosign sign --yes "${IMAGE_REF}"
+          echo "immutable_ref=${IMAGE_REF}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Enforce DeployShield ARTIFACT_DEPLOYMENT Gate
+        env:
+          DEPLOYSHIELD_MACHINE_TOKEN: ${{ secrets.DEPLOYSHIELD_MACHINE_TOKEN }}
+        run: |
+          node integrations/ci-client/deployshield-gate.mjs \
+            --mode artifact \
+            --base-url "${DEPLOYSHIELD_BASE_URL}" \
+            --execution-id "${{ needs.source-security-gate.outputs.execution_id }}" \
+            --image-ref "${{ steps.build.outputs.immutable_ref }}" \
+            --commit-sha "${GITHUB_SHA}" \
+            --environment Production \
+            --verify-signature \
+            --verify-provenance \
+            --json-out artifact-gate.json
+
+  deploy-production-k8s:
+    name: Stage 3 - Deploy Digest-Pinned Manifest (Kubernetes Admission Enforced)
+    needs: build-sign-and-verify-artifact
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy immutable image reference
+        run: |
+          echo "Deploy digest-pinned reference verified by DeployShield ValidatingAdmissionWebhook:"
+          echo "kubectl set image deployment/app app=${{ needs.build-sign-and-verify-artifact.outputs.immutable_ref }} -n production"

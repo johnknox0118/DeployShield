@@ -15,6 +15,8 @@ import { PoliciesPage, PolicyGatePage } from "@/features/policies/PolicyPages";
 import { HistoryPage } from "@/features/reports/HistoryPage";
 import { CicdPage, ReportsPage, ReportDetailPage, NotificationsPage, SettingsPage, AdminPage, AuditPage } from "@/features/settings/MiscPages";
 import { RiskPage } from "@/features/risk/RiskPage";
+import { ArtifactsPage, ArtifactDetailPage, RegistriesAndTrustPage } from "@/features/artifacts/ArtifactsPages";
+import { ClustersPage, AdmissionsPage } from "@/features/clusters/ClustersAndAdmissionsPages";
 
 /** Sync :projectId route param into the global project selection, then render the same global pages. */
 function ProjectScope({ page: Page }: { page: React.ComponentType }) {
@@ -44,6 +46,9 @@ export const router = createBrowserRouter([
       { path: "graph", element: <GraphPage /> }, { path: "risk", element: <RiskPage /> },
       { path: "remediation", element: <RemediationPage /> }, { path: "policies", element: <PoliciesPage /> }, { path: "policy-gates", element: <PolicyGatePage /> },
       { path: "sbom", element: <SbomPage /> }, { path: "dependencies", element: <DependenciesPage /> },
+      { path: "artifacts", element: <ArtifactsPage /> }, { path: "artifacts/:artifactId", element: <ArtifactDetailPage /> },
+      { path: "registries", element: <RegistriesAndTrustPage /> },
+      { path: "clusters", element: <ClustersPage /> }, { path: "admissions", element: <AdmissionsPage /> },
       { path: "integrations", element: <CicdPage /> }, { path: "cicd", element: <CicdPage /> },
       { path: "reports", element: <ReportsPage /> }, { path: "reports/:reportId", element: <ReportDetailPage /> },
       { path: "notifications", element: <NotificationsPage /> }, { path: "history", element: <HistoryPage /> },

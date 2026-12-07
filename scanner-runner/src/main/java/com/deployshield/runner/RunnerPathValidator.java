@@ -27,6 +27,20 @@ public final class RunnerPathValidator {
             "^scan-work/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
     );
 
+    private static final Pattern ARTIFACT_ARCHIVE_REL_PATTERN = Pattern.compile(
+            "^artifacts/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                    + "/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                    + "/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/image\\.tar$"
+    );
+
+    private static final Pattern ARTIFACT_WORK_REL_PATTERN = Pattern.compile(
+            "^artifact-work/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    );
+
+    private static final Pattern DIGEST_PINNED_REF_PATTERN = Pattern.compile(
+            "^[a-z0-9._-]+(?::[0-9]{1,5})?(?:/[a-z0-9._-]+)+@sha256:[0-9a-f]{64}$"
+    );
+
     private static final Set<String> ALLOWED_SCANNERS = Set.of("vuln", "misconfig", "secret");
 
     private RunnerPathValidator() {
@@ -106,5 +120,62 @@ public final class RunnerPathValidator {
             throw new IllegalArgumentException("At least one valid scanner must be specified.");
         }
         return new ArrayList<>(cleaned);
+    }
+
+    public static Path resolveValidatedArtifactArchive(Path storageRoot, String artifactRelPath) {
+        if (artifactRelPath == null || !ARTIFACT_ARCHIVE_REL_PATTERN.matcher(artifactRelPath.trim()).matches()) {
+            throw new IllegalArgumentException("Invalid relative artifact archive path.");
+        }
+        Path base = storageRoot.resolve("artifacts").toAbsolutePath().normalize();
+        Path resolved = storageRoot.resolve(artifactRelPath.trim()).toAbsolutePath().normalize();
+        if (!resolved.startsWith(base)) {
+            throw new IllegalArgumentException("Artifact archive path escapes storage root.");
+        }
+        if (!Files.isRegularFile(resolved)) {
+            throw new IllegalArgumentException("Validated artifact archive file does not exist.");
+        }
+        try {
+            Path realBase = base.toRealPath();
+            Path realResolved = resolved.toRealPath();
+            if (!realResolved.startsWith(realBase)) {
+                throw new IllegalArgumentException("Artifact archive symlink escapes storage root.");
+            }
+        } catch (IOException ex) {
+            throw new IllegalArgumentException("Unable to verify real artifact archive path.");
+        }
+        return resolved;
+    }
+
+    public static Path resolveValidatedArtifactWorkDir(Path storageRoot, String workRelPath) {
+        if (workRelPath == null || !ARTIFACT_WORK_REL_PATTERN.matcher(workRelPath.trim()).matches()) {
+            throw new IllegalArgumentException("Invalid relative artifact work path.");
+        }
+        Path base = storageRoot.resolve("artifact-work").toAbsolutePath().normalize();
+        Path resolved = storageRoot.resolve(workRelPath.trim()).toAbsolutePath().normalize();
+        if (!resolved.startsWith(base)) {
+            throw new IllegalArgumentException("Artifact work path escapes storage root.");
+        }
+        try {
+            Files.createDirectories(resolved);
+            Path realBase = base.toRealPath();
+            Path realResolved = resolved.toRealPath();
+            if (!realResolved.startsWith(realBase)) {
+                throw new IllegalArgumentException("Artifact work symlink escapes storage root.");
+            }
+        } catch (IOException ex) {
+            throw new IllegalArgumentException("Unable to prepare artifact work directory.");
+        }
+        return resolved;
+    }
+
+    public static String requireDigestPinnedRef(String imageRef) {
+        if (imageRef == null || imageRef.isBlank()) {
+            throw new IllegalArgumentException("Digest-pinned image reference is required.");
+        }
+        String trimmed = imageRef.trim();
+        if (!DIGEST_PINNED_REF_PATTERN.matcher(trimmed).matches()) {
+            throw new IllegalArgumentException("Image reference must be strictly digest-pinned (host/repo@sha256:<64hex>).");
+        }
+        return trimmed;
     }
 }

@@ -26,3 +26,8 @@ deployshield:
   intelligence:
     sync-enabled: false
     allow-insecure-test-urls: true
+  artifact:
+    allow-private-network-registry-for-testing: true
+  admission:
+    enabled: true
+    evaluation-timeout-ms: 800

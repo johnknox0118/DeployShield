@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 /**
- * DeployShield Fail-Closed CI/CD Source Deployment Gate Client (Phase 9)
+ * DeployShield Fail-Closed CI/CD Source & Artifact Gate Client (Phase 9 & Phase 10)
  *
- * Strictly enforces:
- * - Bearer auth solely via DEPLOYSHIELD_MACHINE_TOKEN env var (never argv)
- * - HTTPS required (explicit --allow-insecure-local-http permitted ONLY for localhost/127.0.0.1)
- * - Deterministic exit codes:
- *   0  -> PASS (continuationAllowed=true, validityState=VALID, authorizationScope=SOURCE_STAGE_ONLY)
+ * Supports:
+ * - `--mode source` (default, Phase 9 SOURCE_STAGE_ONLY)
+ * - `--mode artifact` (Phase 10 ARTIFACT_DEPLOYMENT bound to digest + signature + provenance)
+ *
+ * Deterministic exit codes:
+ *   0  -> PASS (eligible=true, VALID)
  *   10 -> BLOCK
  *   11 -> REVIEW_REQUIRED
  *   12 -> STALE / EXPIRED / INVALIDATED / CONTEXT MISMATCH / DISABLED
  *   13 -> Authentication or authorization failure (401/403)
- *   14 -> Pipeline execution or source verification FAILED / CANCELLED
+ *   14 -> Pipeline/artifact execution or verification FAILED / CANCELLED
  *   15 -> Polling or execution timeout
  *   16 -> Service unreachable / 5xx / transport error
  *   17 -> Invalid configuration or malformed server response
@@ -50,8 +51,16 @@ function parseArgs(argv) {
     const token = argv[i];
     if (!token.startsWith("--")) continue;
     const key = token.slice(2);
-    if (key === "allow-insecure-local-http") {
+  if (key === "allow-insecure-local-http") {
       args.allowInsecureLocalHttp = true;
+      continue;
+    }
+    if (key === "verify-signature") {
+      args.verifySignature = true;
+      continue;
+    }
+    if (key === "verify-provenance") {
+      args.verifyProvenance = true;
       continue;
     }
     const next = argv[i + 1];
@@ -264,6 +273,10 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
       throw new ClientConfigError("DEPLOYSHIELD_MACHINE_TOKEN environment variable is required.", EXIT_CODES.AUTH_ERROR);
     }
     const baseUrl = validateBaseUrl(args["base-url"] || env.DEPLOYSHIELD_BASE_URL || "", Boolean(args.allowInsecureLocalHttp));
+    const mode = (args.mode || "source").toLowerCase();
+    if (mode === "artifact") {
+      return await runArtifactGateFlow(args, env, baseUrl, token);
+    }
     const repository = args.repository || env.GITHUB_REPOSITORY || "";
     const gitRef = args["git-ref"] || env.GITHUB_REF || "";
     const commitSha = args["commit-sha"] || env.GITHUB_SHA || "";
@@ -388,6 +401,131 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
     console.error(sanitizeOutput(`DeployShield CI Gate Error [${code}]: ${err.message}`, token));
     return code;
   }
+}
+
+async function runArtifactGateFlow(args, env, baseUrl, token) {
+  const executionId = args["execution-id"] || "";
+  const imageRef = args["image-ref"] || "";
+  const environment = args.environment || env.DEPLOYSHIELD_ENVIRONMENT || "Production";
+  const clusterId = args["cluster-id"] || null;
+  const namespaceName = args.namespace || null;
+  const jsonOutPath = args["json-out"] || "";
+  const requestTimeoutMs = Number.parseInt(args["request-timeout-ms"] || "15000", 10) || 15000;
+  const maxWaitSeconds = Number.parseInt(args["max-wait-seconds"] || "300", 10) || 300;
+  const pollIntervalMs = Number.parseInt(args["poll-interval-ms"] || "1500", 10) || 1500;
+  const maxRetries = Number.parseInt(args["max-retries"] || "2", 10) || 2;
+
+  if (!executionId || !imageRef) {
+    throw new ClientConfigError("Artifact gate mode requires --execution-id and --image-ref.");
+  }
+
+  const regResp = await requestWithBackoff(
+    `${baseUrl}/api/v1/ci/pipelines/${encodeURIComponent(executionId)}/artifacts`,
+    {
+      method: "POST",
+      body: {
+        imageReference: imageRef,
+        registryId: args["registry-id"] || null,
+        sourceCommitSha: args["commit-sha"] || env.GITHUB_SHA || null,
+        sourceRepoUrl: args.repository || env.GITHUB_REPOSITORY || null,
+      },
+    },
+    { timeoutMs: requestTimeoutMs, maxRetries, token }
+  );
+  if (regResp.status === 401 || regResp.status === 403) {
+    throw new ClientConfigError("Artifact registration rejected.", EXIT_CODES.AUTH_ERROR);
+  }
+  if (regResp.status >= 500 || regResp.status === 0) {
+    throw new ClientConfigError(`DeployShield unreachable (${regResp.status}).`, EXIT_CODES.UNREACHABLE);
+  }
+  if (regResp.status < 200 || regResp.status >= 300 || !regResp.json?.id) {
+    throw new ClientConfigError(`Artifact registration failed (${regResp.status}): ${regResp.json?.message || ""}`, EXIT_CODES.SCHEMA_OR_CONFIG_ERROR);
+  }
+
+  const artifactId = regResp.json.id;
+  const scanStart = await requestWithBackoff(
+    `${baseUrl}/api/v1/ci/artifacts/${encodeURIComponent(artifactId)}/scan`,
+    { method: "POST", body: {} },
+    { timeoutMs: requestTimeoutMs, maxRetries, token }
+  );
+  if (scanStart.status < 200 || scanStart.status >= 300) {
+    throw new ClientConfigError(`Artifact scan start failed (${scanStart.status}).`, EXIT_CODES.EXECUTION_FAILED);
+  }
+
+  const deadlineMs = Date.now() + maxWaitSeconds * 1000;
+  let scanStatus = scanStart.json?.status || "QUEUED";
+  while (["QUEUED", "ACQUIRING", "VERIFYING", "SCANNING", "ANALYZING"].includes(scanStatus)) {
+    if (Date.now() > deadlineMs) {
+      throw new ClientConfigError("Timed out waiting for container artifact scan.", EXIT_CODES.TIMEOUT);
+    }
+    await sleep(pollIntervalMs);
+    const poll = await requestWithBackoff(
+      `${baseUrl}/api/v1/ci/artifacts/${encodeURIComponent(artifactId)}`,
+      { method: "GET" },
+      { timeoutMs: requestTimeoutMs, maxRetries, token }
+    );
+    if (poll.status >= 500) {
+      throw new ClientConfigError("Server unavailable polling artifact scan.", EXIT_CODES.UNREACHABLE);
+    }
+    scanStatus = poll.json?.scans?.[0]?.status || "FAILED";
+  }
+  if (scanStatus !== "COMPLETED") {
+    throw new ClientConfigError(`Artifact scan did not complete cleanly (status=${scanStatus}).`, EXIT_CODES.EXECUTION_FAILED);
+  }
+
+  if (args.verifySignature) {
+    await requestWithBackoff(
+      `${baseUrl}/api/v1/ci/artifacts/${encodeURIComponent(artifactId)}/verify-signature`,
+      { method: "POST", body: {} },
+      { timeoutMs: requestTimeoutMs, maxRetries, token }
+    );
+  }
+  if (args.verifyProvenance) {
+    await requestWithBackoff(
+      `${baseUrl}/api/v1/ci/artifacts/${encodeURIComponent(artifactId)}/verify-provenance`,
+      { method: "POST", body: {} },
+      { timeoutMs: requestTimeoutMs, maxRetries, token }
+    );
+  }
+
+  const gateResp = await requestWithBackoff(
+    `${baseUrl}/api/v1/ci/artifacts/${encodeURIComponent(artifactId)}/gate`,
+    {
+      method: "POST",
+      body: { environment, clusterId, namespaceName },
+    },
+    { timeoutMs: requestTimeoutMs, maxRetries, token }
+  );
+  if (gateResp.status < 200 || gateResp.status >= 300 || !gateResp.json?.decision) {
+    throw new ClientConfigError("Malformed ARTIFACT_DEPLOYMENT gate evaluation response.", EXIT_CODES.SCHEMA_OR_CONFIG_ERROR);
+  }
+  const auth = gateResp.json;
+  if (auth.authorizationScope !== "ARTIFACT_DEPLOYMENT") {
+    throw new ClientConfigError(`Unexpected scope '${auth.authorizationScope}' for artifact gate.`, EXIT_CODES.SCHEMA_OR_CONFIG_ERROR);
+  }
+
+  let exitCode = EXIT_CODES.BLOCK;
+  if (auth.validityStatus && auth.validityStatus !== "VALID") {
+    exitCode = EXIT_CODES.STALE_OR_INVALID;
+  } else if (auth.decision === "PASS" && auth.eligible === true) {
+    exitCode = EXIT_CODES.PASS;
+  } else if (auth.decision === "REVIEW_REQUIRED") {
+    exitCode = EXIT_CODES.REVIEW_REQUIRED;
+  }
+
+  if (jsonOutPath) {
+    fs.writeFileSync(jsonOutPath, JSON.stringify({ ...auth, clientExitCode: exitCode }, null, 2), "utf8");
+  }
+  console.log(sanitizeOutput(JSON.stringify({
+    artifactId,
+    manifestDigest: auth.manifestDigest,
+    authorizationScope: auth.authorizationScope,
+    decision: auth.decision,
+    eligible: auth.eligible,
+    validityStatus: auth.validityStatus,
+    exitCode,
+  }), token));
+  return exitCode;
 }
 
 const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop());

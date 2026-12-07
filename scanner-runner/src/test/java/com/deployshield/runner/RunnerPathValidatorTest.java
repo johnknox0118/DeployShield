@@ -47,4 +47,31 @@ class RunnerPathValidatorTest {
         assertThrows(IllegalArgumentException.class,
                 () -> RunnerPathValidator.requireUuid("not-a-uuid"));
     }
+
+    @Test
+    void validatesArtifactPathsAndDigestPinnedRefsStrictly() throws Exception {
+        String orgId = UUID.randomUUID().toString();
+        String projId = UUID.randomUUID().toString();
+        String artId = UUID.randomUUID().toString();
+        String jobId = UUID.randomUUID().toString();
+
+        Path archive = tempDir.resolve("artifacts").resolve(orgId).resolve(projId).resolve(artId).resolve("image.tar");
+        Files.createDirectories(archive.getParent());
+        Files.writeString(archive, "dummy");
+
+        Path resolvedArchive = RunnerPathValidator.resolveValidatedArtifactArchive(
+                tempDir, "artifacts/" + orgId + "/" + projId + "/" + artId + "/image.tar");
+        assertEquals(archive.toRealPath(), resolvedArchive);
+
+        Path resolvedWork = RunnerPathValidator.resolveValidatedArtifactWorkDir(tempDir, "artifact-work/" + jobId);
+        assertTrue(Files.isDirectory(resolvedWork));
+
+        String digest = "sha256:" + "a".repeat(64);
+        assertEquals("localhost:5050/demo/app@" + digest,
+                RunnerPathValidator.requireDigestPinnedRef("localhost:5050/demo/app@" + digest));
+        assertThrows(IllegalArgumentException.class,
+                () -> RunnerPathValidator.requireDigestPinnedRef("localhost:5050/demo/app:latest"));
+        assertThrows(IllegalArgumentException.class,
+                () -> RunnerPathValidator.resolveValidatedArtifactArchive(tempDir, "artifacts/" + orgId + "/bad.tar"));
+    }
 }

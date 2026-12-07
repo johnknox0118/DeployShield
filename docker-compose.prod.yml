@@ -1,0 +1,91 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: deployshield-prod-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-deployshield}
+      POSTGRES_USER: ${POSTGRES_USER:-deployshield}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - deployshield_prod_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-deployshield} -d ${POSTGRES_DB:-deployshield}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+
+  scanner-runner:
+    build:
+      context: ./scanner-runner
+      dockerfile: Dockerfile
+    container_name: deployshield-prod-runner
+    restart: unless-stopped
+    environment:
+      DEPLOYSHIELD_RUNNER_HOST: 0.0.0.0
+      DEPLOYSHIELD_RUNNER_PORT: 8091
+      DEPLOYSHIELD_RUNNER_TOKEN: ${DEPLOYSHIELD_RUNNER_TOKEN:?Set DEPLOYSHIELD_RUNNER_TOKEN}
+      DEPLOYSHIELD_STORAGE_ROOT: /app/storage
+      DEPLOYSHIELD_TRIVY_CACHE_DIR: /app/storage/scanner-cache/trivy
+    volumes:
+      - ./storage:/app/storage
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - internal
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: deployshield-prod-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      scanner-runner:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-deployshield}
+      DB_USERNAME: ${POSTGRES_USER:-deployshield}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DEPLOYSHIELD_RUNNER_URL: http://scanner-runner:8091
+      DEPLOYSHIELD_RUNNER_TOKEN: ${DEPLOYSHIELD_RUNNER_TOKEN:?Set DEPLOYSHIELD_RUNNER_TOKEN}
+      DEPLOYSHIELD_WEBHOOK_MASTER_KEY: ${DEPLOYSHIELD_WEBHOOK_MASTER_KEY:?Set DEPLOYSHIELD_WEBHOOK_MASTER_KEY}
+      DEPLOYSHIELD_STORAGE_ROOT: /app/storage
+      DEPLOYSHIELD_ALLOW_PRIVATE_REGISTRY: ${DEPLOYSHIELD_ALLOW_PRIVATE_REGISTRY:-false}
+      DS_CORS_ALLOWED_ORIGINS: ${DS_CORS_ALLOWED_ORIGINS:-http://localhost:8085}
+    ports:
+      - "${BACKEND_PORT:-18080}:8080"
+    volumes:
+      - ./storage:/app/storage
+    networks:
+      - internal
+      - edge
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_USE_BACKEND: "true"
+    container_name: deployshield-prod-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-8085}:80"
+    networks:
+      - edge
+      - internal
+
+volumes:
+  deployshield_prod_pgdata:
+
+networks:
+  internal:
+    driver: bridge
+  edge:
+    driver: bridge

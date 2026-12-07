@@ -36,12 +36,92 @@ export function CicdPage() {
 }
 
 export function ReportsPage() {
-  const q = useQuery({ queryKey: ["reports"], queryFn: () => api.reports.list() }); const qc = useQueryClient(); const { can } = useAuth(); const { projectId } = useProject();
-  const [name, setName] = useState(""); const [format, setFormat] = useState("PDF");
-  const m = useMutation({ mutationFn: () => api.reports.create({ name, format: format as "PDF", projectId }), onSuccess: () => { setName(""); qc.invalidateQueries({ queryKey: ["reports"] }); } });
-  return <><PageHeader title="Reports" /><DemoBanner>Generated from mock frontend data.</DemoBanner>
-    {can("report:create") && <form className="card mb-4 flex flex-wrap items-end gap-2 p-3" onSubmit={(e) => { e.preventDefault(); if (name) m.mutate(); }}><FormField id="rn" label="Report name"><input id="rn" className="input" value={name} onChange={(e) => setName(e.target.value)} /></FormField><div className="w-28"><SelectField id="rf" label="Format" value={format} onChange={setFormat} options={["PDF", "JSON", "CSV"]} /></div><button className="btn btn-primary" disabled={!name}>Create report configuration</button><span className="pb-2 text-[12px] text-muted">Export available after backend integration.</span></form>}
-    <QueryState q={q} isEmpty={(r) => !r.length} empty={<EmptyState title="No reports yet" />}>{(r) => <ResponsiveData caption="Reports" rows={r} rowKey={(x) => x.id} cardTitle={(x) => x.name} columns={[{ key: "n", header: "Name", render: (x) => <Link className="text-brand" to={`/app/reports/${x.id}`}>{x.name}</Link> }, { key: "p", header: "Project", render: (x) => x.projectId }, { key: "c", header: "Date", render: (x) => x.createdAt }, { key: "f", header: "Format", render: (x) => x.format }, { key: "s", header: "Status", render: () => modeText("Mock preview", "—") }, { key: "g", header: "Export", render: () => <button className="btn h-7" disabled title="Export available after backend integration">Generate</button> }]} />}</QueryState></>;
+  const demo = isDemoMode();
+  const q = useQuery({ queryKey: ["reports"], queryFn: () => api.reports.list() });
+  const complianceQ = useQuery({
+    queryKey: ["compliance-controls"],
+    queryFn: () => api.reports.complianceControls!(),
+    enabled: !demo && !!api.reports.complianceControls,
+  });
+  const qc = useQueryClient();
+  const { can } = useAuth();
+  const { projectId } = useProject();
+  const [name, setName] = useState("");
+  const [format, setFormat] = useState("PDF");
+  const [reportType, setReportType] = useState("COMPLIANCE_MAPPING");
+  const m = useMutation({
+    mutationFn: () => api.reports.create({ name, format: format as "PDF", projectId, reportType }),
+    onSuccess: () => { setName(""); qc.invalidateQueries({ queryKey: ["reports"] }); qc.invalidateQueries({ queryKey: ["compliance-controls"] }); },
+  });
+
+  const downloadReport = async (id: string) => {
+    if (!api.reports.download) return;
+    const res = await api.reports.download(id);
+    const url = URL.createObjectURL(res.blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = res.filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <>
+      <PageHeader title="Reports & Compliance Evidence" subtitle={demo ? undefined : "Generate downloadable PDF, CSV, JSON, and CycloneDX security & compliance bundles"} />
+      {demo && <DemoBanner>Generated from mock frontend data.</DemoBanner>}
+      {can("report:create") && (
+        <form className="card mb-4 flex flex-wrap items-end gap-2 p-3" onSubmit={(e) => { e.preventDefault(); if (name) m.mutate(); }}>
+          <FormField id="rn" label="Report name"><input id="rn" className="input" value={name} onChange={(e) => setName(e.target.value)} /></FormField>
+          {!demo && <div className="w-48"><SelectField id="rt" label="Report type" value={reportType} onChange={setReportType} options={["COMPLIANCE_MAPPING", "PROJECT_SECURITY", "ARTIFACT_SECURITY", "AUDIT_EVIDENCE", "PORTFOLIO_SUMMARY"]} /></div>}
+          <div className="w-36"><SelectField id="rf" label="Format" value={format} onChange={setFormat} options={demo ? ["PDF", "JSON", "CSV"] : ["PDF", "CSV", "JSON", "CYCLONEDX"]} /></div>
+          <button className="btn btn-primary" disabled={!name || m.isPending}>{demo ? "Create report configuration" : "Generate Report"}</button>
+          {demo && <span className="pb-2 text-[12px] text-muted">Export available after backend integration.</span>}
+        </form>
+      )}
+      <QueryState q={q} isEmpty={(r) => !r.length} empty={<EmptyState title="No reports yet" />}>
+        {(r) => (
+          <ResponsiveData
+            caption="Reports"
+            rows={r}
+            rowKey={(x) => x.id}
+            cardTitle={(x) => x.name}
+            columns={[
+              { key: "n", header: "Name", render: (x) => <Link className="text-brand" to={`/app/reports/${x.id}`}>{x.name}</Link> },
+              { key: "p", header: "Project", render: (x) => x.projectId || "Organization" },
+              { key: "c", header: "Date", render: (x) => x.createdAt },
+              { key: "f", header: "Format", render: (x) => x.format },
+              { key: "s", header: "Status", render: (x) => demo ? modeText("Mock preview", "—") : ((x as unknown as { status?: string }).status ?? "COMPLETED") },
+              {
+                key: "g",
+                header: "Export",
+                render: (x) => demo
+                  ? <button className="btn h-7" disabled title="Export available after backend integration">Generate</button>
+                  : <button className="btn h-7 btn-primary" onClick={() => downloadReport(x.id)}>Download</button>,
+              },
+            ]}
+          />
+        )}
+      </QueryState>
+      {!demo && complianceQ.data && (
+        <Card className="mt-4">
+          <h2 className="mb-2 font-medium">Grounded Compliance Control Mapping (Evidence Status Only)</h2>
+          <ResponsiveData
+            caption="Compliance Controls"
+            rows={complianceQ.data}
+            rowKey={(c) => `${c.framework}-${c.controlId}`}
+            cardTitle={(c) => c.controlTitle}
+            columns={[
+              { key: "fw", header: "Framework", render: (c) => c.framework },
+              { key: "id", header: "Control", render: (c) => c.controlId },
+              { key: "t", header: "Control Title", render: (c) => c.controlTitle },
+              { key: "st", header: "Evidence Status", render: (c) => <span className="rounded bg-elevated px-2 py-0.5 text-[11px] font-medium">{c.evidenceStatus}</span> },
+              { key: "sum", header: "Evidence Summary", render: (c) => c.evidenceSummary },
+            ]}
+          />
+        </Card>
+      )}
+    </>
+  );
 }
 export function ReportDetailPage() {
   const { reportId } = useParams(); const q = useQuery({ queryKey: ["reports"], queryFn: () => api.reports.list() });
@@ -60,14 +140,27 @@ export function NotificationsPage() {
     <QueryState q={q}>{(n) => { const rows = n.filter((x) => (sev === "All" || x.severity === sev) && (read === "All" || (read === "Read") === x.read)); return rows.length ? <ul className="space-y-2">{rows.map((x) => <li key={x.id} className="card flex items-center justify-between gap-2 p-3"><div><div className="flex items-center gap-2"><SeverityBadge severity={x.severity} /><b className="text-[13px]">{x.type}</b>{!x.read && <span className="text-[11px] text-brand">● unread</span>}</div><div className="text-[13px] text-muted">{x.message} · {x.at}</div></div>{!x.read && <button className="btn" onClick={() => mark.mutate(x.id)}>Mark read</button>}</li>)}</ul> : <EmptyState title="No notifications match" />; }}</QueryState></>;
 }
 
-const SET_TABS = ["General", "Appearance", "Notifications", "Backend", "Security", "About"];
+const SET_TABS = ["General", "Appearance", "Notifications", "Schedules", "Backend", "Security", "About"];
 export function SettingsPage() {
-  const { mode } = useAuth(); const status = useBackendStatus(); const health = useQuery({ queryKey: ["health"], queryFn: () => api.health.check(), enabled: mode === "backend", retry: 0 }); const [tab, setTab] = useState("General"); const { theme, setTheme } = useTheme(); const [n, setN] = useState({ critical: true, gate: true, scan: false });
+  const { mode } = useAuth(); const status = useBackendStatus(); const health = useQuery({ queryKey: ["health"], queryFn: () => api.health.check(), enabled: mode === "backend", retry: 0 });
+  const schedQ = useQuery({ queryKey: ["scan-schedules"], queryFn: () => api.schedules!.list(), enabled: mode === "backend" && !!api.schedules });
+  const qc = useQueryClient(); const { projectId } = useProject();
+  const [schedName, setSchedName] = useState("");
+  const createSched = useMutation({
+    mutationFn: () => api.schedules!.create({ projectId, targetType: "PROJECT_SOURCE", name: schedName.trim(), cadence: "DAILY", environment: "PRODUCTION" }),
+    onSuccess: () => { setSchedName(""); qc.invalidateQueries({ queryKey: ["scan-schedules"] }); },
+  });
+  const reassessMut = useMutation({ mutationFn: () => api.schedules!.triggerReassessment(projectId) });
+  const [tab, setTab] = useState("General"); const { theme, setTheme } = useTheme(); const [n, setN] = useState({ critical: true, gate: true, scan: false });
   return <><PageHeader title="Settings" /><Tabs tabs={SET_TABS} value={tab} onChange={setTab} />
     <Card className="max-w-xl"><TabPanel tabs={SET_TABS} value={tab} className="space-y-3">
       {tab === "General" && <p className="text-muted">{modeText("Workspace preferences (demo, not persisted).", "Workspace preferences.")}</p>}
       {tab === "Appearance" && <div role="radiogroup" aria-label="Theme" className="flex gap-2">{(["system", "dark", "light"] as const).map((t) => <button key={t} role="radio" aria-checked={theme === t} className={`btn capitalize ${theme === t ? "border-brand text-brand" : ""}`} onClick={() => setTheme(t)}>{t}</button>)}</div>}
       {tab === "Notifications" && <><CheckboxField label="New critical finding" checked={n.critical} onChange={(v) => setN({ ...n, critical: v })} /><CheckboxField label="Policy gate failed" checked={n.gate} onChange={(v) => setN({ ...n, gate: v })} /><CheckboxField label="Scan complete" checked={n.scan} onChange={(v) => setN({ ...n, scan: v })} /></>}
+      {tab === "Schedules" && (mode === "backend" ? <div className="space-y-3">
+        <div className="flex flex-wrap gap-2"><input className="input flex-1" placeholder="Daily Security Scan" value={schedName} onChange={(e) => setSchedName(e.target.value)} /><button className="btn btn-primary" disabled={!schedName.trim() || !projectId || createSched.isPending} onClick={() => createSched.mutate()}>Add Daily Schedule</button><button className="btn" onClick={() => reassessMut.mutate()}>Run Reassessment</button></div>
+        <ul className="space-y-1 text-[13px]">{(schedQ.data ?? []).map((s) => <li key={s.id} className="flex justify-between rounded border border-line px-2 py-1"><span>{s.name} ({s.cadence})</span><span className="mono text-muted">{s.lastRunStatus || s.nextRunAt.slice(0, 10)}</span></li>)}</ul>
+      </div> : <p className="text-muted">Scheduled scans and continuous reassessment run only in backend mode.</p>)}
       {tab === "Security" && <p className="text-muted">Frontend permissions are UX only; the backend must enforce authorization.</p>}
       {tab === "Backend" && <dl className="grid grid-cols-[140px_1fr] gap-2 text-[13px]"><dt className="text-muted">Mode</dt><dd>{mode === "demo" ? "Demo (mock adapter)" : "Backend (Spring adapter)"}</dd><dt className="text-muted">API base URL</dt><dd className="mono">{(import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "/api/v1"}</dd><dt className="text-muted">Connection status</dt><dd>{STATUS_LABEL[status]}</dd><dt className="text-muted">Last health check</dt><dd>{health.data?.checkedAt ?? "—"}</dd></dl>}
       {tab === "About" && <p className="text-muted">DeployShield frontend 0.2.0.{isDemoMode() ? " Demo build — mock data only." : ""}</p>}

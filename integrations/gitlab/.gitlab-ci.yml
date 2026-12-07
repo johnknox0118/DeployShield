@@ -4,7 +4,9 @@
 
 stages:
   - security_gate
-  - package_source_stage
+  - build_sign_image
+  - artifact_gate
+  - deploy_kubernetes
 
 deployshield_source_gate:
   stage: security_gate
@@ -14,6 +16,7 @@ deployshield_source_gate:
   script:
     - |
       node ./integrations/ci-client/deployshield-gate.mjs \
+        --mode source \
         --base-url "$DEPLOYSHIELD_BASE_URL" \
         --repository "$CI_PROJECT_PATH" \
         --git-ref "$CI_COMMIT_REF_NAME" \
@@ -27,10 +30,27 @@ deployshield_source_gate:
     paths:
       - deployshield-gate-result.json
 
-source_stage_continuation:
-  stage: package_source_stage
+deployshield_artifact_gate:
+  stage: artifact_gate
+  image: node:24-alpine
   needs: ["deployshield_source_gate"]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^(main|release\/.*)$/'
   script:
-    - echo "Continuing source-stage build only after authoritative DeployShield PASS."
+    - |
+      EXEC_ID=$(node -e "console.log(require('./deployshield-gate-result.json').executionId)")
+      node ./integrations/ci-client/deployshield-gate.mjs \
+        --mode artifact \
+        --base-url "$DEPLOYSHIELD_BASE_URL" \
+        --execution-id "$EXEC_ID" \
+        --image-ref "$CI_REGISTRY_IMAGE@$IMAGE_DIGEST" \
+        --commit-sha "$CI_COMMIT_SHA" \
+        --environment "Production" \
+        --verify-signature \
+        --verify-provenance \
+        --json-out deployshield-artifact-gate.json
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - deployshield-artifact-gate.json

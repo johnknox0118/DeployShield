@@ -137,7 +137,50 @@ export interface PoliciesApi {
   analytics?(projectId: string): Promise<T.PolicyAnalyticsData>;
   orgAnalytics?(): Promise<T.PolicyAnalyticsData>;
 }
-export interface ReportsApi { list(): Promise<T.ReportItem[]>; create(r: Omit<T.ReportItem, "id" | "createdAt">): Promise<T.ReportItem> }
+export interface ReportsApi {
+  list(): Promise<T.ReportItem[]>;
+  create(r: Omit<T.ReportItem, "id" | "createdAt"> & { reportType?: string; artifactId?: string; title?: string }): Promise<T.ReportItem>;
+  download?(reportId: string): Promise<{ blob: Blob; filename: string }>;
+  complianceControls?(): Promise<T.ComplianceControlRecord[]>;
+}
+export interface ArtifactsApi {
+  listAll(): Promise<T.ContainerArtifactRecord[]>;
+  listProject(projectId: string): Promise<T.ContainerArtifactRecord[]>;
+  register(projectId: string, req: { imageReference: string; registryId?: string; sourceScanId?: string; sourceCommitSha?: string; sourceRepoUrl?: string }): Promise<T.ContainerArtifactRecord>;
+  detail(artifactId: string): Promise<T.ArtifactDetailBundle>;
+  triggerScan(artifactId: string): Promise<T.ArtifactScanJobRecord>;
+  findings(artifactId: string): Promise<T.ArtifactFindingRecord[]>;
+  sbom(artifactId: string): Promise<{ componentCount: number; specVersion: string; sha256Digest: string; componentsSummaryJson: string; sourceDiffJson?: string }>;
+  downloadSbom(artifactId: string): Promise<{ blob: Blob; filename: string }>;
+  verifySignature(artifactId: string, trustPolicyId?: string): Promise<T.ArtifactSignatureRecord>;
+  verifyProvenance(artifactId: string, trustPolicyId?: string): Promise<T.ArtifactProvenanceRecord>;
+  evaluateGate(artifactId: string, req: { environment: string; clusterId?: string; namespaceName?: string }): Promise<T.ArtifactAuthorizationRecord>;
+  listRegistries(): Promise<T.ArtifactRegistryRecord[]>;
+  createRegistry(req: { name: string; baseUrl: string; registryType: string; authMode?: string; username?: string; secret?: string; tlsVerify?: boolean; allowPrivateNetwork?: boolean; caCertificatePem?: string }): Promise<T.ArtifactRegistryRecord>;
+  testRegistry(registryId: string): Promise<T.ArtifactRegistryRecord>;
+  deleteRegistry(registryId: string): Promise<void>;
+  listTrustPolicies(): Promise<T.TrustPolicyRecord[]>;
+  createTrustPolicy(req: { name: string; projectId?: string; description?: string; signerType: "COSIGN_KEY" | "COSIGN_KEYLESS"; publicKeyPem?: string; oidcIssuer?: string; subjectPattern?: string; allowedBuilderIds?: string[]; requireRekor?: boolean }): Promise<T.TrustPolicyRecord>;
+  revokeTrustPolicy(trustPolicyId: string): Promise<T.TrustPolicyRecord>;
+}
+export interface KubernetesApi {
+  listClusters(): Promise<T.KubernetesClusterRecord[]>;
+  registerCluster(req: { name: string; clusterIdentifier: string; environment: string; enforcementMode?: "ENFORCE" | "AUDIT"; protectUnregisteredNamespaces?: boolean; failPolicy?: string }): Promise<{ cluster: T.KubernetesClusterRecord; webhookBearerToken: string }>;
+  rotateToken(clusterId: string): Promise<{ cluster: T.KubernetesClusterRecord; webhookBearerToken: string }>;
+  updateMode(clusterId: string, req: { enforcementMode: "ENFORCE" | "AUDIT"; failPolicy?: string; status?: string }): Promise<T.KubernetesClusterRecord>;
+  listBindings(clusterId: string): Promise<T.ClusterNamespaceBindingRecord[]>;
+  upsertBinding(clusterId: string, req: { projectId: string; namespaceName: string; environment: string; enforcementOverride?: "INHERIT" | "ENFORCE" | "AUDIT" }): Promise<T.ClusterNamespaceBindingRecord>;
+  webhookManifest(clusterId: string, webhookUrl?: string, caBundle?: string): Promise<{ yaml: string }>;
+  listAdmissions(clusterId?: string): Promise<T.KubernetesAdmissionEventRecord[]>;
+}
+export interface SchedulesApi {
+  list(): Promise<T.ScanScheduleRecord[]>;
+  create(req: { projectId: string; targetType: "PROJECT_SOURCE" | "CONTAINER_ARTIFACT"; artifactId?: string; name: string; cadence: "DAILY" | "WEEKLY" | "CRON"; cronExpression?: string; environment: string }): Promise<T.ScanScheduleRecord>;
+  toggle(scheduleId: string, enabled: boolean): Promise<T.ScanScheduleRecord>;
+  runNow(scheduleId: string): Promise<T.ScanScheduleRecord>;
+  reassessments(): Promise<{ id: string; triggerReason: string; artifactsEvaluated: number; authorizationsInvalidated: number; summary: string; executedAt: string }[]>;
+  triggerReassessment(projectId?: string): Promise<unknown>;
+}
 export interface NotificationsApi { list(): Promise<T.NotificationItem[]>; markRead(id: string): Promise<void>; markAllRead?(): Promise<{ markedRead: number }> }
 export interface CicdApi {
   listIntegrations(projectId?: string): Promise<T.CiIntegrationRecord[]>;
@@ -177,4 +220,5 @@ export interface DeployShieldApi {
   health: HealthApi; auth: AuthApi; projects: ProjectsApi; scans: ScansApi; findings: FindingsApi; sbom: SbomApi; risk: RiskApi;
   analytics?: AnalyticsApi; intelligence?: IntelligenceApi; securityGraph?: SecurityGraphApi;
   remediation: RemediationApi; policies: PoliciesApi; reports: ReportsApi; notifications: NotificationsApi; admin: AdminApi; cicd?: CicdApi;
+  artifacts?: ArtifactsApi; kubernetes?: KubernetesApi; schedules?: SchedulesApi;
 }

@@ -23,6 +23,7 @@
         <commons-compress.version>1.27.1</commons-compress.version>
         <jgit.version>7.8.1.202611041320-r</jgit.version>
         <jgrapht.version>1.5.3</jgrapht.version>
+        <pdfbox.version>3.0.4</pdfbox.version>
         <tomcat.version>10.1.62</tomcat.version>
         <jackson-bom.version>2.21.9</jackson-bom.version>
         <postgresql.version>42.7.15</postgresql.version>
@@ -93,6 +94,11 @@
             <groupId>org.jgrapht</groupId>
             <artifactId>jgrapht-core</artifactId>
             <version>${jgrapht.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
         </dependency>
 
         <!-- Testing -->

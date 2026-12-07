@@ -9,6 +9,7 @@ public record RunnerConfig(
         Path storageRoot,
         Path trivyCacheDir,
         String dockerBinary,
+        String cosignBinary,
         String pinnedTrivyImage,
         String containerUser,
         String cpus,
@@ -43,6 +44,7 @@ public record RunnerConfig(
                 storageRoot,
                 cacheDir,
                 envOrDefault("DEPLOYSHIELD_DOCKER_BINARY", "docker"),
+                resolveCosignBinary(),
                 envOrDefault("DEPLOYSHIELD_TRIVY_IMAGE", DEFAULT_PINNED_TRIVY_IMAGE),
                 envOrDefault("DEPLOYSHIELD_TRIVY_CONTAINER_USER", "65532:65532"),
                 envOrDefault("DEPLOYSHIELD_TRIVY_CPUS", "1.5"),
@@ -51,6 +53,28 @@ public record RunnerConfig(
                 parseLongOrDefault(System.getenv("DEPLOYSHIELD_SCAN_TIMEOUT_SECONDS"), 180L),
                 parseLongOrDefault(System.getenv("DEPLOYSHIELD_TRIVY_DB_TIMEOUT_SECONDS"), 180L)
         );
+    }
+
+    private static String resolveCosignBinary() {
+        String explicit = System.getenv("DEPLOYSHIELD_COSIGN_BINARY");
+        if (explicit != null && !explicit.isBlank()) {
+            return explicit.trim();
+        }
+        String localAppData = System.getenv("LOCALAPPDATA");
+        if (localAppData != null && !localAppData.isBlank()) {
+            Path wingetBin = Path.of(
+                    localAppData,
+                    "Microsoft",
+                    "WinGet",
+                    "Packages",
+                    "Sigstore.Cosign_Microsoft.Winget.Source_8wekyb3d8bbwe",
+                    "cosign-windows-amd64.exe"
+            );
+            if (java.nio.file.Files.isRegularFile(wingetBin)) {
+                return wingetBin.toString();
+            }
+        }
+        return "cosign";
     }
 
     private static String envOrDefault(String key, String fallback) {

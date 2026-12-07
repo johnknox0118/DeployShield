@@ -235,6 +235,54 @@ public class ScanService {
         return scanEventService.subscribe(scanId, scan.getLifecycleState(), lastEventId);
     }
 
+    public UUID startScheduledSourceScan(
+            UUID organizationId,
+            UUID projectId,
+            com.deployshield.common.Environment env,
+            String triggeredByEmail
+    ) {
+        if (!scannerHealthService.isTrivyReadyForScan()) {
+            return null;
+        }
+        UUID scanId = txTemplate.execute(status -> {
+            Project project = projectRepository.findByIdAndOrganizationId(projectId, organizationId).orElse(null);
+            if (project == null) {
+                return null;
+            }
+            ProjectSource readySource = projectSourceRepository.findAllByProjectIdOrderByCreatedAtDesc(projectId).stream()
+                    .filter(s -> s.getLifecycleState() == SourceLifecycleState.READY)
+                    .findFirst()
+                    .orElse(null);
+            if (readySource == null) {
+                return null;
+            }
+            String scannersCsv = "Vulnerabilities,Misconfigurations,Secrets,SBOM";
+            List<ScanLifecycleState> activeStates = List.of(ScanLifecycleState.QUEUED, ScanLifecycleState.RUNNING);
+            if (scanRepository.existsByProjectIdAndSourceIdAndScannersCsvAndLifecycleStateIn(
+                    project.getId(), readySource.getId(), scannersCsv, activeStates)) {
+                return null;
+            }
+            Scan created = new Scan(
+                    project.getOrganization(),
+                    project,
+                    readySource,
+                    project.getCreatedBy(),
+                    env,
+                    env.getLabel(),
+                    scannersCsv,
+                    readySource.getSha256Digest()
+            );
+            return scanRepository.saveAndFlush(created).getId();
+        });
+        if (scanId != null) {
+            auditService.record(organizationId, null, triggeredByEmail, scanId,
+                    "SCHEDULED_SCAN_TRIGGERED", "/api/v1/schedules", projectId.toString(),
+                    AuditResult.SUCCESS, null, Map.of("environment", env.name()));
+            scanJobDispatcher.enqueue(scanId);
+        }
+        return scanId;
+    }
+
     private static List<String> normalizeScanners(List<String> requested) {
         Set<String> out = new LinkedHashSet<>();
         for (String item : requested) {

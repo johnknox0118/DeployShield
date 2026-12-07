@@ -231,6 +231,61 @@ public class DockerTrivyExecutor {
         return new SbomExecResult(version, workRelPath + "/sbom.cdx.json");
     }
 
+    public ScanExecResult executeImageScan(UUID artifactScanId, String artifactRelPath, String workRelPath) {
+        Path imageTar = RunnerPathValidator.resolveValidatedArtifactArchive(config.storageRoot(), artifactRelPath);
+        Path workDir = RunnerPathValidator.resolveValidatedArtifactWorkDir(config.storageRoot(), workRelPath);
+        Path cacheDir = ensureCacheDir();
+        CacheMetadata cache = inspectCacheMetadata();
+        String version = probeVersion();
+
+        String containerName = "deployshield-trivy-img-" + artifactScanId.toString().substring(0, 8);
+        List<String> cmd = buildHardenedImageScanArgs(containerName, imageTar, cacheDir, workDir);
+        cmd.add("image");
+        cmd.add("--input");
+        cmd.add("/scan/image.tar");
+        cmd.add("--offline-scan");
+        cmd.add("--skip-db-update");
+        cmd.add("--skip-java-db-update");
+        cmd.add("--cache-dir");
+        cmd.add("/scan/cache");
+        cmd.add("--scanners");
+        cmd.add("vuln,secret");
+        cmd.add("--format");
+        cmd.add("json");
+        cmd.add("--output");
+        cmd.add("/scan/output/image-report.json");
+        cmd.add("--no-progress");
+
+        runBounded(artifactScanId, cmd, containerName, config.scanTimeoutSeconds());
+        return new ScanExecResult(version, cache, workRelPath + "/image-report.json");
+    }
+
+    public SbomExecResult executeImageSbom(UUID artifactScanId, String artifactRelPath, String workRelPath) {
+        Path imageTar = RunnerPathValidator.resolveValidatedArtifactArchive(config.storageRoot(), artifactRelPath);
+        Path workDir = RunnerPathValidator.resolveValidatedArtifactWorkDir(config.storageRoot(), workRelPath);
+        Path cacheDir = ensureCacheDir();
+        String version = probeVersion();
+
+        String containerName = "deployshield-trivy-isbom-" + artifactScanId.toString().substring(0, 8);
+        List<String> cmd = buildHardenedImageScanArgs(containerName, imageTar, cacheDir, workDir);
+        cmd.add("image");
+        cmd.add("--input");
+        cmd.add("/scan/image.tar");
+        cmd.add("--offline-scan");
+        cmd.add("--skip-db-update");
+        cmd.add("--skip-java-db-update");
+        cmd.add("--cache-dir");
+        cmd.add("/scan/cache");
+        cmd.add("--format");
+        cmd.add("cyclonedx");
+        cmd.add("--output");
+        cmd.add("/scan/output/image-sbom.cdx.json");
+        cmd.add("--no-progress");
+
+        runBounded(artifactScanId, cmd, containerName, config.scanTimeoutSeconds());
+        return new SbomExecResult(version, workRelPath + "/image-sbom.cdx.json");
+    }
+
     public boolean cancel(UUID scanId) {
         ActiveJob job = activeJobs.get(scanId);
         if (job == null) {
@@ -263,6 +318,36 @@ public class DockerTrivyExecutor {
         cmd.add("/tmp:rw,noexec,nosuid,size=256m");
         cmd.add("--mount");
         cmd.add("type=bind,src=" + sourceDir + ",dst=/scan/input,readonly");
+        cmd.add("--mount");
+        cmd.add("type=bind,src=" + cacheDir + ",dst=/scan/cache");
+        cmd.add("--mount");
+        cmd.add("type=bind,src=" + workDir + ",dst=/scan/output");
+        cmd.add(config.pinnedTrivyImage());
+        return cmd;
+    }
+
+    private List<String> buildHardenedImageScanArgs(String containerName, Path imageTar, Path cacheDir, Path workDir) {
+        List<String> cmd = new ArrayList<>();
+        cmd.add(config.dockerBinary());
+        cmd.add("run");
+        cmd.add("--rm");
+        cmd.add("--init");
+        cmd.add("--name");
+        cmd.add(containerName);
+        cmd.add("--read-only");
+        cmd.add("--cap-drop=ALL");
+        cmd.add("--security-opt=no-new-privileges:true");
+        cmd.add("--network=none");
+        cmd.add("--pids-limit=" + config.pidsLimit());
+        cmd.add("--cpus=" + config.cpus());
+        cmd.add("--memory=" + config.memory());
+        cmd.add("--memory-swap=" + config.memory());
+        cmd.add("--user");
+        cmd.add(config.containerUser());
+        cmd.add("--tmpfs");
+        cmd.add("/tmp:rw,noexec,nosuid,size=512m");
+        cmd.add("--mount");
+        cmd.add("type=bind,src=" + imageTar + ",dst=/scan/image.tar,readonly");
         cmd.add("--mount");
         cmd.add("type=bind,src=" + cacheDir + ",dst=/scan/cache");
         cmd.add("--mount");

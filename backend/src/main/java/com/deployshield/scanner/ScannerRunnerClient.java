@@ -49,6 +49,29 @@ public class ScannerRunnerClient {
             String sbomRelPath
     ) {}
 
+    public record RunnerCosignVerifyResponse(
+            boolean verified,
+            String statusHint,
+            String verifierVersion,
+            String signerIdentity,
+            boolean rekorVerified,
+            String diagnosticMessage,
+            String rawEvidenceJson
+    ) {}
+
+    public record RunnerCosignAttestationResponse(
+            boolean verified,
+            String statusHint,
+            String verifierVersion,
+            String predicateType,
+            String subjectDigest,
+            String builderId,
+            String sourceRepository,
+            String sourceCommitSha,
+            String diagnosticMessage,
+            String rawPredicateJson
+    ) {}
+
     private final ScannerProperties scannerProperties;
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
@@ -145,6 +168,62 @@ public class ScannerRunnerClient {
         }
     }
 
+    public RunnerScanResponse executeImageScan(
+            UUID artifactScanId,
+            String artifactRelPath,
+            String workRelPath,
+            BooleanSupplier cancelRequested
+    ) {
+        Map<String, Object> payload = Map.of(
+                "artifactScanId", artifactScanId.toString(),
+                "artifactRelPath", artifactRelPath,
+                "workRelPath", workRelPath
+        );
+        String json = executeCancellablePost("/runner/v1/image-scan", artifactScanId, payload, cancelRequested);
+        try {
+            return objectMapper.readValue(json, RunnerScanResponse.class);
+        } catch (IOException ex) {
+            throw new ScannerExecutionException("RUNNER_RESPONSE_INVALID", "Invalid image scan response from scanner boundary.", ex);
+        }
+    }
+
+    public RunnerSbomResponse executeImageSbom(
+            UUID artifactScanId,
+            String artifactRelPath,
+            String workRelPath,
+            BooleanSupplier cancelRequested
+    ) {
+        Map<String, Object> payload = Map.of(
+                "artifactScanId", artifactScanId.toString(),
+                "artifactRelPath", artifactRelPath,
+                "workRelPath", workRelPath
+        );
+        String json = executeCancellablePost("/runner/v1/image-sbom", artifactScanId, payload, cancelRequested);
+        try {
+            return objectMapper.readValue(json, RunnerSbomResponse.class);
+        } catch (IOException ex) {
+            throw new ScannerExecutionException("RUNNER_RESPONSE_INVALID", "Invalid image SBOM response from scanner boundary.", ex);
+        }
+    }
+
+    public RunnerCosignVerifyResponse verifyCosignSignature(Map<String, Object> payload) {
+        String json = executeCancellablePost("/runner/v1/cosign/verify", null, payload, () -> false);
+        try {
+            return objectMapper.readValue(json, RunnerCosignVerifyResponse.class);
+        } catch (IOException ex) {
+            throw new ScannerExecutionException("RUNNER_RESPONSE_INVALID", "Invalid Cosign verify response.", ex);
+        }
+    }
+
+    public RunnerCosignAttestationResponse verifyCosignAttestation(Map<String, Object> payload) {
+        String json = executeCancellablePost("/runner/v1/cosign/verify-attestation", null, payload, () -> false);
+        try {
+            return objectMapper.readValue(json, RunnerCosignAttestationResponse.class);
+        } catch (IOException ex) {
+            throw new ScannerExecutionException("RUNNER_RESPONSE_INVALID", "Invalid Cosign attestation response.", ex);
+        }
+    }
+
     public void cancelJob(UUID scanId) {
         String token = scannerProperties.runner().token();
         if (token == null || token.isBlank()) {
@@ -187,12 +266,16 @@ public class ScannerRunnerClient {
         try {
             while (true) {
                 if (cancelRequested != null && cancelRequested.getAsBoolean()) {
-                    cancelJob(scanId);
+                    if (scanId != null) {
+                        cancelJob(scanId);
+                    }
                     future.cancel(true);
                     throw new ScanCancelledException("Scan cancelled during isolated scanner execution.");
                 }
                 if (System.nanoTime() > deadlineNanos) {
-                    cancelJob(scanId);
+                    if (scanId != null) {
+                        cancelJob(scanId);
+                    }
                     future.cancel(true);
                     throw new ScanTimedOutException("Scanner execution exceeded the configured timeout.");
                 }
@@ -204,7 +287,9 @@ public class ScannerRunnerClient {
             }
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            cancelJob(scanId);
+            if (scanId != null) {
+                cancelJob(scanId);
+            }
             future.cancel(true);
             throw new ScanCancelledException("Scanner execution wait was interrupted.");
         } catch (java.util.concurrent.ExecutionException ex) {

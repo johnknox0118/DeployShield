@@ -236,6 +236,91 @@ public class PolicyRuleRegistry {
                 List.of("COMPLETED_SCAN", "SECURITY_GRAPH"), "MEDIUM", MissingEvidenceBehavior.REVIEW_REQUIRED,
                 true, "GRAPH", "MAPPED_CONTROL: Requires Phase 6 graph snapshot bound to current scan.",
                 List.of("DeployShield SRG srg-v1.0"));
+
+        // Phase 10 Container Artifact, Supply Chain Attestation & Workload Policy Rules (pr-v2.0)
+        register("REQUIRE_VERIFIED_IMAGE_DIGEST", "POL-ART-DIGEST", "Require SHA-256 Verified Immutable Image Digest",
+                PolicyRuleCategory.SUPPLY_CHAIN, ValueType.BOOLEAN, BOOL_OPS,
+                List.of("ARTIFACT_DIGEST_VERIFICATION"), "CRITICAL", MissingEvidenceBehavior.BLOCK,
+                false, "ARTIFACT", "MAPPED_CONTROL: Prohibits mutable tags or unverified OCI manifest digests.",
+                List.of("NIST SP 800-190 4.1", "SLSA Build L2"));
+
+        register("REQUIRE_COMPLETED_IMAGE_SCAN", "POL-ART-SCAN", "Require Completed Container Image Vulnerability Scan",
+                PolicyRuleCategory.SUPPLY_CHAIN, ValueType.BOOLEAN, BOOL_OPS,
+                List.of("COMPLETED_ARTIFACT_SCAN"), "HIGH", MissingEvidenceBehavior.BLOCK,
+                false, "ARTIFACT", "MAPPED_CONTROL: Requires completed offline Trivy OCI image scan.",
+                List.of("NIST SP 800-190 4.1"));
+
+        register("REQUIRE_IMAGE_SBOM", "POL-ART-SBOM", "Require Container Image CycloneDX SBOM",
+                PolicyRuleCategory.SUPPLY_CHAIN, ValueType.BOOLEAN, BOOL_OPS,
+                List.of("ARTIFACT_SBOM"), "HIGH", MissingEvidenceBehavior.REVIEW_REQUIRED,
+                true, "ARTIFACT", "MAPPED_CONTROL: Ensures full OS + language package CycloneDX SBOM exists for built image.",
+                List.of("NTIA SBOM Minimum Elements", "EO 14028"));
+
+        register("REQUIRE_TRUSTED_SIGNATURE", "POL-ART-SIG", "Require Verified Cosign Container Signature",
+                PolicyRuleCategory.SUPPLY_CHAIN, ValueType.BOOLEAN, BOOL_OPS,
+                List.of("ARTIFACT_SIGNATURE_VERIFICATION"), "CRITICAL", MissingEvidenceBehavior.BLOCK,
+                false, "ARTIFACT", "MAPPED_CONTROL: Cryptographically verifies OCI signature against active org/project trust policy.",
+                List.of("NIST SP 800-218 PS.1", "Sigstore Cosign"));
+
+        register("REQUIRE_VERIFIED_PROVENANCE", "POL-ART-PROV", "Require Verified Signed SLSA/in-toto Provenance",
+                PolicyRuleCategory.SUPPLY_CHAIN, ValueType.BOOLEAN, BOOL_OPS,
+                List.of("ARTIFACT_PROVENANCE_VERIFICATION"), "HIGH", MissingEvidenceBehavior.REVIEW_REQUIRED,
+                true, "ARTIFACT", "MAPPED_CONTROL: Verifies signed attestation subject digest, builder identity, and source commit binding.",
+                List.of("SLSA v1.0", "NIST SP 800-218 PS.2"));
+
+        register("REQUIRE_APPROVED_REGISTRY", "POL-ART-REG", "Require Registered Approved Container Registry",
+                PolicyRuleCategory.SUPPLY_CHAIN, ValueType.BOOLEAN, BOOL_OPS,
+                List.of("ARTIFACT_REGISTRY"), "HIGH", MissingEvidenceBehavior.BLOCK,
+                false, "ARTIFACT", "MAPPED_CONTROL: Requires image host to match an active organization-approved registry.",
+                List.of("NIST SP 800-190 4.2"));
+
+        register("REQUIRE_SOURCE_ARTIFACT_BINDING", "POL-ART-SRCBIND", "Require Source-to-Artifact Commit & Gate Binding",
+                PolicyRuleCategory.SUPPLY_CHAIN, ValueType.BOOLEAN, BOOL_OPS,
+                List.of("ARTIFACT_PROVENANCE_VERIFICATION", "SOURCE_STAGE_GATE"), "HIGH", MissingEvidenceBehavior.BLOCK,
+                false, "ARTIFACT", "MAPPED_CONTROL: Requires provenance commit SHA to match an authorized PASS source-stage pipeline.",
+                List.of("DeployShield End-to-End Provenance Chain"));
+
+        register("REQUIRE_FRESH_IMAGE_SCAN", "POL-ART-FRESH", "Require Fresh Container Image Scan Within Max Age",
+                PolicyRuleCategory.FRESHNESS, ValueType.INTEGER, NUM_OPS,
+                List.of("COMPLETED_ARTIFACT_SCAN"), "HIGH", MissingEvidenceBehavior.BLOCK,
+                true, "ARTIFACT", "MAPPED_CONTROL: Rejects stale image scan authorizations older than configured hours.",
+                List.of("NIST SP 800-190 4.1"));
+
+        register("MAX_IMAGE_CRITICAL_VULNERABILITIES", "POL-ART-CRIT", "Maximum Critical Image Vulnerabilities",
+                PolicyRuleCategory.VULNERABILITY, ValueType.INTEGER, NUM_OPS,
+                List.of("COMPLETED_ARTIFACT_SCAN"), "CRITICAL", MissingEvidenceBehavior.BLOCK,
+                true, "ARTIFACT", "MAPPED_CONTROL: Caps critical CVEs detected across container image layers.",
+                List.of("NIST SP 800-190 4.1"));
+
+        register("MAX_IMAGE_HIGH_VULNERABILITIES", "POL-ART-HIGH", "Maximum High Image Vulnerabilities",
+                PolicyRuleCategory.VULNERABILITY, ValueType.INTEGER, NUM_OPS,
+                List.of("COMPLETED_ARTIFACT_SCAN"), "HIGH", MissingEvidenceBehavior.REVIEW_REQUIRED,
+                true, "ARTIFACT", "MAPPED_CONTROL: Caps high-severity CVEs across container image layers.",
+                List.of("NIST SP 800-190 4.1"));
+
+        register("MAX_ARTIFACT_CONTEXTUAL_RISK", "POL-ART-DCRS", "Maximum Artifact DCRS Contextual Risk Index",
+                PolicyRuleCategory.CONTEXTUAL_RISK, ValueType.DECIMAL, NUM_OPS,
+                List.of("ARTIFACT_RISK_ASSESSMENT"), "HIGH", MissingEvidenceBehavior.REVIEW_REQUIRED,
+                true, "ARTIFACT", "MAPPED_CONTROL: Enforces bounded artifact DCRS contextual risk threshold.",
+                List.of("DeployShield DCRS Artifact Extension"));
+
+        register("BLOCK_PRIVILEGED_WORKLOAD", "POL-K8S-PRIV", "Block Privileged Kubernetes Containers & Escalation",
+                PolicyRuleCategory.CONFIGURATION, ValueType.BOOLEAN, BOOL_OPS,
+                List.of("KUBERNETES_ADMISSION_SPEC"), "CRITICAL", MissingEvidenceBehavior.BLOCK,
+                false, "WORKLOAD", "MAPPED_CONTROL: Rejects privileged containers, allowPrivilegeEscalation, or dangerous host namespaces.",
+                List.of("Kubernetes PSS Restricted"));
+
+        register("BLOCK_UNAPPROVED_HOST_PATH", "POL-K8S-HOSTPATH", "Block Sensitive Kubernetes hostPath & Docker Socket Mounts",
+                PolicyRuleCategory.CONFIGURATION, ValueType.BOOLEAN, BOOL_OPS,
+                List.of("KUBERNETES_ADMISSION_SPEC"), "CRITICAL", MissingEvidenceBehavior.BLOCK,
+                false, "WORKLOAD", "MAPPED_CONTROL: Rejects docker.sock and sensitive host filesystem mounts at admission time.",
+                List.of("Kubernetes PSS Baseline", "CIS Kubernetes Benchmark"));
+
+        register("REQUIRE_DIGEST_PINNED_IMAGES", "POL-K8S-DIGEST", "Require Immutable @sha256 Container Images in Workloads",
+                PolicyRuleCategory.SUPPLY_CHAIN, ValueType.BOOLEAN, BOOL_OPS,
+                List.of("KUBERNETES_ADMISSION_SPEC"), "CRITICAL", MissingEvidenceBehavior.BLOCK,
+                false, "WORKLOAD", "MAPPED_CONTROL: Requires every Pod container, initContainer, and ephemeralContainer to specify @sha256 digest.",
+                List.of("NSA/CISA Kubernetes Hardening Guide"));
     }
 
     private static void register(

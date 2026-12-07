@@ -24,7 +24,7 @@ import java.util.concurrent.Executors;
 public final class ScannerRunnerMain {
 
     public static final String TOKEN_HEADER = "X-DeployShield-Runner-Token";
-    private static final int MAX_BODY_BYTES = 16_384;
+    private static final int MAX_BODY_BYTES = 65_536;
 
     private ScannerRunnerMain() {
     }
@@ -36,6 +36,7 @@ public final class ScannerRunnerMain {
                 .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
         DockerTrivyExecutor executor = new DockerTrivyExecutor(config, objectMapper);
+        CosignExecutor cosignExecutor = new CosignExecutor(config, objectMapper);
         HttpServer server = HttpServer.create(
                 new InetSocketAddress(InetAddress.getByName(config.host()), config.port()),
                 16
@@ -44,7 +45,7 @@ public final class ScannerRunnerMain {
 
         server.createContext("/runner/v1/", exchange -> {
             try {
-                handleRequest(exchange, config, executor, objectMapper);
+                handleRequest(exchange, config, executor, cosignExecutor, objectMapper);
             } catch (IllegalArgumentException ex) {
                 sendJson(exchange, 400, Map.of("code", "INVALID_RUNNER_REQUEST", "message", ex.getMessage()), objectMapper);
             } catch (DockerTrivyExecutor.ExecutionFailure ex) {
@@ -64,6 +65,7 @@ public final class ScannerRunnerMain {
             HttpExchange exchange,
             RunnerConfig config,
             DockerTrivyExecutor executor,
+            CosignExecutor cosignExecutor,
             ObjectMapper objectMapper
     ) throws IOException {
         String presented = exchange.getRequestHeaders().getFirst(TOKEN_HEADER);
@@ -106,6 +108,61 @@ public final class ScannerRunnerMain {
             String sourceRelPath = req.path("sourceRelPath").asText(null);
             String workRelPath = req.path("workRelPath").asText(null);
             sendJson(exchange, 200, executor.executeSbom(scanId, sourceRelPath, workRelPath), objectMapper);
+            return;
+        }
+        if ("POST".equals(method) && "/runner/v1/image-scan".equals(path)) {
+            JsonNode req = readJsonBody(exchange, objectMapper);
+            UUID artifactScanId = RunnerPathValidator.requireUuid(req.path("artifactScanId").asText(null));
+            String artifactRelPath = req.path("artifactRelPath").asText(null);
+            String workRelPath = req.path("workRelPath").asText(null);
+            sendJson(exchange, 200, executor.executeImageScan(artifactScanId, artifactRelPath, workRelPath), objectMapper);
+            return;
+        }
+        if ("POST".equals(method) && "/runner/v1/image-sbom".equals(path)) {
+            JsonNode req = readJsonBody(exchange, objectMapper);
+            UUID artifactScanId = RunnerPathValidator.requireUuid(req.path("artifactScanId").asText(null));
+            String artifactRelPath = req.path("artifactRelPath").asText(null);
+            String workRelPath = req.path("workRelPath").asText(null);
+            sendJson(exchange, 200, executor.executeImageSbom(artifactScanId, artifactRelPath, workRelPath), objectMapper);
+            return;
+        }
+        if ("POST".equals(method) && "/runner/v1/cosign/verify".equals(path)) {
+            JsonNode req = readJsonBody(exchange, objectMapper);
+            UUID jobId = RunnerPathValidator.requireUuid(req.path("jobId").asText(null));
+            sendJson(exchange, 200, cosignExecutor.verifySignature(
+                    jobId,
+                    req.path("imageRef").asText(null),
+                    req.path("signerType").asText("COSIGN_KEY"),
+                    req.path("publicKeyPem").asText(null),
+                    req.path("oidcIssuer").asText(null),
+                    req.path("subjectPattern").asText(null),
+                    req.path("requireRekor").asBoolean(false),
+                    req.path("allowHttpRegistry").asBoolean(false),
+                    req.path("allowInsecureTls").asBoolean(false),
+                    req.path("caCertPem").asText(null),
+                    req.path("registryUsername").asText(null),
+                    req.path("registrySecret").asText(null)
+            ), objectMapper);
+            return;
+        }
+        if ("POST".equals(method) && "/runner/v1/cosign/verify-attestation".equals(path)) {
+            JsonNode req = readJsonBody(exchange, objectMapper);
+            UUID jobId = RunnerPathValidator.requireUuid(req.path("jobId").asText(null));
+            sendJson(exchange, 200, cosignExecutor.verifyAttestation(
+                    jobId,
+                    req.path("imageRef").asText(null),
+                    req.path("signerType").asText("COSIGN_KEY"),
+                    req.path("publicKeyPem").asText(null),
+                    req.path("oidcIssuer").asText(null),
+                    req.path("subjectPattern").asText(null),
+                    req.path("predicateType").asText("slsaprovenance1"),
+                    req.path("requireRekor").asBoolean(false),
+                    req.path("allowHttpRegistry").asBoolean(false),
+                    req.path("allowInsecureTls").asBoolean(false),
+                    req.path("caCertPem").asText(null),
+                    req.path("registryUsername").asText(null),
+                    req.path("registrySecret").asText(null)
+            ), objectMapper);
             return;
         }
         if ("POST".equals(method) && path.startsWith("/runner/v1/cancel/")) {

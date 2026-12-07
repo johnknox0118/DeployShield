@@ -125,6 +125,75 @@ async function runTests() {
 
     scenarioState.mode = "SERVER_DOWN";
     assert.equal(await runCli(commonArgs, { DEPLOYSHIELD_MACHINE_TOKEN: SAMPLE_TOKEN }), EXIT_CODES.UNREACHABLE);
+
+    // 4. Artifact mode (ARTIFACT_DEPLOYMENT) end-to-end lifecycle test
+    const artState = { decision: "PASS", validity: "VALID", scope: "ARTIFACT_DEPLOYMENT" };
+    const { server: artServer, baseUrl: artUrl } = await startMockServer((req, body, res) => {
+      if (req.headers.authorization !== `Bearer ${SAMPLE_TOKEN}`) {
+        res.writeHead(401, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ message: "Unauthorized" }));
+        return;
+      }
+      if (req.url === "/api/v1/ci/pipelines/exec-1/artifacts") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ id: "art-1", requestedRef: body.imageReference }));
+        return;
+      }
+      if (req.url === "/api/v1/ci/artifacts/art-1/scan") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ id: "scan-1", status: "COMPLETED" }));
+        return;
+      }
+      if (req.url.includes("/verify-signature")) {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ verificationStatus: "VERIFIED" }));
+        return;
+      }
+      if (req.url.includes("/verify-provenance")) {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ verificationStatus: "VERIFIED" }));
+        return;
+      }
+      if (req.url === "/api/v1/ci/artifacts/art-1/gate") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({
+          id: "auth-1",
+          manifestDigest: "sha256:" + "a".repeat(64),
+          authorizationScope: artState.scope,
+          decision: artState.decision,
+          eligible: artState.decision === "PASS",
+          validityStatus: artState.validity,
+        }));
+        return;
+      }
+      res.writeHead(404);
+      res.end();
+    });
+    try {
+      const artArgs = [
+        "--mode", "artifact",
+        "--base-url", artUrl,
+        "--allow-insecure-local-http",
+        "--execution-id", "exec-1",
+        "--image-ref", "ghcr.io/org/app@sha256:" + "a".repeat(64),
+        "--environment", "Production",
+        "--verify-signature",
+        "--verify-provenance",
+        "--poll-interval-ms", "10",
+        "--max-retries", "0",
+      ];
+      assert.equal(await runCli(artArgs, { DEPLOYSHIELD_MACHINE_TOKEN: SAMPLE_TOKEN }), EXIT_CODES.PASS);
+      artState.decision = "BLOCK";
+      assert.equal(await runCli(artArgs, { DEPLOYSHIELD_MACHINE_TOKEN: SAMPLE_TOKEN }), EXIT_CODES.BLOCK);
+      artState.decision = "PASS";
+      artState.validity = "STALE";
+      assert.equal(await runCli(artArgs, { DEPLOYSHIELD_MACHINE_TOKEN: SAMPLE_TOKEN }), EXIT_CODES.STALE_OR_INVALID);
+      artState.validity = "VALID";
+      artState.scope = "SOURCE_STAGE_ONLY";
+      assert.equal(await runCli(artArgs, { DEPLOYSHIELD_MACHINE_TOKEN: SAMPLE_TOKEN }), EXIT_CODES.SCHEMA_OR_CONFIG_ERROR);
+    } finally {
+      artServer.close();
+    }
   } finally {
     if (fs.existsSync(tmpOut)) fs.unlinkSync(tmpOut);
     server.close();

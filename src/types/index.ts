@@ -1572,3 +1572,250 @@ export interface CicdAnalyticsData {
   executionsByEnvironment: Record<string, number>;
   executionsByProvider: Record<string, number>;
 }
+
+// Phase 10: Container Artifacts, Cosign Trust Policies, Kubernetes Admission, Schedules & Reports
+export interface ArtifactRegistryRecord {
+  id: string;
+  name: string;
+  registryHost: string;
+  registryType: string;
+  baseUrl: string;
+  tlsVerify: boolean;
+  allowPrivateNetwork: boolean;
+  authMode: string;
+  credentialsConfigured: boolean;
+  caCertificateConfigured: boolean;
+  status: string;
+  connectivityStatus: string;
+  connectivityMessage?: string;
+  lastVerifiedAt?: string;
+  createdByEmail: string;
+  createdAt: string;
+}
+
+export interface ContainerArtifactRecord {
+  id: string;
+  projectId: string;
+  registryId?: string;
+  pipelineExecutionId?: string;
+  sourceId?: string;
+  sourceScanId?: string;
+  registryHost: string;
+  repositoryName: string;
+  requestedTag?: string;
+  requestedRef: string;
+  manifestDigest?: string;
+  manifestMediaType?: string;
+  architecture?: string;
+  osName?: string;
+  multiPlatformIndex: boolean;
+  configDigest?: string;
+  compressedSizeBytes?: number;
+  sourceCommitSha?: string;
+  sourceRepoUrl?: string;
+  digestVerificationStatus: "PENDING" | "VERIFIED" | "FAILED" | "MISMATCH" | "TAG_ONLY_UNPINNED";
+  verificationError?: string;
+  immutableReference?: string;
+  createdByEmail: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ArtifactScanJobRecord {
+  id: string;
+  artifactId: string;
+  status: string;
+  scannerVersion?: string;
+  trivyDbVersion?: string;
+  archiveSha256?: string;
+  findingCount: number;
+  criticalCount: number;
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  secretCount: number;
+  misconfigCount: number;
+  errorCode?: string;
+  errorMessage?: string;
+  queuedAt: string;
+  startedAt?: string;
+  completedAt?: string;
+}
+
+export interface ArtifactFindingRecord {
+  id: string;
+  artifactScanId: string;
+  title: string;
+  description?: string;
+  type: string;
+  severity: Severity;
+  layerDigest?: string;
+  target?: string;
+  packageName?: string;
+  installedVersion?: string;
+  fixedVersion?: string;
+  cve?: string;
+  purl?: string;
+  fixAvailable: boolean;
+  kevListed: boolean;
+  epssScore?: number;
+  cvssScore?: number;
+  contextualScore?: number;
+  uncertaintyUpper?: number;
+  evidenceRedacted?: string;
+  rawSource: string;
+}
+
+export interface TrustPolicyRecord {
+  id: string;
+  projectId?: string;
+  name: string;
+  description?: string;
+  signerType: "COSIGN_KEY" | "COSIGN_KEYLESS";
+  status: "ACTIVE" | "INACTIVE" | "REVOKED";
+  activeVersionId?: string;
+  activeVersionNumber: number;
+  keyFingerprintSha256?: string;
+  oidcIssuer?: string;
+  subjectPattern?: string;
+  requireRekor: boolean;
+  immutableChecksum?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ArtifactSignatureRecord {
+  id: string;
+  artifactId: string;
+  trustPolicyId?: string;
+  verificationStatus: "VERIFIED" | "MISSING" | "INVALID_SIGNATURE" | "UNTRUSTED_SIGNER" | "REVOKED" | "ERROR";
+  signerType?: string;
+  signerIdentity?: string;
+  keyFingerprintSha256?: string;
+  rekorVerified: boolean;
+  verifierVersion?: string;
+  diagnosticMessage?: string;
+  verifiedAt: string;
+}
+
+export interface ArtifactProvenanceRecord {
+  id: string;
+  artifactId: string;
+  trustPolicyId?: string;
+  verificationStatus: "VERIFIED" | "MISSING" | "INVALID_ATTESTATION" | "DIGEST_MISMATCH" | "UNTRUSTED_BUILDER" | "SOURCE_MISMATCH" | "ERROR";
+  predicateType?: string;
+  subjectDigest?: string;
+  subjectMatchesArtifact: boolean;
+  builderId?: string;
+  sourceRepository?: string;
+  sourceCommitSha?: string;
+  sourceCommitMatches: boolean;
+  sourceStageDecision?: string;
+  verifierVersion?: string;
+  diagnosticMessage?: string;
+  verifiedAt: string;
+}
+
+export interface ArtifactAuthorizationRecord {
+  id: string;
+  artifactId: string;
+  policyEvaluationId: string;
+  manifestDigest?: string;
+  immutableReference?: string;
+  clusterId?: string;
+  namespaceName?: string;
+  environment: string;
+  authorizationScope: "ARTIFACT_DEPLOYMENT" | string;
+  decision: "PASS" | "BLOCK" | "REVIEW_REQUIRED";
+  eligible: boolean;
+  validityStatus: "VALID" | "STALE" | "INVALIDATED" | "EXPIRED";
+  invalidationReason?: string;
+  validUntil: string;
+  decidedAt: string;
+}
+
+export interface ArtifactDetailBundle {
+  artifact: ContainerArtifactRecord;
+  scans: ArtifactScanJobRecord[];
+  latestSignature?: ArtifactSignatureRecord | null;
+  latestProvenance?: ArtifactProvenanceRecord | null;
+  authorizations: ArtifactAuthorizationRecord[];
+  latestRisk?: {
+    riskIndex: number;
+    maxFindingScore: number;
+    maxUncertaintyUpper: number;
+    evidenceCoveragePct: number;
+    explanation: string;
+  } | null;
+}
+
+export interface KubernetesClusterRecord {
+  id: string;
+  name: string;
+  clusterIdentifier: string;
+  environment: string;
+  enforcementMode: "ENFORCE" | "AUDIT";
+  protectUnregisteredNamespaces: boolean;
+  excludedNamespacesJson: string;
+  webhookTokenPrefix: string;
+  status: string;
+  failPolicy: string;
+  lastAdmissionAt?: string;
+  createdByEmail: string;
+  createdAt: string;
+}
+
+export interface ClusterNamespaceBindingRecord {
+  id: string;
+  clusterId: string;
+  projectId: string;
+  namespaceName: string;
+  environment: string;
+  enforcementOverride: "INHERIT" | "ENFORCE" | "AUDIT";
+  createdAt: string;
+}
+
+export interface KubernetesAdmissionEventRecord {
+  id: string;
+  clusterId: string;
+  projectId?: string;
+  artifactId?: string;
+  authorizationId?: string;
+  admissionUid: string;
+  operation: string;
+  resourceKind: string;
+  namespaceName: string;
+  resourceName: string;
+  dryRun: boolean;
+  allowed: boolean;
+  enforcementMode: string;
+  decisionOutcome: string;
+  latencyMs: number;
+  imagesInspectedJson: string;
+  denialReasonsJson: string;
+  authorizationStatus?: string;
+  evaluatedAt: string;
+}
+
+export interface ScanScheduleRecord {
+  id: string;
+  projectId: string;
+  targetType: "PROJECT_SOURCE" | "CONTAINER_ARTIFACT";
+  artifactId?: string;
+  name: string;
+  cadence: "DAILY" | "WEEKLY" | "CRON";
+  cronExpression?: string;
+  environment: string;
+  enabled: boolean;
+  lastRunAt?: string;
+  nextRunAt: string;
+  lastRunStatus?: string;
+}
+
+export interface ComplianceControlRecord {
+  framework: string;
+  controlId: string;
+  controlTitle: string;
+  evidenceStatus: string;
+  evidenceSummary: string;
+}

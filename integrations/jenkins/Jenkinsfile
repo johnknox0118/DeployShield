@@ -12,6 +12,7 @@ pipeline {
             steps {
                 sh '''
                     node ./integrations/ci-client/deployshield-gate.mjs \
+                      --mode source \
                       --base-url "$DEPLOYSHIELD_BASE_URL" \
                       --repository "$DS_CANONICAL_REPO" \
                       --git-ref "$GIT_BRANCH" \
@@ -22,9 +23,21 @@ pipeline {
                 '''
             }
         }
-        stage('Source-Stage Continuation (Phase 9 Boundary)') {
+        stage('DeployShield ARTIFACT_DEPLOYMENT Gate') {
             steps {
-                echo 'DeployShield source-stage security gate passed (SOURCE_STAGE_ONLY).'
+                sh '''
+                    EXEC_ID=$(node -e "console.log(require('./deployshield-gate-result.json').executionId)")
+                    node ./integrations/ci-client/deployshield-gate.mjs \
+                      --mode artifact \
+                      --base-url "$DEPLOYSHIELD_BASE_URL" \
+                      --execution-id "$EXEC_ID" \
+                      --image-ref "$IMAGE_DIGEST_REF" \
+                      --commit-sha "$GIT_COMMIT" \
+                      --environment "Production" \
+                      --verify-signature \
+                      --verify-provenance \
+                      --json-out deployshield-artifact-gate.json
+                '''
             }
         }
     }

@@ -135,3 +135,19 @@ deployshield:
     max-queue-size: ${DEPLOYSHIELD_CI_MAX_QUEUE:20}
     execution-timeout-seconds: ${DEPLOYSHIELD_CI_TIMEOUT_SECONDS:300}
     rate-limit-per-minute: ${DEPLOYSHIELD_CI_RATE_LIMIT_PER_MIN:120}
+  artifact:
+    max-concurrent-scans: ${DEPLOYSHIELD_ARTIFACT_MAX_CONCURRENT:2}
+    max-queue-size: ${DEPLOYSHIELD_ARTIFACT_MAX_QUEUE:16}
+    scan-timeout-seconds: ${DEPLOYSHIELD_ARTIFACT_SCAN_TIMEOUT:240}
+    registry-request-timeout-seconds: ${DEPLOYSHIELD_REGISTRY_TIMEOUT:30}
+    max-manifest-bytes: ${DEPLOYSHIELD_ARTIFACT_MAX_MANIFEST_BYTES:4194304}
+    max-blob-bytes: ${DEPLOYSHIELD_ARTIFACT_MAX_BLOB_BYTES:268435456}
+    max-total-artifact-bytes: ${DEPLOYSHIELD_ARTIFACT_MAX_TOTAL_BYTES:536870912}
+    authorization-max-age-hours: ${DEPLOYSHIELD_ARTIFACT_AUTH_MAX_AGE_HOURS:24}
+    scan-max-age-hours: ${DEPLOYSHIELD_ARTIFACT_SCAN_MAX_AGE_HOURS:72}
+    allow-private-network-registry-for-testing: ${DEPLOYSHIELD_ALLOW_PRIVATE_REGISTRY:false}
+  admission:
+    enabled: ${DEPLOYSHIELD_ADMISSION_ENABLED:true}
+    evaluation-timeout-ms: ${DEPLOYSHIELD_ADMISSION_TIMEOUT_MS:800}
+    require-verified-signature-in-prod: ${DEPLOYSHIELD_ADMISSION_REQ_SIG_PROD:true}
+    require-verified-provenance-in-prod: ${DEPLOYSHIELD_ADMISSION_REQ_PROV_PROD:true}

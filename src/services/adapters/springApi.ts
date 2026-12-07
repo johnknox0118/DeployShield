@@ -217,7 +217,56 @@ export const SpringDeployShieldApi: DeployShieldApi = {
     analytics: (projectId) => http(`/projects/${projectId}/policies/analytics`),
     orgAnalytics: () => http("/policies/analytics"),
   },
-  reports: { list: () => http("/reports"), create: (r) => http("/reports", { method: "POST", body: JSON.stringify(r) }) },
+  reports: {
+    list: () => http("/reports"),
+    create: (r) => http("/reports", { method: "POST", body: JSON.stringify(r) }),
+    download: (reportId) => httpDownload(`/reports/${encodeURIComponent(reportId)}/download`, `deployshield-report-${reportId}`),
+    complianceControls: () => http("/reports/compliance-controls"),
+  },
+  artifacts: {
+    listAll: () => http("/artifacts"),
+    listProject: (projectId) => http(`/projects/${encodeURIComponent(projectId)}/artifacts`),
+    register: (projectId, req) => http(`/projects/${encodeURIComponent(projectId)}/artifacts`, { method: "POST", body: JSON.stringify(req) }),
+    detail: (artifactId) => http(`/artifacts/${encodeURIComponent(artifactId)}`),
+    triggerScan: (artifactId) => http(`/artifacts/${encodeURIComponent(artifactId)}/scans`, { method: "POST" }),
+    findings: (artifactId) => http(`/artifacts/${encodeURIComponent(artifactId)}/findings`),
+    sbom: (artifactId) => http(`/artifacts/${encodeURIComponent(artifactId)}/sbom`),
+    downloadSbom: (artifactId) => httpDownload(`/artifacts/${encodeURIComponent(artifactId)}/sbom/download`, `image-${artifactId}.cdx.json`),
+    verifySignature: (artifactId, trustPolicyId) => http(`/artifacts/${encodeURIComponent(artifactId)}/verify-signature`, { method: "POST", body: JSON.stringify(trustPolicyId ? { trustPolicyId } : {}) }),
+    verifyProvenance: (artifactId, trustPolicyId) => http(`/artifacts/${encodeURIComponent(artifactId)}/verify-provenance`, { method: "POST", body: JSON.stringify(trustPolicyId ? { trustPolicyId } : {}) }),
+    evaluateGate: (artifactId, req) => http(`/artifacts/${encodeURIComponent(artifactId)}/evaluate-gate`, { method: "POST", body: JSON.stringify(req) }),
+    listRegistries: () => http("/registries"),
+    createRegistry: (req) => http("/registries", { method: "POST", body: JSON.stringify(req) }),
+    testRegistry: (registryId) => http(`/registries/${encodeURIComponent(registryId)}/test`, { method: "POST" }),
+    deleteRegistry: (registryId) => http(`/registries/${encodeURIComponent(registryId)}`, { method: "DELETE" }),
+    listTrustPolicies: () => http("/trust-policies"),
+    createTrustPolicy: (req) => http("/trust-policies", { method: "POST", body: JSON.stringify(req) }),
+    revokeTrustPolicy: (trustPolicyId) => http(`/trust-policies/${encodeURIComponent(trustPolicyId)}/revoke`, { method: "POST" }),
+  },
+  kubernetes: {
+    listClusters: () => http("/clusters"),
+    registerCluster: (req) => http("/clusters", { method: "POST", body: JSON.stringify(req) }),
+    rotateToken: (clusterId) => http(`/clusters/${encodeURIComponent(clusterId)}/rotate-token`, { method: "POST" }),
+    updateMode: (clusterId, req) => http(`/clusters/${encodeURIComponent(clusterId)}/mode`, { method: "PATCH", body: JSON.stringify(req) }),
+    listBindings: (clusterId) => http(`/clusters/${encodeURIComponent(clusterId)}/bindings`),
+    upsertBinding: (clusterId, req) => http(`/clusters/${encodeURIComponent(clusterId)}/bindings`, { method: "POST", body: JSON.stringify(req) }),
+    webhookManifest: (clusterId, webhookUrl, caBundle) => {
+      const p = new URLSearchParams();
+      if (webhookUrl) p.set("webhookUrl", webhookUrl);
+      if (caBundle) p.set("caBundle", caBundle);
+      const q = p.toString();
+      return http(`/clusters/${encodeURIComponent(clusterId)}/webhook-manifest${q ? `?${q}` : ""}`);
+    },
+    listAdmissions: (clusterId) => http(clusterId ? `/admissions?clusterId=${encodeURIComponent(clusterId)}` : "/admissions"),
+  },
+  schedules: {
+    list: () => http("/schedules"),
+    create: (req) => http("/schedules", { method: "POST", body: JSON.stringify(req) }),
+    toggle: (id, enabled) => http(`/schedules/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ enabled }) }),
+    runNow: (id) => http(`/schedules/${encodeURIComponent(id)}/run`, { method: "POST" }),
+    reassessments: () => http("/reassessments"),
+    triggerReassessment: (projectId) => http(`/reassessments/run${projectId ? `?projectId=${encodeURIComponent(projectId)}` : ""}`, { method: "POST" }),
+  },
   notifications: {
     list: () => http("/notifications"),
     markRead: (id) => http(`/notifications/${encodeURIComponent(id)}/read`, { method: "PATCH" }),

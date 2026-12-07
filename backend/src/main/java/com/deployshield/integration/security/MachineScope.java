@@ -7,7 +7,10 @@ public enum MachineScope {
     PIPELINE_TRIGGER("pipeline:trigger"),
     PIPELINE_READ("pipeline:read"),
     PIPELINE_CANCEL("pipeline:cancel"),
-    GATE_READ("gate:read");
+    GATE_READ("gate:read"),
+    ARTIFACT_REGISTER("artifact:register"),
+    ARTIFACT_SCAN("artifact:scan"),
+    ARTIFACT_GATE_READ("artifact:gate:read");
 
     private final String value;
 

@@ -1,6 +1,7 @@
 package com.deployshield.config;
 
 import com.deployshield.integration.security.MachineAuthenticationFilter;
+import com.deployshield.kubernetes.security.ClusterAdmissionAuthFilter;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
@@ -60,6 +61,40 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
+    }
+
+    /**
+     * Stateless cluster bearer-token chain exclusively for /internal/admission/**.
+     * Bounded Kubernetes ValidatingAdmissionWebhook endpoint rejecting browser cookies/query tokens.
+     */
+    @Bean
+    @Order(0)
+    public SecurityFilterChain kubernetesAdmissionSecurityFilterChain(
+            HttpSecurity http,
+            ObjectProvider<ClusterAdmissionAuthFilter> clusterAuthFilterProvider,
+            RestAuthenticationEntryPoint authenticationEntryPoint,
+            RestAccessDeniedHandler accessDeniedHandler
+    ) throws Exception {
+        http
+                .securityMatcher("/internal/admission/**")
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(AbstractHttpConfigurer::disable)
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers
+                        .contentTypeOptions(Customizer.withDefaults())
+                        .frameOptions(HeadersConfigurer.FrameOptionsConfig::deny)
+                        .referrerPolicy(rp -> rp.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                )
+                .exceptionHandling(eh -> eh
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler)
+                )
+                .authorizeHttpRequests(auth -> auth
+                        .anyRequest().authenticated()
+                );
+        clusterAuthFilterProvider.ifAvailable(filter ->
+                http.addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class));
+        return http.build();
     }
 
     /**

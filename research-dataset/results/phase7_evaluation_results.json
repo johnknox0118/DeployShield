@@ -6,12 +6,12 @@
   "scenariosEvaluated" : 10,
   "totalActionsEvaluated" : 15,
   "metrics" : {
-    "conflictDetectionRecall" : 1.0,
     "fixVersionCorrectness" : 1.0,
     "ruleMatchAccuracy" : 1.0,
-    "evaluationDurationMs" : 25.6322,
+    "evaluationDurationMs" : 27.3175,
     "invariantViolations" : 0,
-    "applicabilityAccuracy" : 1.0
+    "applicabilityAccuracy" : 1.0,
+    "conflictDetectionRecall" : 1.0
   },
   "baselineComparison" : {
     "RAW_SEVERITY_FIRST" : {

@@ -42,6 +42,16 @@ export function DashboardPage() {
     queryFn: () => api.cicd!.analytics(),
     enabled: !demo && !!api.cicd,
   });
+  const artifactsSummaryQ = useQuery({
+    queryKey: ["artifacts-summary"],
+    queryFn: () => api.artifacts!.listAll(),
+    enabled: !demo && !!api.artifacts,
+  });
+  const admissionsSummaryQ = useQuery({
+    queryKey: ["admissions-summary"],
+    queryFn: () => api.kubernetes!.listAdmissions(),
+    enabled: !demo && !!api.kubernetes,
+  });
 
   if (!demo) {
     return (
@@ -224,6 +234,22 @@ export function DashboardPage() {
                     </QueryState>
                   </Card>
                 </div>
+
+                <Card>
+                  <div className="mb-2 flex items-center justify-between">
+                    <h2 className="font-medium">Container Artifacts & Kubernetes Admission Enforcement</h2>
+                    <div className="flex gap-2">
+                      <Link className="text-[13px] text-brand" to="/app/artifacts">Artifacts ›</Link>
+                      <Link className="text-[13px] text-brand" to="/app/admissions">Admissions ›</Link>
+                    </div>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-4 text-[13px]">
+                    <div className="rounded border border-line p-2.5"><div className="text-muted text-[11px]">Registered Artifacts</div><div className="mt-1 text-lg font-semibold mono">{artifactsSummaryQ.data?.length ?? 0}</div></div>
+                    <div className="rounded border border-line p-2.5"><div className="text-muted text-[11px]">Verified SHA-256 Digests</div><div className="mt-1 text-lg font-semibold mono text-success">{(artifactsSummaryQ.data ?? []).filter((a) => a.digestVerificationStatus === "VERIFIED").length}</div></div>
+                    <div className="rounded border border-line p-2.5"><div className="text-muted text-[11px]">K8s Admissions Allowed</div><div className="mt-1 text-lg font-semibold mono text-success">{(admissionsSummaryQ.data ?? []).filter((e) => e.allowed).length}</div></div>
+                    <div className="rounded border border-line p-2.5"><div className="text-muted text-[11px]">K8s Admissions Blocked</div><div className="mt-1 text-lg font-semibold mono text-danger">{(admissionsSummaryQ.data ?? []).filter((e) => !e.allowed).length}</div></div>
+                  </div>
+                </Card>
 
                 <Card>
                   <h2 className="mb-2 font-medium">Recent Scans</h2>

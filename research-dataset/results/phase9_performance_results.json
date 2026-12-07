@@ -1,6 +1,6 @@
 {
   "iterations" : 10000,
-  "machineTokenHashVerifyAvgMicroseconds" : 5.017,
-  "webhookHmacSha256VerifyAvgMicroseconds" : 11.497,
-  "gateContinuationRuleAvgNanoseconds" : 149.97
+  "machineTokenHashVerifyAvgMicroseconds" : 4.128,
+  "webhookHmacSha256VerifyAvgMicroseconds" : 10.42,
+  "gateContinuationRuleAvgNanoseconds" : 86.55
 }
