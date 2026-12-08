@@ -8,12 +8,15 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 
 const BASE_URL = process.env.DEPLOYSHIELD_URL || 'http://127.0.0.1:8080';
+const BACKEND_PORT = new URL(BASE_URL).port || '8080';
 const ADMIN_EMAIL = process.env.DEPLOYSHIELD_DEMO_EMAIL || 'p10-demo-admin@deployshield.local';
 const ADMIN_PASS = process.env.DEPLOYSHIELD_DEMO_PASSWORD || 'AdminDemo!2026Password';
 const CLUSTER_NAME = 'deployshield-demo';
 const REGISTRY_NAME = 'deployshield-oci-registry';
 const REGISTRY_PORT = '5050';
 const REGISTRY_HOST = `localhost:${REGISTRY_PORT}`;
+const API_REGISTRY_HOST = process.env.DEPLOYSHIELD_REGISTRY_HOST ||
+  (BACKEND_PORT === '18080' ? `host.docker.internal:${REGISTRY_PORT}` : REGISTRY_HOST);
 
 const COSIGN_BIN = process.env.DEPLOYSHIELD_COSIGN_BINARY ||
   'C:\\Users\\HP\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Sigstore.Cosign_Microsoft.Winget.Source_8wekyb3d8bbwe\\cosign-windows-amd64.exe';
@@ -98,11 +101,17 @@ async function sleep(ms) {
 async function main() {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'deployshield-k8s-demo-'));
   const PROXY_NAME = 'deployshield-webhook-proxy';
+  let startedLocalRegistry = false;
 
   try {
-    console.log('=== [1/9] Starting Local OCI Registry (localhost:5050) ===');
-    runAllowFail('docker', ['rm', '-f', REGISTRY_NAME]);
-    run('docker', ['run', '-d', '--name', REGISTRY_NAME, '-p', `${REGISTRY_PORT}:5000`, 'registry:2']);
+    console.log('=== [1/9] Ensuring Local OCI Registry (localhost:5050) ===');
+    let registryUp = false;
+    try { registryUp = (await fetch(`http://${REGISTRY_HOST}/v2/`)).ok; } catch {}
+    if (!registryUp) {
+      runAllowFail('docker', ['rm', '-f', REGISTRY_NAME]);
+      run('docker', ['run', '-d', '--name', REGISTRY_NAME, '-p', `${REGISTRY_PORT}:5000`, 'registry:2']);
+      startedLocalRegistry = true;
+    }
     for (let i = 0; i < 15; i++) {
       try {
         const ping = await fetch(`http://${REGISTRY_HOST}/v2/`);
@@ -121,9 +130,11 @@ async function main() {
 
     const cleanImmutable = getManifestDigest(cleanTag);
     const insecureImmutable = getManifestDigest(insecureTag);
-    const cleanDigest = cleanImmutable.split('@')[1];
-    console.log('Clean immutable ref:', cleanImmutable);
-    console.log('Insecure immutable ref:', insecureImmutable);
+    const cleanApiImmutable = cleanImmutable.replace(REGISTRY_HOST, API_REGISTRY_HOST);
+    const insecureApiImmutable = insecureImmutable.replace(REGISTRY_HOST, API_REGISTRY_HOST);
+    const cleanApiTag = cleanTag.replace(REGISTRY_HOST, API_REGISTRY_HOST);
+    console.log('Clean immutable ref:', cleanApiImmutable);
+    console.log('Insecure immutable ref:', insecureApiImmutable);
 
     console.log('=== [3/9] Generating Ephemeral Cosign Keys & Signing Clean Fixture + SLSA v1.0 Provenance ===');
     const cosignEnv = { ...process.env, COSIGN_PASSWORD: 'demo-ephemeral-cosign-pass' };
@@ -187,7 +198,7 @@ async function main() {
 
     const regRes = await client.req('POST', '/api/v1/registries', {
       name: `Local OCI ${Date.now()}`,
-      baseUrl: `http://${REGISTRY_HOST}`,
+      baseUrl: `http://${API_REGISTRY_HOST}`,
       registryType: 'LOCAL_DEV',
       authMode: 'ANONYMOUS',
       allowPrivateNetwork: true,
@@ -222,7 +233,7 @@ async function main() {
 
     // Register & scan clean-service
     const artCleanRes = await client.req('POST', `/api/v1/projects/${projId}/artifacts`, {
-      imageReference: cleanImmutable,
+      imageReference: cleanApiImmutable,
       registryId: regRes.data.id,
       sourceCommitSha: '1111111111111111111111111111111111111111',
       sourceRepoUrl: 'https://github.com/deployshield-demo/clean-service'
@@ -231,7 +242,7 @@ async function main() {
     const cleanId = artCleanRes.data.id;
 
     // Verify digest mismatch / nonexistent digest rejection on scan trigger
-    const badDigest = cleanImmutable.replace(/@sha256:.*/, '@sha256:' + 'f'.repeat(64));
+    const badDigest = cleanApiImmutable.replace(/@sha256:.*/, '@sha256:' + 'f'.repeat(64));
     const badRegRes = await client.req('POST', `/api/v1/projects/${projId}/artifacts`, {
       imageReference: badDigest,
       registryId: regRes.data.id
@@ -280,7 +291,7 @@ async function main() {
 
     // Register & verify insecure-service stays unsigned + detects secret redacted
     const artInsRes = await client.req('POST', `/api/v1/projects/${projId}/artifacts`, {
-      imageReference: insecureImmutable,
+      imageReference: insecureApiImmutable,
       registryId: regRes.data.id
     });
     assert.ok(artInsRes.ok);
@@ -369,7 +380,9 @@ async function main() {
     runAllowFail(KIND_BIN, ['delete', 'cluster', '--name', CLUSTER_NAME]);
     run(KIND_BIN, ['create', 'cluster', '--name', CLUSTER_NAME, '--wait', '90s']);
     run('docker', ['exec', `${CLUSTER_NAME}-control-plane`, 'sh', '-c',
-      `mkdir -p /etc/containerd/certs.d/${REGISTRY_HOST} && printf 'server = "http://host.docker.internal:${REGISTRY_PORT}"\n[host."http://host.docker.internal:${REGISTRY_PORT}"]\n  capabilities = ["pull", "resolve"]\n' > /etc/containerd/certs.d/${REGISTRY_HOST}/hosts.toml`
+      `mkdir -p /etc/containerd/certs.d/${REGISTRY_HOST} /etc/containerd/certs.d/host.docker.internal:${REGISTRY_PORT} && ` +
+      `printf 'server = "http://host.docker.internal:${REGISTRY_PORT}"\n[host."http://host.docker.internal:${REGISTRY_PORT}"]\n  capabilities = ["pull", "resolve"]\n' > /etc/containerd/certs.d/${REGISTRY_HOST}/hosts.toml && ` +
+      `cp /etc/containerd/certs.d/${REGISTRY_HOST}/hosts.toml /etc/containerd/certs.d/host.docker.internal:${REGISTRY_PORT}/hosts.toml`
     ]);
 
     // Ephemeral OpenSSL CA + server cert for in-kind Nginx TLS webhook proxy
@@ -391,7 +404,7 @@ async function main() {
   ssl_certificate /etc/nginx/tls/srv.crt;
   ssl_certificate_key /etc/nginx/tls/srv.key;
   location /internal/admission/v1/validate {
-    proxy_pass http://host.docker.internal:8080/internal/admission/v1/validate;
+    proxy_pass http://host.docker.internal:${BACKEND_PORT}/internal/admission/v1/validate;
     proxy_set_header Authorization "Bearer ${clusterToken}";
     proxy_set_header Content-Type "application/json";
   }
@@ -430,7 +443,7 @@ metadata:
 spec:
   containers:
     - name: app
-      image: ${REGISTRY_HOST}/deployshield/unauthorized-app@sha256:${'b'.repeat(64)}
+      image: ${API_REGISTRY_HOST}/deployshield/unauthorized-app@sha256:${'b'.repeat(64)}
       securityContext:
         allowPrivilegeEscalation: false
         runAsNonRoot: true
@@ -450,7 +463,7 @@ metadata:
 spec:
   containers:
     - name: app
-      image: ${cleanTag}
+      image: ${cleanApiTag}
       securityContext:
         allowPrivilegeEscalation: false
         runAsNonRoot: true
@@ -470,7 +483,7 @@ metadata:
 spec:
   containers:
     - name: app
-      image: ${insecureImmutable}
+      image: ${insecureApiImmutable}
       securityContext:
         allowPrivilegeEscalation: false
         runAsNonRoot: true
@@ -490,7 +503,7 @@ metadata:
 spec:
   containers:
     - name: app
-      image: ${cleanImmutable}
+      image: ${cleanApiImmutable}
       securityContext:
         privileged: true
         allowPrivilegeEscalation: true
@@ -515,7 +528,7 @@ metadata:
 spec:
   containers:
     - name: app
-      image: ${cleanImmutable}
+      image: ${cleanApiImmutable}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -543,7 +556,7 @@ spec:
           spec: {
             containers: [{
               name: 'app',
-              image: cleanImmutable,
+              image: cleanApiImmutable,
               securityContext: { runAsNonRoot: true, allowPrivilegeEscalation: false, capabilities: { drop: ['ALL'] } }
             }]
           }
@@ -574,7 +587,7 @@ metadata:
 spec:
   containers:
     - name: app
-      image: ${cleanImmutable}
+      image: ${cleanApiImmutable}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -600,7 +613,7 @@ metadata:
 spec:
   containers:
     - name: app
-      image: ${insecureImmutable}
+      image: ${insecureApiImmutable}
       securityContext:
         allowPrivilegeEscalation: false
         runAsNonRoot: true
@@ -619,7 +632,7 @@ metadata:
 spec:
   containers:
     - name: app
-      image: ${cleanImmutable}
+      image: ${cleanApiImmutable}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -658,7 +671,7 @@ spec:
     runAllowFail('docker', ['rm', '-f', PROXY_NAME]);
     if (!KEEP_CLUSTER) {
       runAllowFail(KIND_BIN, ['delete', 'cluster', '--name', CLUSTER_NAME]);
-      runAllowFail('docker', ['rm', '-f', REGISTRY_NAME]);
+      if (startedLocalRegistry) runAllowFail('docker', ['rm', '-f', REGISTRY_NAME]);
     }
     fs.rmSync(workDir, { recursive: true, force: true });
   }
