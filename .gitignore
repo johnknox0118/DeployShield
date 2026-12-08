@@ -8,3 +8,13 @@ storage
 backups
 test-results
 playwright-report
+**/target/
+*.log
+*.dump
+*.dump.*
+*.bak
+*.tar
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

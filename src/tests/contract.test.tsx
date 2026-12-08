@@ -141,7 +141,7 @@ describe("Phase 1 frontend integration fixes", () => {
   it("AdminPage scanner-health does not overwrite useBackendStatus ['health'] cache", async () => {
     await MockDeployShieldApi.auth.demoLogin("Administrator");
     setMode("backend");
-    vi.spyOn(api.health, "check").mockResolvedValue({ status: "UP", version: "0.1.0-phase1" });
+    vi.spyOn(api.health, "check").mockResolvedValue({ status: "UP", version: "1.0.0" });
     vi.spyOn(api.auth, "me").mockResolvedValue({ id: "u1", name: "Admin", email: "a@b.c", role: "Administrator", demo: false });
     vi.spyOn(api.projects, "list").mockResolvedValue([]);
     vi.spyOn(api.admin, "scannerHealth").mockResolvedValue([{ name: "Trivy", status: "Not connected" }]);

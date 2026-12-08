@@ -18,11 +18,16 @@ const REGISTRY_HOST = `localhost:${REGISTRY_PORT}`;
 const API_REGISTRY_HOST = process.env.DEPLOYSHIELD_REGISTRY_HOST ||
   (BACKEND_PORT === '18080' ? `host.docker.internal:${REGISTRY_PORT}` : REGISTRY_HOST);
 
-const COSIGN_BIN = process.env.DEPLOYSHIELD_COSIGN_BINARY ||
-  'C:\\Users\\HP\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Sigstore.Cosign_Microsoft.Winget.Source_8wekyb3d8bbwe\\cosign-windows-amd64.exe';
-const KIND_BIN = process.env.KIND_BINARY ||
-  'C:\\Users\\HP\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Kubernetes.kind_Microsoft.Winget.Source_8wekyb3d8bbwe\\kind.exe';
-const OPENSSL_BIN = process.env.OPENSSL_BINARY || 'C:\\Program Files\\Git\\usr\\bin\\openssl.exe';
+const IS_WIN = process.platform === 'win32';
+const COSIGN_BIN = process.env.DEPLOYSHIELD_COSIGN_BINARY || (IS_WIN
+  ? 'C:\\Users\\HP\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Sigstore.Cosign_Microsoft.Winget.Source_8wekyb3d8bbwe\\cosign-windows-amd64.exe'
+  : 'cosign');
+const KIND_BIN = process.env.KIND_BINARY || (IS_WIN
+  ? 'C:\\Users\\HP\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Kubernetes.kind_Microsoft.Winget.Source_8wekyb3d8bbwe\\kind.exe'
+  : 'kind');
+const OPENSSL_BIN = process.env.OPENSSL_BINARY || (IS_WIN
+  ? 'C:\\Program Files\\Git\\usr\\bin\\openssl.exe'
+  : 'openssl');
 const KEEP_CLUSTER = process.argv.includes('--keep');
 
 function run(bin, args, opts = {}) {

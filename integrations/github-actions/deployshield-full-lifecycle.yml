@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: ["main"]
 
+permissions:
+  contents: read
+
 env:
   DEPLOYSHIELD_BASE_URL: ${{ vars.DEPLOYSHIELD_BASE_URL }}
   REGISTRY: ghcr.io
@@ -14,18 +17,20 @@ jobs:
   source-security-gate:
     name: Stage 1 - Source Security Gate (SOURCE_STAGE_ONLY)
     runs-on: ubuntu-latest
+    if: github.event.pull_request == null || github.event.pull_request.head.repo.full_name == github.repository
     outputs:
       execution_id: ${{ steps.gate.outputs.execution_id }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
       - name: Enforce DeployShield Source Gate
         id: gate
         env:
           DEPLOYSHIELD_MACHINE_TOKEN: ${{ secrets.DEPLOYSHIELD_MACHINE_TOKEN }}
         run: |
+          set -euo pipefail
           node integrations/ci-client/deployshield-gate.mjs \
             --mode source \
             --base-url "${DEPLOYSHIELD_BASE_URL}" \
@@ -34,7 +39,12 @@ jobs:
             --commit-sha "${GITHUB_SHA}" \
             --environment Production \
             --json-out source-gate.json
-          echo "execution_id=$(jq -r '.executionId' source-gate.json)" >> "$GITHUB_OUTPUT"
+          EXEC_ID="$(jq -r '.executionId // empty' source-gate.json)"
+          if [ -z "${EXEC_ID}" ]; then
+            echo "Missing executionId from DeployShield source gate." >&2
+            exit 1
+          fi
+          echo "execution_id=${EXEC_ID}" >> "$GITHUB_OUTPUT"
 
   build-sign-and-verify-artifact:
     name: Stage 2 - Build, Cosign Sign, SLSA Provenance & ARTIFACT_DEPLOYMENT Gate
@@ -45,7 +55,7 @@ jobs:
       packages: write
       id-token: write
     outputs:
-      immutable_ref: ${{ steps.build.outputs.immutable_ref }}
+      immutable_ref: ${{ steps.sign.outputs.immutable_ref }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -59,22 +69,30 @@ jobs:
           provenance: true
           sbom: true
       - name: Sign digest-pinned artifact with Cosign
+        id: sign
         run: |
-          IMAGE_REF="${{ env.REGISTRY }}/${{ github.repository }}@${{ steps.build.outputs.digest }}"
+          set -euo pipefail
+          DIGEST="${{ steps.build.outputs.digest }}"
+          if [ -z "${DIGEST}" ]; then
+            echo "Missing built OCI image digest." >&2
+            exit 1
+          fi
+          IMAGE_REF="${{ env.REGISTRY }}/${{ github.repository }}@${DIGEST}"
           cosign sign --yes "${IMAGE_REF}"
           echo "immutable_ref=${IMAGE_REF}" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
       - name: Enforce DeployShield ARTIFACT_DEPLOYMENT Gate
         env:
           DEPLOYSHIELD_MACHINE_TOKEN: ${{ secrets.DEPLOYSHIELD_MACHINE_TOKEN }}
         run: |
+          set -euo pipefail
           node integrations/ci-client/deployshield-gate.mjs \
             --mode artifact \
             --base-url "${DEPLOYSHIELD_BASE_URL}" \
             --execution-id "${{ needs.source-security-gate.outputs.execution_id }}" \
-            --image-ref "${{ steps.build.outputs.immutable_ref }}" \
+            --image-ref "${{ steps.sign.outputs.immutable_ref }}" \
             --commit-sha "${GITHUB_SHA}" \
             --environment Production \
             --verify-signature \

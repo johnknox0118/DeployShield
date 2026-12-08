@@ -52,7 +52,7 @@ management:
 
 deployshield:
   app:
-    version: 0.1.0-phase1
+    version: ${DEPLOYSHIELD_APP_VERSION:1.0.0}
     default-organization-name: ${DS_DEFAULT_ORG_NAME:Default Organization}
     default-organization-slug: ${DS_DEFAULT_ORG_SLUG:default}
   cors:

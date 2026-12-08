@@ -38,7 +38,7 @@ When running the production Docker Compose stack (`.\scripts\start.ps1`), four i
 In production Compose (`frontend/Dockerfile`), `VITE_USE_BACKEND=true` is baked into the bundle. Confirm live backend connectivity in three ways:
 1. **Top Navigation Bar Badge**: Displays **`Backend connected`** (green border) instead of `Demo mode`.
 2. **Settings -> Backend Tab** (`/app/settings` -> `Backend`): Shows **Mode: `Backend (Spring adapter)`**, **Connection status: `Backend connected`**, and a live UTC timestamp for **Last health check**.
-3. **API Health Endpoint**: `http://localhost:8085/api/v1/health` returns live JSON `{"status":"UP","version":"0.1.0-phase1","checkedAt":"..."}`.
+3. **API Health Endpoint**: `http://localhost:8085/api/v1/health` returns live JSON `{"status":"UP","version":"1.0.0","checkedAt":"..."}`.
 
 ---
 
